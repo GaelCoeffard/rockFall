@@ -96,16 +96,16 @@ func _process(delta: float) -> bool:
 				quit(1)
 				return true
 			var ns = gs.session
-			if role == "leaver" and ns.sim.tick >= 200:
-				print(role, " quitte la partie au tick ", ns.sim.tick)
+			if role == "leaver" and ns.confirmed.tick >= 200:
+				print(role, " quitte la partie au tick ", ns.confirmed.tick)
 				gs.quit_requested.emit()
 				quit(0)
 				return true
-			if role == "guest" and ns.sim.tick >= 300 and not corrupted:
+			if role == "guest" and ns.confirmed.tick >= 300 and not corrupted:
 				corrupted = true
-				ns.sim.miners[0].secured += 7   # écart volontaire
-				print(role, " copie faussée au tick ", ns.sim.tick)
-			if ns.sim.finished:
+				ns.confirmed.miners[0].secured += 7   # écart volontaire
+				print(role, " copie faussée au tick ", ns.confirmed.tick)
+			if ns.confirmed.finished:
 				_write_log(ns)
 				state = "results"
 				t = 0.0
@@ -131,16 +131,17 @@ func _hook() -> void:
 		for e in ev:
 			if e.type == "leave":
 				leaves += 1
-				print(role, " départ du mineur %d au tick %d" % [e.miner, ns.sim.tick])
+				print(role, " départ du mineur %d au tick %d" % [e.miner, ns.confirmed.tick])
 		events += ev.size())
-	print(role, " partie lancée, je suis P", ns.sim.miner(ns.local_id).slot + 1, " sur ", ns.sim.miners.size())
+	print(role, " partie lancée, je suis P", ns.confirmed.miner(ns.local_id).slot + 1, " sur ", ns.confirmed.miners.size())
 	state = "playing"
 
 
 func _write_log(ns) -> void:
+	var sim: GameSimulation = ns.confirmed
 	var lines := PackedStringArray()
-	lines.append("tick %d empreinte %s" % [ns.sim.tick, ns.sim.state_hash()])
-	for m in ns.sim.mode.ranking(ns.sim):
+	lines.append("tick %d empreinte %s" % [sim.tick, sim.state_hash()])
+	for m in sim.mode.ranking(sim):
 		lines.append("%s sécurisé %d cristaux %d morts %d parti %s" % [m.name, m.secured, m.crystals_collected, m.deaths, m.left])
 	var f := FileAccess.open(code_file + "." + role + ".log", FileAccess.WRITE)
 	f.store_string("\n".join(lines))

@@ -90,8 +90,10 @@ func leave(id: int) -> void:
 func export_state() -> Dictionary:
 	var d := {
 		"tick": tick, "finished": finished, "rng": rng.state,
-		"terrain": world.terrain, "obj": world.obj, "state": world.state, "timer": world.timer,
-		"structure": world.structure, "moved_tick": world.moved_tick,
+		# Copies : les tableaux « Packed » sont partagés entre variables, pas recopiés à l'affectation.
+		"terrain": world.terrain.duplicate(), "obj": world.obj.duplicate(), "state": world.state.duplicate(),
+		"timer": world.timer.duplicate(), "structure": world.structure.duplicate(),
+		"moved_tick": world.moved_tick.duplicate(),
 		"miners": miners.map(func(o: Miner) -> Dictionary: return _props(o, Miner.SAVED)),
 		"creatures": creatures.map(func(o: Creature) -> Dictionary: return _props(o, Creature.SAVED)),
 		"charges": charges.map(func(o: Charge) -> Dictionary: return _props(o, Charge.SAVED)),

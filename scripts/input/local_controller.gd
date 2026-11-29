@@ -84,9 +84,7 @@ func get_input(_sim: GameSimulation, m: Miner) -> MinerInput:
 ## serveur (RemoteController), qui connaît l'état exact du mineur : on lui signale seulement chaque
 ## nouvel appui (bit press), sans attendre que la copie locale, en retard, l'ait traité.
 func take_raw_input() -> MinerInput:
-	var dir := touch_dir
-	if dir == Cell.Dir.NONE and not _held.is_empty():
-		dir = _held.back()
+	var dir := held_dir()
 	var inp := MinerInput.new(dir, _pending_action)
 	if _new_press != Cell.Dir.NONE:
 		inp.dir = _new_press
@@ -94,3 +92,15 @@ func take_raw_input() -> MinerInput:
 		_new_press = Cell.Dir.NONE
 	_pending_action = MinerInput.Action.NONE
 	return inp
+
+
+## Direction tenue en ce moment (pavé tactile, sinon dernière touche enfoncée).
+func held_dir() -> int:
+	if touch_dir != Cell.Dir.NONE or _held.is_empty():
+		return touch_dir
+	return _held.back()
+
+
+## En ligne : quelque chose de nouveau à envoyer tout de suite (appui, action, changement de direction).
+func has_news(last_sent_dir: int) -> bool:
+	return _new_press != Cell.Dir.NONE or _pending_action != MinerInput.Action.NONE or held_dir() != last_sent_dir

@@ -45,6 +45,7 @@ Godot_v4.7.2-stable_win64_console.exe --path . --script res://tests/ui_smoke.gd 
 - Serveur sur ce PC, pour essayer : `Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --server`
   (option `--port=7780`), puis dans le jeu *Options avancées* → adresse du PC (par exemple `192.168.1.20`).
 - Test réseau automatique (un serveur et trois joueurs, 10 % de perte), voir l'en-tête de `tests/net_check.gd`.
+- Mesure du délai des commandes avec un ping simulé : voir l'en-tête de `tests/net_latency.gd`.
   Les deux fichiers `<code>.host.log` et `<code>.guest.log` doivent être identiques.
 
 ## Export Android

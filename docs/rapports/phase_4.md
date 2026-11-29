@@ -57,3 +57,21 @@ Modifiés : `project.godot` (autoload `Net`, version 0.4.0), `game_simulation.gd
 ## Prochaines étapes
 
 Déploiement et essai en ligne, puis phase 5 : génération procédurale des grottes.
+
+## Correction après essai (29/11, retour de Gaël) : le mineur continuait sur sa lancée en ligne
+
+Mesuré avec `tests/net_latency.gd` (ping simulé de 80 ms) : 400 ms entre l'appui et le mouvement à l'écran,
+et 1,25 case de trop en moyenne après avoir relâché. Causes et corrections :
+1. **ENet jetait une partie des commandes** du téléphone (régulation de débit déclenchée par les variations de
+   ping) : le serveur gardait l'ancienne direction. Régulation désactivée des deux côtés.
+2. Le serveur mettait les commandes en file (jusqu'à 150 ms de retard) : il applique maintenant à chaque tick
+   tout ce qui est arrivé, sans file.
+3. Le téléphone n'envoyait qu'une commande toutes les 50 ms : un appui ou un relâchement part maintenant à l'image.
+4. Réserve de ticks réduite côté téléphone (2 au lieu de 4).
+5. **Prédiction locale** : le mineur du joueur obéit à l'écran sans attendre le serveur (voir `ARCHITECTURE.md`).
+6. Corrigé au passage : l'historique des commandes pouvait être modifié après envoi dans les tests avec retard.
+
+Résultat, ping simulé de 0 à 200 ms : le mineur réagit en 7 ms, chaque appui court fait exactement une case,
+et il s'arrête exactement là où il était à l'écran au moment du relâchement (0 case de trop sur 8 essais à chaque
+ping). Il reste parfois un petit recul d'une fraction de case quand on relâche pile au début d'un pas.
+`Net.PROTOCOL_VERSION` passe à 2 : **il faut redéployer le serveur** (`tools/deploy_server.ps1`).

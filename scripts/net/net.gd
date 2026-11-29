@@ -36,7 +36,7 @@ const DURATIONS := [1, 2, 3, 5, 8]   ## minutes acceptées par le serveur (1 : t
 ## Version du protocole réseau : À INCRÉMENTER à chaque modification des RPC ou des règles partagées
 ## (net.gd, net_frame.gd, simulation, game_config.gd…). Client et serveur doivent avoir la même.
 ## La vérification passe par des paquets bruts (send_bytes), indépendants des RPC.
-const PROTOCOL_VERSION := 1
+const PROTOCOL_VERSION := 2
 const HANDSHAKE_PREFIX := "ROCKFALL "
 const HANDSHAKE_TIMEOUT := 4.0
 
@@ -61,6 +61,8 @@ var _played := 0
 var _input_seq := -1
 var _input_hist := PackedByteArray()
 var debug_drop := 0.0             ## tests : part des paquets de ticks jetés à la réception
+var debug_latency := 0.0          ## tests : retard ajouté dans chaque sens, en secondes (ping = 2 ×)
+var _delayed: Array = []          ## tests : [heure, Callable] en attente
 
 # État côté serveur
 var _rooms: Dictionary = {}       ## code -> room
@@ -78,6 +80,7 @@ func _ready() -> void:
 		_start_server(port)
 		return
 	set_physics_process(false)
+	set_process(false)
 	multiplayer.connected_to_server.connect(_on_transport_connected)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
@@ -90,7 +93,16 @@ func _send_text(id: int, text: String) -> void:
 	(multiplayer as SceneMultiplayer).send_bytes(text.to_utf8_buffer(), id)
 
 
+## ENet jette d'office une partie des paquets « non fiables » dès que le ping varie (régulation de débit).
+## Nos paquets font quelques octets : on la désactive, sinon des commandes et des ticks se perdent par
+## rafales (le mineur continue alors sur sa lancée côté serveur).
+static func _no_throttle(peer: ENetPacketPeer) -> void:
+	if peer != null:
+		peer.throttle_configure(5000, ENetPacketPeer.PACKET_THROTTLE_SCALE, 0)
+
+
 func _on_transport_connected() -> void:
+	_no_throttle((multiplayer.multiplayer_peer as ENetMultiplayerPeer).get_peer(1))
 	_verified = false
 	_handshake_token += 1
 	var token := _handshake_token
@@ -221,6 +233,15 @@ func _on_server_disconnected() -> void:
 	disconnected.emit()
 
 
+## Ping vers le serveur, en ms (plus le retard simulé des tests).
+func rtt_ms() -> float:
+	var rtt := 0.0
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if peer != null and peer.get_peer(1) != null:
+		rtt = peer.get_peer(1).get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)
+	return rtt + debug_latency * 2000.0
+
+
 func my_id() -> int:
 	return multiplayer.get_unique_id()
 
@@ -274,7 +295,24 @@ func send_input(inp: MinerInput) -> void:
 	_input_hist.append(inp.encode())
 	if _input_hist.size() > INPUT_REDUNDANCY:
 		_input_hist = _input_hist.slice(_input_hist.size() - INPUT_REDUNDANCY)
-	_srv_input.rpc_id(1, match_id, _input_seq, _input_hist)
+	var send := _srv_input.rpc_id.bind(1, match_id, _input_seq, _input_hist.duplicate())
+	if debug_latency > 0.0:
+		_delay(send)
+	else:
+		send.call()
+
+
+## Tests : exécute action après debug_latency secondes (simule le trajet sur le réseau).
+func _delay(action: Callable) -> void:
+	_delayed.append([Time.get_ticks_msec() + int(debug_latency * 1000.0), action])
+	set_process(true)
+
+
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_msec()
+	while not _delayed.is_empty() and int(_delayed[0][0]) <= now:
+		var c: Callable = _delayed.pop_front()[1]
+		c.call()
 
 
 func has_frame(tick: int) -> bool:
@@ -353,7 +391,10 @@ func _cl_match_ended(id: int) -> void:
 func _cl_frames(packet: PackedByteArray) -> void:
 	if debug_drop > 0.0 and randf() < debug_drop:
 		return
-	_store_frames(packet)
+	if debug_latency > 0.0:
+		_delay(_store_frames.bind(packet))
+	else:
+		_store_frames(packet)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -407,7 +448,9 @@ func _start_server(port: int) -> void:
 		get_tree().quit(1)
 		return
 	multiplayer.multiplayer_peer = peer
-	multiplayer.peer_connected.connect(func(id: int) -> void: _log("connexion %d" % id))
+	multiplayer.peer_connected.connect(func(id: int) -> void:
+		_no_throttle(peer.get_peer(id))
+		_log("connexion %d" % id))
 	multiplayer.peer_disconnected.connect(_on_peer_left)
 	(multiplayer as SceneMultiplayer).peer_packet.connect(_on_packet)
 	_log("Serveur RockFall démarré sur le port UDP %d (protocole %d)" % [port, PROTOCOL_VERSION])
@@ -501,13 +544,14 @@ func _host_room(id: int) -> Dictionary:
 	return room
 
 
-func level_paths() -> Array:
+## Grottes proposées ; celles dont le nom commence par « _ » servent aux tests (cachées des menus).
+func level_paths(include_hidden := false) -> Array:
 	var out := []
 	var dir := DirAccess.open("res://data/levels")
 	if dir != null:
 		for f in dir.get_files():
 			var file := f.trim_suffix(".remap")
-			if file.ends_with(".json"):
+			if file.ends_with(".json") and (include_hidden or not file.begins_with("_")):
 				out.append("res://data/levels/" + file)
 	out.sort()
 	return out
@@ -581,7 +625,7 @@ func _srv_set_settings(settings: Dictionary) -> void:
 		return
 	var level := str(settings.get("level", room.settings.level))
 	var minutes := int(settings.get("duration_min", room.settings.duration_min))
-	if level in level_paths():
+	if level in level_paths(true):
 		room.settings.level = level
 	if minutes in DURATIONS:
 		room.settings.duration_min = minutes
@@ -643,9 +687,9 @@ func _srv_start_match() -> void:
 	}
 	_next_match = (_next_match + 1) % 256
 	var m := RoomMatch.new(_next_match, settings, players)
-	if m.sim.world.spawns.size() < players.size():
+	if m.sim == null or m.sim.world.spawns.size() < players.size():
 		m.free_controllers()
-		_cl_error.rpc_id(id, "Cette grotte n'a pas assez de départs pour %d joueurs." % players.size())
+		_cl_error.rpc_id(id, "Grotte illisible, ou pas assez de départs pour %d joueurs." % players.size())
 		return
 	room.match = m
 	_log("salon %s : partie lancée (%d mineurs dont %d bots)" % [room.code, players.size(), room.bots.size()])

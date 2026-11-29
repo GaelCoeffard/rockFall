@@ -96,7 +96,12 @@ func start() -> void:
 	if session.stepped.is_connected(_on_stepped):
 		session.stepped.disconnect(_on_stepped)
 	if online():
-		(session as NetSession).setup_online(sim, controller.miner.id if controller.miner != null else 0, controller)
+		# Deux copies identiques : celle rejouée à l'identique du serveur, et celle affichée (prédite).
+		var view := GameSimulation.new(LevelData.load_world(str(config.level)), players, seed_value,
+			{"duration_ticks": int(config.get("duration_ticks", GameConfig.RUSH_DURATION_TICKS))})
+		controller.miner = view.miner(int(config.get("local_id", 0)))
+		focus = controller.miner if controller.miner != null else view.miners[0]
+		(session as NetSession).setup_online(sim, view, controller.miner.id if controller.miner != null else 0, controller)
 	else:
 		session.setup(sim, controllers)
 	session.paused = false

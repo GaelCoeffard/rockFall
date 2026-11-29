@@ -23,6 +23,8 @@ func _init(p_id: int, p_settings: Dictionary, p_players: Array) -> void:
 	settings = p_settings
 	players = p_players
 	var world := LevelData.load_world(str(settings.level))
+	if world == null:
+		return   # sim reste null : Net refuse de lancer la partie
 	sim = GameSimulation.new(world, players, int(settings.seed), {"duration_ticks": int(settings.duration_ticks)})
 	for i in players.size():
 		var p: Dictionary = players[i]
