@@ -1,0 +1,227 @@
+class_name GameScreen
+extends Node
+## Écran de jeu : Ruée vers les cristaux dans la grotte de démonstration, un mineur local.
+## Assemble simulation, boucle, contrôles, rendu, caméra, HUD et résultats. R : recommencer.
+
+const LEVEL_PATH := "res://data/levels/demo_01.json"
+const LOCAL_ID := 1
+
+var session: GameSession
+var controller: LocalController
+var renderer: WorldRenderer
+var camera: Camera2D
+var touch_pad: TouchPad
+var buttons := {}            ## MinerInput.Action -> ActionButton
+var hud: Control
+var timer_label: Label
+var loot_label: Label
+var rank_box: HBoxContainer
+var results: PanelContainer
+
+
+func _ready() -> void:
+	session = GameSession.new()
+	add_child(session)
+	controller = LocalController.new()
+	add_child(controller)
+	renderer = WorldRenderer.new()
+	add_child(renderer)
+	camera = Camera2D.new()
+	add_child(camera)
+	_build_ui()
+	start()
+
+
+func start() -> void:
+	var world := LevelData.load_world(LEVEL_PATH)
+	if world == null:
+		timer_label.text = "Niveau introuvable"
+		return
+	var sim := GameSimulation.new(world, [{"id": LOCAL_ID, "name": "Joueur"}], 1)
+	controller.miner = sim.miner(LOCAL_ID)
+	if session.stepped.is_connected(renderer._on_stepped):
+		session.stepped.disconnect(renderer._on_stepped)
+	if session.stepped.is_connected(_on_stepped):
+		session.stepped.disconnect(_on_stepped)
+	session.setup(sim, {LOCAL_ID: controller})
+	session.paused = false
+	session.stepped.connect(_on_stepped)
+	renderer.setup(session, LOCAL_ID)
+	var s := GameConfig.CELL_PIXELS
+	camera.limit_left = 0
+	camera.limit_top = -s * 3                        # marge pour le HUD
+	camera.limit_right = world.width * s
+	camera.limit_bottom = world.height * s + s * 5   # marge pour les commandes tactiles
+	camera.position = renderer.miner_pos(controller.miner)
+	camera.make_current()
+	results.visible = false
+	_rebuild_ranking()
+
+
+# --- Interface ------------------------------------------------------------------
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	hud = Control.new()
+	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(hud)
+	var bar := ColorRect.new()
+	bar.color = Color(0.05, 0.03, 0.06, 0.85)
+	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	bar.custom_minimum_size = Vector2(0, 170)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(bar)
+	var top := HBoxContainer.new()
+	top.position = Vector2(20, 10)
+	top.custom_minimum_size = Vector2(680, 60)
+	top.add_theme_constant_override("separation", 30)
+	hud.add_child(top)
+	loot_label = _label(30)
+	top.add_child(loot_label)
+	timer_label = _label(40)
+	timer_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top.add_child(timer_label)
+	rank_box = HBoxContainer.new()
+	rank_box.position = Vector2(16, 78)
+	rank_box.add_theme_constant_override("separation", 10)
+	hud.add_child(rank_box)
+	touch_pad = TouchPad.new()
+	touch_pad.size = Vector2(300, 300)
+	hud.add_child(touch_pad)
+	touch_pad.direction_changed.connect(func(d: int) -> void: controller.set_touch_dir(d))
+	for spec: Array in [[MinerInput.Action.INTERACT, "Creuser", Color(0.5, 0.8, 1.0), 110.0],
+			[MinerInput.Action.SUPPORT, "Étai", Color(1.0, 0.7, 0.2), 140.0],
+			[MinerInput.Action.DYNAMITE, "TNT", Color(1.0, 0.3, 0.3), 140.0]]:
+		var b := ActionButton.new()
+		b.label = spec[1]
+		b.color = spec[2]
+		b.size = Vector2(spec[3], spec[3])
+		var action: int = spec[0]
+		b.pressed.connect(func() -> void: controller.queue_action(action))
+		hud.add_child(b)
+		buttons[action] = b
+	_build_results(layer)
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+
+
+func _label(font_size: int) -> Label:
+	var l := Label.new()
+	l.add_theme_font_size_override("font_size", font_size)
+	return l
+
+
+## Commandes en bas : pavé à gauche, gadgets à droite (CdC §15), recalculées si la fenêtre change.
+func _layout() -> void:
+	var vp := get_viewport().get_visible_rect().size
+	touch_pad.position = Vector2(24, vp.y - touch_pad.size.y - 40)
+	var sup: ActionButton = buttons[MinerInput.Action.SUPPORT]
+	var dyn: ActionButton = buttons[MinerInput.Action.DYNAMITE]
+	var inter: ActionButton = buttons[MinerInput.Action.INTERACT]
+	dyn.position = Vector2(vp.x - dyn.size.x - 24, vp.y - dyn.size.y - 50)
+	sup.position = Vector2(dyn.position.x - sup.size.x - 20, vp.y - sup.size.y - 50)
+	inter.position = Vector2(vp.x - inter.size.x - 40, dyn.position.y - inter.size.y - 30)
+
+
+func _rebuild_ranking() -> void:
+	for c in rank_box.get_children():
+		c.queue_free()
+	for m in session.sim.miners:
+		var card := Label.new()
+		card.name = "P%d" % m.id
+		card.add_theme_font_size_override("font_size", 24)
+		card.add_theme_color_override("font_color", GameConfig.PLAYER_COLORS[m.slot])
+		rank_box.add_child(card)
+
+
+func _build_results(layer: CanvasLayer) -> void:
+	results = PanelContainer.new()
+	results.custom_minimum_size = Vector2(560, 0)
+	results.position = Vector2(80, 360)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.05, 0.1, 0.95)
+	style.border_color = Color(1.0, 0.8, 0.3)
+	style.set_border_width_all(4)
+	style.set_corner_radius_all(18)
+	style.set_content_margin_all(28)
+	results.add_theme_stylebox_override("panel", style)
+	results.visible = false
+	layer.add_child(results)
+
+
+func _show_results() -> void:
+	for c in results.get_children():
+		c.queue_free()
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	results.add_child(box)
+	var title := _label(44)
+	title.text = "Fin de la Ruée !"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(title)
+	var rank := 1
+	for m in session.sim.mode.ranking(session.sim):
+		var line := _label(28)
+		line.text = "%d. P%d  %s   sécurisé %d   cristaux %d   morts %d" % [rank, m.slot + 1, m.name, m.secured,
+			m.crystals_collected, m.deaths]
+		line.add_theme_color_override("font_color", GameConfig.PLAYER_COLORS[m.slot])
+		box.add_child(line)
+		rank += 1
+	var again := Button.new()
+	again.text = "Rejouer"
+	again.add_theme_font_size_override("font_size", 34)
+	again.custom_minimum_size = Vector2(0, 80)
+	again.pressed.connect(start)
+	box.add_child(again)
+	results.visible = true
+	_center_results.call_deferred()
+
+
+func _center_results() -> void:
+	results.reset_size()
+	results.position = (get_viewport().get_visible_rect().size - results.size) * 0.5
+
+
+# --- Boucle -----------------------------------------------------------------------
+
+func _on_stepped(events: Array[Dictionary]) -> void:
+	for e in events:
+		if e.type == "game_over":
+			_show_results()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.keycode == KEY_R:
+		start()
+
+
+func _process(delta: float) -> void:
+	var sim := session.sim
+	if sim == null:
+		return
+	var m := controller.miner
+	var s := float(GameConfig.CELL_PIXELS)
+	var vp := get_viewport().get_visible_rect().size
+	camera.zoom = Vector2.ONE * (vp.x / (GameConfig.CAMERA_WIDTH_CELLS * s))
+	# Le mineur un peu sous le centre : on voit mieux ce qui peut tomber d'en haut (CdC §16).
+	var target := renderer.miner_pos(m) - Vector2(0, s * 1.5)
+	camera.position = camera.position.lerp(target, clampf(delta * 8.0, 0.0, 1.0))
+	@warning_ignore("integer_division")
+	var seconds := (sim.mode.remaining_ticks(sim) + GameConfig.TICK_RATE - 1) / GameConfig.TICK_RATE
+	@warning_ignore("integer_division")
+	var minutes := seconds / 60
+	timer_label.text = "%d:%02d" % [minutes, seconds % 60]
+	timer_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3) if seconds <= 30 else Color.WHITE)
+	loot_label.text = "Butin %d   Sécurisé %d%s" % [m.carried, m.secured, "" if m.alive else "   …"]
+	var ranking := sim.mode.ranking(sim)
+	for i in ranking.size():
+		var card := rank_box.get_node_or_null("P%d" % ranking[i].id) as Label
+		if card != null:
+			rank_box.move_child(card, i)
+			card.text = "%d. P%d  %d (+%d)" % [i + 1, ranking[i].slot + 1, ranking[i].secured, ranking[i].carried]
+	(buttons[MinerInput.Action.SUPPORT] as ActionButton).set_count(m.supports)
+	(buttons[MinerInput.Action.DYNAMITE] as ActionButton).set_count(m.dynamite)

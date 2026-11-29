@@ -9,8 +9,10 @@ extends RefCounted
 const TICK_RATE := 20                          ## ticks logiques par seconde
 const TICK_DT := 1.0 / TICK_RATE               ## durée d'un tick en secondes (affichage uniquement)
 const MOVE_TICKS := 4                          ## ticks par case du mineur : 20 / 4 = 5 cases/s (CdC §6)
-const FALL_TICKS := 2                          ## ticks par case d'un rocher qui tombe
+const FALL_TICKS := MOVE_TICKS                 ## ticks par case d'un rocher qui tombe : même vitesse que le mineur,
+                                               ## qui peut fuir vers le bas en creusant puis s'écarter
 const FALL_GRACE_TICKS := 4                    ## délai avant la chute quand le soutien disparaît (0,2 s)
+const CRYSTALS_FALL := true                    ## les cristaux tombent et roulent comme les rochers, sans tuer
 
 # --- Ruée vers les cristaux (CdC §9) ----------------------------------------
 const RUSH_DURATION_TICKS := 5 * 60 * TICK_RATE    ## 5 minutes
@@ -31,9 +33,17 @@ const CRYSTAL_VALUES := {
 
 # --- Gadgets (CdC §11) -------------------------------------------------------
 const START_SUPPORTS := 2
-const START_DYNAMITE := 0
+const START_DYNAMITE := 1
+const SUPPORT_PICKUP_AMOUNT := 1                   ## supports gagnés en ramassant une caisse de supports
+const DYNAMITE_PICKUP_AMOUNT := 1                  ## charges gagnées en ramassant une caisse de dynamite
 const DYNAMITE_FUSE_TICKS := 2 * TICK_RATE
 const DYNAMITE_RADIUS := 1                         ## 1 = zone 3 × 3
+const DYNAMITE_DESTROYS_ROCKS := true
+
+# --- Créatures (CdC §12) -------------------------------------------------------
+const CREATURE_MOVE_TICKS := 6                     ## une case tous les 6 ticks (3,3 cases/s)
+## Cristaux laissés par un papillon écrasé ou pris dans une explosion (codes Cell.Obj).
+const BUTTERFLY_DROP: Array[int] = [4, 4, 3, 3, 3]   # 2 améthystes + 3 émeraudes = 19
 
 # --- Affichage -----------------------------------------------------------------
 const CELL_PIXELS := 64                            ## taille d'une case à l'écran (avant mise à l'échelle)

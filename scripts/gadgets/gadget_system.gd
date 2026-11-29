@@ -1,0 +1,145 @@
+class_name GadgetSystem
+extends RefCounted
+## Interaction, supports en bois et dynamite (CdC §11, §15).
+##
+## Support : posé sur la case regardée (vide, ou terre remplacée dans le même tick : aucun tick de
+## gravité entre les deux), laisse passer les mineurs, empêche les objets d'entrer dans sa case,
+## retirable par n'importe quel mineur, détruit par les explosions.
+## Dynamite : posée sur la case du mineur, explose après la mèche sur une zone carrée ; détruit terre,
+## murs fissurés, supports, rochers et créatures, élimine les mineurs ; cristaux, murs et extractions
+## résistent ; une charge prise dans une explosion explose aussitôt (réaction en chaîne).
+
+
+static func use(sim: GameSimulation, m: Miner, action: int) -> void:
+	match action:
+		MinerInput.Action.INTERACT:
+			_interact(sim, m)
+		MinerInput.Action.SUPPORT:
+			_place_support(sim, m)
+		MinerInput.Action.DYNAMITE:
+			_place_dynamite(sim, m)
+
+
+## Retire un support (case regardée, sinon sa propre case) ou creuse la case regardée sans avancer.
+static func _interact(sim: GameSimulation, m: Miner) -> void:
+	var w := sim.world
+	var target := m.cell + Cell.DIR_VECTORS[m.facing]
+	for c: Vector2i in [target, m.cell]:
+		if w.structure_at(c) == Cell.Struct.SUPPORT:
+			w.structure[w.idx(c)] = Cell.Struct.NONE
+			m.supports += 1
+			sim.emit("support_removed", {"miner": m.id, "cell": c})
+			return
+	if w.terrain_at(target) == Cell.Terrain.DIRT:
+		w.set_terrain(target, Cell.Terrain.EMPTY)
+		sim.emit("dig", {"miner": m.id, "cell": target})
+
+
+static func can_place_support(sim: GameSimulation, c: Vector2i) -> bool:
+	var w := sim.world
+	if not w.in_bounds(c) or w.structure_at(c) != Cell.Struct.NONE or w.obj_at(c) != Cell.Obj.NONE:
+		return false
+	if sim.creature_at(c) != null:
+		return false
+	var ter := w.terrain_at(c)
+	return ter == Cell.Terrain.EMPTY or ter == Cell.Terrain.DIRT
+
+
+static func _place_support(sim: GameSimulation, m: Miner) -> void:
+	if m.supports <= 0:
+		return
+	var w := sim.world
+	var target := m.cell + Cell.DIR_VECTORS[m.facing]
+	if not can_place_support(sim, target):
+		return
+	# Remplacement atomique : la terre disparaît et le support apparaît dans le même tick,
+	# avant la gravité (GameSimulation.step) : le rocher au-dessus ne voit jamais de case vide.
+	if w.terrain_at(target) == Cell.Terrain.DIRT:
+		w.set_terrain(target, Cell.Terrain.EMPTY)
+	w.structure[w.idx(target)] = Cell.Struct.SUPPORT
+	m.supports -= 1
+	sim.emit("support_placed", {"miner": m.id, "cell": target})
+
+
+static func _place_dynamite(sim: GameSimulation, m: Miner) -> void:
+	if m.dynamite <= 0 or sim.charge_at(m.cell) != null:
+		return
+	sim.charges.append(Charge.new(m.cell, sim.dynamite_fuse_ticks, m.id, sim.tick))
+	m.dynamite -= 1
+	sim.emit("dynamite_placed", {"miner": m.id, "cell": m.cell})
+
+
+static func pick_up(sim: GameSimulation, m: Miner, cell: Vector2i, o: int) -> void:
+	if o == Cell.Obj.SUPPORT_ITEM:
+		m.supports += GameConfig.SUPPORT_PICKUP_AMOUNT
+	else:
+		m.dynamite += GameConfig.DYNAMITE_PICKUP_AMOUNT
+	sim.emit("pickup", {"miner": m.id, "cell": cell, "obj": o})
+
+
+## Comptes à rebours et explosions (dans l'ordre de pose).
+static func step(sim: GameSimulation) -> void:
+	var due: Array[Charge] = []
+	for ch in sim.charges:
+		ch.timer -= 1
+		if ch.timer <= 0:
+			due.append(ch)
+	for ch in due:
+		if sim.charges.has(ch):
+			explode(sim, ch)
+
+
+## Explose une charge, puis les charges prises dans la zone (file d'attente, ordre déterministe).
+static func explode(sim: GameSimulation, first: Charge) -> void:
+	var queue: Array[Charge] = [first]
+	while not queue.is_empty():
+		var ch: Charge = queue.pop_front()
+		if not sim.charges.has(ch):
+			continue
+		sim.charges.erase(ch)
+		var cells := _zone(sim, ch.cell)
+		sim.emit("explosion", {"cell": ch.cell, "radius": sim.dynamite_radius, "owner": ch.owner})
+		# 1. Décor et objets.
+		for c in cells:
+			_blast_cell(sim, c)
+		# 2. Créatures et mineurs (après le décor : le butin et les cristaux du papillon tombent
+		#    sur des cases déjà dégagées).
+		for c in cells:
+			var cr := sim.creature_at(c)
+			if cr != null:
+				CreatureSystem.destroy(sim, cr, "explosion")
+		for c in cells:
+			for m in sim.miners:
+				if m.alive and m.cell == c and m.invulnerable == 0:
+					SpawnSystem.kill(sim, m, "explosion", ch.owner)
+		# 3. Réaction en chaîne.
+		for other in sim.charges:
+			if cells.has(other.cell) and not queue.has(other):
+				queue.append(other)
+
+
+static func _zone(sim: GameSimulation, center: Vector2i) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var r := sim.dynamite_radius
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var c := center + Vector2i(dx, dy)
+			if sim.world.in_bounds(c):
+				out.append(c)
+	return out
+
+
+static func _blast_cell(sim: GameSimulation, c: Vector2i) -> void:
+	var w := sim.world
+	var i := w.idx(c)
+	var ter := w.terrain[i]
+	if ter == Cell.Terrain.WALL or ter == Cell.Terrain.EXTRACTION:
+		return
+	if ter == Cell.Terrain.DIRT or ter == Cell.Terrain.CRACKED_WALL:
+		w.terrain[i] = Cell.Terrain.EMPTY
+	if w.structure[i] == Cell.Struct.SUPPORT:
+		w.structure[i] = Cell.Struct.NONE
+		sim.emit("support_destroyed", {"cell": c})
+	var o := w.obj[i]
+	if (o == Cell.Obj.ROCK and GameConfig.DYNAMITE_DESTROYS_ROCKS) or Cell.is_item(o):
+		w.clear_object(c)

@@ -1,22 +1,118 @@
 extends SceneTree
 ## Vérifications sans affichage (comme tests/sim_check.gd de VoltRiders).
 ## godot --headless --path . --script res://tests/sim_check.gd
-## Phase 0 : cohérence des réglages. Les tests de la simulation s'ajoutent ici à partir de la phase 1.
+##
+## Les scénarios décrivent une petite grille en texte (caractères : docs/LEVEL_FORMAT.md),
+## appliquent des commandes et comparent le résultat. Codes de sortie : 0 = OK, 1 = échec.
+
+const U := Cell.Dir.UP
+const R := Cell.Dir.RIGHT
+const D := Cell.Dir.DOWN
+const L := Cell.Dir.LEFT
 
 var _failures := 0
+var _checks := 0
 
 
 func _init() -> void:
 	_check_config()
-	print("RESULT ", "OK" if _failures == 0 else "FAIL (%d)" % _failures)
+	_check_input_codec()
+	_check_rng()
+	_check_dig_and_collect()
+	_check_walls_block()
+	_check_push()
+	_check_fall_after_grace()
+	_check_miner_holds_rock()
+	_check_falling_rock_kills()
+	_check_invulnerable_stops_rock()
+	_check_roll()
+	_check_column_falls_together()
+	_check_crystal_falls_into_miner()
+	_check_miners_pass_through()
+	_check_rotating_priority()
+	_check_extraction()
+	_check_respawn_cell()
+	_check_speed()
+	_check_determinism()
+	_check_demo_level()
+	# Phase 2
+	_check_loot_redistribution()
+	_check_value_conservation()
+	_check_support_atomic()
+	_check_support_pass_under_and_remove()
+	_check_interact_dig()
+	_check_dynamite()
+	_check_dynamite_chain_and_landslide()
+	_check_pickups()
+	_check_beetle()
+	_check_butterfly_crushed()
+	_check_creature_kills()
+	_check_game_over_and_ranking()
+	# Corrections de Gaël (29/11)
+	_check_pushed_rock_falls()
+	_check_escape_falling_rock()
+	print("RESULT ", "OK" if _failures == 0 else "FAIL (%d)" % _failures, " — %d vérifications" % _checks)
 	quit(0 if _failures == 0 else 1)
 
 
+# --- Outils ---------------------------------------------------------------------
+
 func _expect(condition: bool, message: String) -> void:
+	_checks += 1
 	if not condition:
 		_failures += 1
 		printerr("ÉCHEC : ", message)
 
+
+func _sim(rows: Array, players: int = 1, options: Dictionary = {}) -> GameSimulation:
+	var world := GridWorld.from_rows(PackedStringArray(rows))
+	var list := []
+	for i in players:
+		list.append({"id": i + 1, "name": "P%d" % (i + 1)})
+	var opts := {"fall_grace_ticks": 2, "fall_ticks": 1, "move_ticks": 1, "respawn_ticks": 3, "invulnerable_ticks": 2}
+	opts.merge(options, true)
+	return GameSimulation.new(world, list, 1, opts)
+
+
+## Fait avancer de n ticks avec, pour chaque joueur id, une direction maintenue.
+func _run(sim: GameSimulation, n: int, dirs: Dictionary = {}) -> void:
+	for t in n:
+		var inputs := {}
+		for id: int in dirs:
+			inputs[id] = MinerInput.new(dirs[id])
+		sim.step(inputs)
+
+
+## Un tick avec une action (et éventuellement une direction).
+func _act(sim: GameSimulation, id: int, action: int, dir: int = Cell.Dir.NONE) -> void:
+	sim.step({id: MinerInput.new(dir, action)})
+
+
+## Valeur totale en jeu : cristaux posés + butin transporté + score sécurisé.
+func _total_value(sim: GameSimulation) -> int:
+	var total := 0
+	for o in sim.world.obj:
+		total += Cell.crystal_value(o) if Cell.is_crystal(o) else 0
+	for m in sim.miners:
+		total += m.carried + m.secured
+	return total
+
+
+## Un seul pas : une commande pendant un tick puis rien jusqu'à la fin du déplacement.
+func _move(sim: GameSimulation, id: int, dir: int) -> void:
+	_run(sim, 1, {id: dir})
+	_run(sim, sim.move_ticks - 1)
+
+
+func _obj(sim: GameSimulation, x: int, y: int) -> int:
+	return sim.world.obj_at(Vector2i(x, y))
+
+
+func _has_event(sim: GameSimulation, type: String) -> bool:
+	return sim.events.any(func(e: Dictionary) -> bool: return e.type == type)
+
+
+# --- Vérifications ---------------------------------------------------------------
 
 func _check_config() -> void:
 	_expect(GameConfig.TICK_RATE % GameConfig.MOVE_TICKS == 0, "le mineur doit faire un nombre entier de cases par seconde")
@@ -25,4 +121,639 @@ func _check_config() -> void:
 	_expect(GameConfig.PLAYER_COLORS.size() == GameConfig.MAX_PLAYERS, "une couleur par joueur")
 	_expect(GameConfig.CRYSTAL_VALUES.values() == [1, 3, 5, 10, 25], "valeurs des cristaux (CdC §8)")
 	_expect(GameConfig.DEFAULT_PORT == 7780, "port réservé à RockFall sur le VPS")
-	print("config : OK")
+
+
+func _check_input_codec() -> void:
+	for dir in 5:
+		for action in 4:
+			var back := MinerInput.decode(MinerInput.new(dir, action).encode())
+			_expect(back.dir == dir and back.action == action, "codage de MinerInput %d/%d" % [dir, action])
+
+
+func _check_rng() -> void:
+	var a := DetRng.new(42)
+	var b := DetRng.new(42)
+	var same := true
+	for i in 1000:
+		same = same and a.next_u32() == b.next_u32()
+	_expect(same, "DetRng : même graine, même suite")
+	_expect(DetRng.new(0).next_u32() != 0, "DetRng : la graine 0 ne bloque pas le générateur")
+
+
+func _check_dig_and_collect() -> void:
+	var sim := _sim([
+		"#####",
+		"#1:e#",
+		"#####"])
+	_move(sim, 1, R)
+	_expect(sim.world.terrain_at(Vector2i(2, 1)) == Cell.Terrain.EMPTY, "creuser : la terre disparaît")
+	_expect(sim.miners[0].cell == Vector2i(2, 1), "creuser : le mineur avance dans la terre")
+	_move(sim, 1, R)
+	_expect(_obj(sim, 3, 1) == Cell.Obj.NONE and sim.miners[0].carried == 3, "collecte d'une émeraude (3)")
+
+
+func _check_walls_block() -> void:
+	var sim := _sim([
+		"###",
+		"#1%",
+		"###"])
+	_move(sim, 1, R)
+	_move(sim, 1, U)
+	_expect(sim.miners[0].cell == Vector2i(1, 1), "murs (normal et fissuré) bloquants")
+	_expect(sim.miners[0].facing == U, "le mineur se tourne même bloqué")
+
+
+func _check_push() -> void:
+	var sim := _sim([
+		"#######",
+		"#1O...#",
+		"#######"])
+	_move(sim, 1, R)
+	_expect(_obj(sim, 3, 1) == Cell.Obj.ROCK and sim.miners[0].cell == Vector2i(2, 1), "poussée horizontale d'un rocher")
+	sim = _sim([
+		"######",
+		"#1OO.#",
+		"######"])
+	_move(sim, 1, R)
+	_expect(_obj(sim, 2, 1) == Cell.Obj.ROCK and sim.miners[0].cell == Vector2i(1, 1), "jamais deux rochers à la fois")
+	sim = _sim([
+		"#####",
+		"#1O:#",
+		"#####"])
+	_move(sim, 1, R)
+	_expect(sim.miners[0].cell == Vector2i(1, 1), "pas de poussée vers de la terre")
+	sim = _sim([
+		"###",
+		"#.#",
+		"#O#",
+		"#1#",
+		"###"])
+	_move(sim, 1, U)
+	_expect(_obj(sim, 1, 2) == Cell.Obj.ROCK and sim.miners[0].cell == Vector2i(1, 3), "jamais de poussée verticale")
+	sim = _sim([
+		"#####",
+		"#1O2#",
+		"#####"], 2)
+	_run(sim, 1, {1: R, 2: L})
+	_expect(_obj(sim, 2, 1) == Cell.Obj.ROCK, "deux mineurs qui poussent face à face : le rocher ne bouge pas")
+
+
+func _check_fall_after_grace() -> void:
+	var sim := _sim([
+		"###",
+		"#O#",
+		"#.#",
+		"#.#",
+		"#:#",
+		"###"], 0, {"fall_grace_ticks": 3, "fall_ticks": 2})
+	_run(sim, 2)
+	_expect(_obj(sim, 1, 1) == Cell.Obj.ROCK and sim.world.state_at(Vector2i(1, 1)) == Cell.State.PENDING_FALL,
+		"le rocher attend le délai de grâce avant de tomber")
+	_run(sim, 1)
+	_expect(_obj(sim, 1, 2) == Cell.Obj.ROCK, "chute après le délai de grâce (3 ticks)")
+	_run(sim, 1)
+	_expect(_obj(sim, 1, 2) == Cell.Obj.ROCK, "un rocher en chute descend d'une case tous les fall_ticks")
+	_run(sim, 1)
+	_expect(_obj(sim, 1, 3) == Cell.Obj.ROCK, "deuxième case de chute")
+	_run(sim, 2)
+	_expect(_obj(sim, 1, 3) == Cell.Obj.ROCK and sim.world.state_at(Vector2i(1, 3)) == Cell.State.IDLE,
+		"le rocher s'arrête sur la terre et redevient immobile")
+
+
+func _check_miner_holds_rock() -> void:
+	var sim := _sim([
+		"#####",
+		"#.O.#",
+		"#.:.#",
+		"#.1.#",
+		"#####"])
+	_move(sim, 1, U)   # creuse sous le rocher : le mineur est maintenant juste dessous
+	_run(sim, 10)
+	_expect(sim.miners[0].alive and _obj(sim, 2, 1) == Cell.Obj.ROCK, "un rocher immobile au-dessus d'un mineur ne le tue pas")
+	_move(sim, 1, L)
+	_expect(_obj(sim, 2, 1) == Cell.Obj.ROCK, "le rocher attend encore le délai de grâce quand le mineur s'écarte")
+	_run(sim, 4)
+	_expect(_obj(sim, 2, 3) == Cell.Obj.ROCK and sim.miners[0].alive, "puis il tombe dans la galerie vide")
+
+
+func _check_falling_rock_kills() -> void:
+	var sim := _sim([
+		"###",
+		"#O#",
+		"#.#",
+		"#.#",
+		"#1#",
+		"###"])
+	_run(sim, 4)
+	var died := sim.miners[0].deaths == 1
+	_expect(died and not sim.miners[0].alive, "un rocher en chute tue le mineur qu'il atteint")
+	_expect(_obj(sim, 1, 4) == Cell.Obj.ROCK, "le rocher prend la place du mineur")
+	_run(sim, 3)
+	_expect(sim.miners[0].alive and sim.miners[0].invulnerable > 0, "réapparition après le délai, invulnérable")
+	_expect(sim.miners[0].cell != Vector2i(1, 4), "réapparition sur une case praticable")
+
+
+func _check_invulnerable_stops_rock() -> void:
+	var sim := _sim([
+		"###",
+		"#O#",
+		"#.#",
+		"#1#",
+		"###"], 1, {"invulnerable_ticks": 100})
+	sim.miners[0].invulnerable = 100
+	_run(sim, 6)
+	_expect(sim.miners[0].alive and _obj(sim, 1, 2) == Cell.Obj.ROCK, "un mineur invulnérable arrête le rocher")
+
+
+func _check_roll() -> void:
+	var sim := _sim([
+		"#####",
+		"#.O.#",
+		"#.O.#",
+		"#:::#",
+		"#####"], 0)
+	_run(sim, 6)
+	_expect(_obj(sim, 1, 2) == Cell.Obj.ROCK and _obj(sim, 2, 1) == Cell.Obj.NONE, "roulement à gauche prioritaire")
+	sim = _sim([
+		"#####",
+		"#:O.#",
+		"#:O.#",
+		"#:::#",
+		"#####"], 0)
+	_run(sim, 6)
+	_expect(_obj(sim, 3, 2) == Cell.Obj.ROCK, "roulement à droite si la gauche est bloquée")
+	sim = _sim([
+		"#####",
+		"#.O.#",
+		"#:O:#",
+		"#:::#",
+		"#####"], 0)
+	_run(sim, 6)
+	_expect(_obj(sim, 2, 1) == Cell.Obj.ROCK, "pas de roulement si la diagonale inférieure est occupée")
+	sim = _sim([
+		"#####",
+		"#.O.#",
+		"#:::#",
+		"#####"], 0)
+	_run(sim, 6)
+	_expect(_obj(sim, 2, 1) == Cell.Obj.ROCK, "pas de roulement sur de la terre")
+
+
+func _check_column_falls_together() -> void:
+	var sim := _sim([
+		"###",
+		"#O#",
+		"#O#",
+		"#.#",
+		"#.#",
+		"#.#",
+		"###"], 0, {"fall_grace_ticks": 1})
+	var moves := 0
+	for t in 12:
+		_run(sim, 1)
+		for e in sim.events:
+			if e.type == "obj_move":
+				moves += 1
+		var count := 0
+		for y in 7:
+			count += 1 if _obj(sim, 1, y) == Cell.Obj.ROCK else 0
+		_expect(count == 2, "les rochers ne se dupliquent ni ne disparaissent (tick %d)" % sim.tick)
+	_expect(_obj(sim, 1, 5) == Cell.Obj.ROCK and _obj(sim, 1, 4) == Cell.Obj.ROCK, "une colonne de rochers tombe et s'empile")
+	_expect(moves == 6, "6 déplacements en tout (3 par rocher), jamais deux fois le même au même tick : %d" % moves)
+
+
+func _check_crystal_falls_into_miner() -> void:
+	var sim := _sim([
+		"###",
+		"#r#",
+		"#.#",
+		"#:#",
+		"###"], 1)
+	sim.miners[0].cell = Vector2i(1, 2)
+	_run(sim, 5)
+	_expect(sim.miners[0].alive and sim.miners[0].carried == 0, "un cristal immobile au-dessus d'un mineur reste en place")
+	sim = _sim([
+		"###",
+		"#r#",
+		"#.#",
+		"#.#",
+		"#.#",
+		"###"], 1)
+	sim.miners[0].cell = Vector2i(1, 4)
+	_run(sim, 8)
+	_expect(sim.miners[0].alive and sim.miners[0].carried == 10, "un cristal qui tombe sur un mineur est ramassé, sans le tuer")
+
+
+func _check_miners_pass_through() -> void:
+	var sim := _sim([
+		"#####",
+		"#1.2#",
+		"#####"], 2)
+	_run(sim, 2, {1: R, 2: L})
+	_expect(sim.miners[0].cell == Vector2i(3, 1) and sim.miners[1].cell == Vector2i(1, 1),
+		"deux mineurs face à face se croisent : jamais de blocage permanent")
+
+
+func _check_rotating_priority() -> void:
+	var winners := {}
+	for start_tick in 2:
+		var sim := _sim([
+			"#####",
+			"#1s2#",
+			"#####"], 2)
+		sim.tick = start_tick
+		_run(sim, 1, {1: R, 2: L})
+		winners[start_tick] = 1 if sim.miners[0].carried > 0 else 2
+		_expect(sim.miners[0].carried + sim.miners[1].carried == 1, "le cristal n'est ramassé qu'une fois")
+	_expect(winners[0] != winners[1], "la priorité tourne d'un tick à l'autre")
+
+
+func _check_extraction() -> void:
+	var sim := _sim([
+		"######",
+		"#1aE.#",
+		"######"])
+	_move(sim, 1, R)
+	_expect(sim.miners[0].carried == 5 and sim.miners[0].secured == 0, "butin transporté avant l'extraction")
+	_move(sim, 1, R)
+	_expect(sim.miners[0].carried == 0 and sim.miners[0].secured == 5, "butin sécurisé au point d'extraction")
+	_move(sim, 1, R)
+	_expect(sim.miners[0].cell == Vector2i(4, 1), "le mineur repart explorer après l'extraction")
+
+
+func _check_respawn_cell() -> void:
+	var sim := _sim([
+		"#####",
+		"#O:.#",
+		"#####"])
+	var c := SpawnSystem.find_spawn_cell(sim, Vector2i(1, 1))
+	_expect(c == Vector2i(3, 1), "départ occupé : réapparition sur la case libre la plus proche (%s)" % c)
+
+
+func _check_speed() -> void:
+	var sim := _sim([
+		"############",
+		"#1.........#",
+		"############"], 1, {"move_ticks": GameConfig.MOVE_TICKS})
+	_run(sim, GameConfig.TICK_RATE, {1: R})
+	_expect(sim.miners[0].cell.x == 1 + 5, "5 cases par seconde en maintenant la direction (%d)" % (sim.miners[0].cell.x - 1))
+
+
+func _check_determinism() -> void:
+	var level := LevelData.load_json("res://data/levels/demo_01.json")
+	var hashes: Array[PackedStringArray] = []
+	for run in 2:
+		var world := GridWorld.from_rows(level["rows"])
+		var players := [{"id": 1}, {"id": 2}, {"id": 3}, {"id": 4}]
+		var sim := GameSimulation.new(world, players.slice(0, world.spawns.size()), 7)
+		var rng := DetRng.new(1234)
+		var list := PackedStringArray()
+		for t in 1200:
+			var inputs := {}
+			for m in sim.miners:
+				inputs[m.id] = MinerInput.new(rng.range_int(5))
+			sim.step(inputs)
+			list.append(sim.state_hash())
+		hashes.append(list)
+	_expect(hashes[0] == hashes[1], "déterminisme : mêmes commandes, même hash à chaque tick (1 200 ticks)")
+
+
+func _check_demo_level() -> void:
+	var level := LevelData.load_json("res://data/levels/demo_01.json")
+	_expect(not level.is_empty(), "la grotte de démonstration se charge")
+	if level.is_empty():
+		return
+	var world := GridWorld.from_rows(level["rows"])
+	_expect(world != null and world.spawns.size() >= 1, "la grotte de démonstration a au moins un départ")
+	var sim := GameSimulation.new(world, [{"id": 1}], 1)
+	var moved := 0
+	for t in 200:
+		sim.step({})
+		for e in sim.events:
+			if e.type == "obj_move":
+				moved += 1
+	_expect(moved == 0, "la grotte de démonstration est stable au départ (%d objets ont bougé)" % moved)
+	print("grotte de démonstration : %d × %d, %d départs" % [world.width, world.height, world.spawns.size()])
+
+
+# --- Phase 2 -----------------------------------------------------------------------
+
+func _check_loot_redistribution() -> void:
+	var sim := _sim([
+		"#######",
+		"#.....#",
+		"#.....#",
+		"#..1..#",
+		"#######"])
+	var m := sim.miners[0]
+	m.carried = 44   # 25 + 10 + 5 + 3 + 1
+	SpawnSystem.kill(sim, m, "test")
+	var pieces := 0
+	var value := 0
+	for o in sim.world.obj:
+		if Cell.is_crystal(o):
+			pieces += 1
+			value += Cell.crystal_value(o)
+	_expect(value == 44 and pieces == 5, "mort : le butin retombe en cristaux de même valeur (%d en %d cristaux)" % [value, pieces])
+	_expect(m.carried == 0 and m.secured == 0, "mort : le score sécurisé reste acquis, le transporté est perdu")
+
+
+func _check_value_conservation() -> void:
+	var level := LevelData.load_json("res://data/levels/demo_01.json")
+	var world := GridWorld.from_rows(level["rows"])
+	var players := [{"id": 1}, {"id": 2}, {"id": 3}, {"id": 4}]
+	var sim := GameSimulation.new(world, players.slice(0, world.spawns.size()), 3)
+	var rng := DetRng.new(99)
+	var ok := true
+	var start := _total_value(sim)
+	var gained := 0   # cristaux créés par les papillons
+	var lost := 0
+	for t in 3000:
+		var inputs := {}
+		for m in sim.miners:
+			inputs[m.id] = MinerInput.new(rng.range_int(5), rng.range_int(4) if rng.range_int(10) == 0 else 0)
+		sim.step(inputs)
+		for e in sim.events:
+			if e.type == "creature_death" and e.kind == Cell.Creature.BUTTERFLY:
+				for o in GameConfig.BUTTERFLY_DROP:
+					gained += Cell.crystal_value(o)
+			if e.type == "loot_dropped":
+				lost += int(e.lost)
+		if _total_value(sim) != start + gained - lost:
+			ok = false
+			printerr("tick %d : valeur %d au lieu de %d" % [sim.tick, _total_value(sim), start + gained - lost])
+			break
+	_expect(ok, "conservation de la valeur des cristaux pendant 3 000 ticks de jeu aléatoire à 4")
+
+
+func _check_support_atomic() -> void:
+	# Rocher posé sur de la terre ; on remplace cette terre par un support : le rocher ne tombe jamais.
+	var sim := _sim([
+		"#####",
+		"#.O.#",
+		"#1:.#",
+		"#:..#",
+		"#####"])
+	sim.miners[0].facing = R
+	_act(sim, 1, MinerInput.Action.SUPPORT)
+	_expect(sim.world.structure_at(Vector2i(2, 2)) == Cell.Struct.SUPPORT and sim.world.terrain_at(Vector2i(2, 2)) == Cell.Terrain.EMPTY,
+		"support : remplace la terre adjacente")
+	_expect(sim.miners[0].supports == GameConfig.START_SUPPORTS - 1, "support : retiré de l'inventaire")
+	_run(sim, 10)
+	_expect(_obj(sim, 2, 1) == Cell.Obj.ROCK and sim.world.state_at(Vector2i(2, 1)) == Cell.State.IDLE,
+		"support : remplacement atomique, le rocher ne bouge pas")
+	_act(sim, 1, MinerInput.Action.SUPPORT, Cell.Dir.NONE)
+	sim.miners[0].facing = U
+	_act(sim, 1, MinerInput.Action.SUPPORT)
+	_expect(sim.world.structure_at(Vector2i(1, 1)) == Cell.Struct.SUPPORT, "support : posé sur une case vide adjacente")
+	sim.miners[0].supports = 5
+	sim.miners[0].facing = R
+	sim.world.terrain[sim.world.idx(Vector2i(2, 2))] = Cell.Terrain.EMPTY
+	sim.world.structure[sim.world.idx(Vector2i(2, 2))] = Cell.Struct.NONE
+	sim.world.obj[sim.world.idx(Vector2i(2, 2))] = Cell.Obj.ROCK
+	_act(sim, 1, MinerInput.Action.SUPPORT)
+	_expect(sim.world.structure_at(Vector2i(2, 2)) == Cell.Struct.NONE and sim.miners[0].supports == 5, "support : interdit sur un rocher")
+	sim.miners[0].facing = L
+	_act(sim, 1, MinerInput.Action.SUPPORT)
+	_expect(sim.miners[0].supports == 5, "support : interdit sur un mur")
+
+
+func _check_support_pass_under_and_remove() -> void:
+	var sim := _sim([
+		"######",
+		"#.O..#",
+		"#1H..#",
+		"#::::#",
+		"######"], 2)
+	sim.miners[1].cell = Vector2i(4, 2)
+	_move(sim, 1, R)
+	_expect(sim.miners[0].cell == Vector2i(2, 2), "support : le mineur passe dessous")
+	_move(sim, 1, R)
+	_run(sim, 5)
+	_expect(_obj(sim, 2, 1) == Cell.Obj.ROCK, "support : retient le rocher")
+	# Un autre joueur retire le support : le rocher tombe après le délai de grâce.
+	sim.miners[1].cell = Vector2i(3, 2)
+	sim.miners[1].facing = L
+	var before := sim.miners[1].supports
+	_act(sim, 2, MinerInput.Action.INTERACT)
+	_expect(sim.world.structure_at(Vector2i(2, 2)) == Cell.Struct.NONE and sim.miners[1].supports == before + 1,
+		"support : tout joueur peut le retirer et le récupérer")
+	_expect(_obj(sim, 2, 1) == Cell.Obj.ROCK, "support retiré : délai de grâce avant la chute")
+	_run(sim, 4)
+	_expect(_obj(sim, 2, 2) == Cell.Obj.ROCK, "support retiré : le rocher tombe ensuite")
+
+
+func _check_interact_dig() -> void:
+	var sim := _sim([
+		"#####",
+		"#1::#",
+		"#####"])
+	sim.miners[0].facing = R
+	_act(sim, 1, MinerInput.Action.INTERACT)
+	_expect(sim.world.terrain_at(Vector2i(2, 1)) == Cell.Terrain.EMPTY and sim.miners[0].cell == Vector2i(1, 1),
+		"interaction : creuse la case regardée sans avancer")
+
+
+func _check_dynamite() -> void:
+	var sim := _sim([
+		"#########",
+		"#:::%:::#",
+		"#:O.1H.e#",
+		"#:::E:::#",
+		"#########"], 2, {"dynamite_fuse_ticks": 3})
+	sim.miners[1].cell = Vector2i(5, 2)
+	sim.miners[1].invulnerable = 0
+	sim.world.obj[sim.world.idx(Vector2i(3, 1))] = Cell.Obj.SAPPHIRE
+	_act(sim, 1, MinerInput.Action.DYNAMITE)
+	_expect(sim.charges.size() == 1 and sim.miners[0].dynamite == GameConfig.START_DYNAMITE - 1, "dynamite : charge posée sur la case du mineur")
+	_run(sim, 2)
+	_expect(sim.charges.is_empty() and _has_event(sim, "explosion"), "dynamite : explosion après la mèche")
+	var w := sim.world
+	_expect(w.terrain_at(Vector2i(4, 1)) == Cell.Terrain.EMPTY, "dynamite : détruit le mur fissuré")
+	_expect(w.terrain_at(Vector2i(5, 1)) == Cell.Terrain.EMPTY and w.terrain_at(Vector2i(3, 3)) == Cell.Terrain.EMPTY, "dynamite : détruit la terre")
+	_expect(w.terrain_at(Vector2i(4, 3)) == Cell.Terrain.EXTRACTION, "dynamite : n'affecte pas les extractions")
+	_expect(w.structure_at(Vector2i(5, 2)) == Cell.Struct.NONE, "dynamite : détruit les supports")
+	_expect(not sim.miners[0].alive and not sim.miners[1].alive, "dynamite : élimine les joueurs de la zone, poseur compris")
+	_expect(w.terrain_at(Vector2i(2, 1)) == Cell.Terrain.DIRT and _obj(sim, 2, 2) == Cell.Obj.ROCK, "dynamite : zone 3 × 3 seulement")
+	var sapphires := 0
+	for o in w.obj:
+		sapphires += 1 if o == Cell.Obj.SAPPHIRE else 0
+	_expect(sapphires == 1, "dynamite : les cristaux résistent")
+
+
+func _check_dynamite_chain_and_landslide() -> void:
+	var sim := _sim([
+		"#########",
+		"#.......#",
+		"#.O.....#",
+		"#.:.....#",
+		"#.......#",
+		"#########"], 0)
+	sim.charges.append(Charge.new(Vector2i(2, 4), 3, 1, 0))
+	sim.charges.append(Charge.new(Vector2i(3, 4), 100, 1, 0))   # dans la zone de la première
+	sim.charges.append(Charge.new(Vector2i(6, 4), 100, 1, 0))   # hors zone
+	var exploded := 0
+	for t in 3:
+		_run(sim, 1)
+		for e in sim.events:
+			exploded += 1 if e.type == "explosion" else 0
+	_expect(exploded == 2 and sim.charges.size() == 1 and sim.charges[0].cell == Vector2i(6, 4),
+		"réaction en chaîne : la charge voisine explose aussitôt, pas la lointaine")
+	_expect(sim.world.terrain_at(Vector2i(2, 3)) == Cell.Terrain.EMPTY, "l'explosion détruit la terre sous le rocher")
+	_run(sim, 10)
+	_expect(_obj(sim, 2, 4) == Cell.Obj.ROCK and _obj(sim, 2, 2) == Cell.Obj.NONE, "éboulement secondaire : le rocher libéré tombe")
+
+
+func _check_pickups() -> void:
+	var sim := _sim([
+		"######",
+		"#1SD.#",
+		"######"])
+	var s0 := sim.miners[0].supports
+	var d0 := sim.miners[0].dynamite
+	_move(sim, 1, R)
+	_move(sim, 1, R)
+	_expect(sim.miners[0].supports == s0 + GameConfig.SUPPORT_PICKUP_AMOUNT and sim.miners[0].dynamite == d0 + GameConfig.DYNAMITE_PICKUP_AMOUNT,
+		"gadgets ramassés dans la grotte")
+
+
+func _check_beetle() -> void:
+	var sim := _sim([
+		"######",
+		"#b...#",
+		"#.##.#",
+		"#....#",
+		"######"], 0, {"creature_move_ticks": 1})
+	var path: Array[Vector2i] = []
+	for t in 12:
+		_run(sim, 1)
+		path.append(sim.creatures[0].cell)
+	_expect(path[0] == Vector2i(1, 2) and path[1] == Vector2i(1, 3) and path[2] == Vector2i(2, 3),
+		"scarabée : longe la paroi (mur à gauche) : %s" % [path.slice(0, 3)])
+	_expect(path.has(Vector2i(4, 1)) and path.has(Vector2i(4, 3)) and path[11] == path[11 - 10], "scarabée : fait le tour du pilier (boucle de 10 cases)")
+	var sim2 := _sim([
+		"######",
+		"#b...#",
+		"#.##.#",
+		"#....#",
+		"######"], 0, {"creature_move_ticks": 1})
+	var same := true
+	for t in 12:
+		_run(sim2, 1)
+		same = same and sim2.creatures[0].cell == path[t]
+	_expect(same, "scarabée : trajet prévisible (identique d'une partie à l'autre)")
+
+
+func _check_butterfly_crushed() -> void:
+	var sim := _sim([
+		"#######",
+		"#..O..#",
+		"#.....#",
+		"#..f..#",
+		"#:::::#",
+		"#######"], 0, {"creature_move_ticks": 1000})
+	sim.creatures[0].cooldown = 1000
+	_run(sim, 8)
+	_expect(sim.creatures.is_empty(), "papillon : écrasé par un rocher")
+	var value := 0
+	var count := 0
+	for o in sim.world.obj:
+		if Cell.is_crystal(o):
+			value += Cell.crystal_value(o)
+			count += 1
+	var expected := 0
+	for o in GameConfig.BUTTERFLY_DROP:
+		expected += Cell.crystal_value(o)
+	_expect(count == GameConfig.BUTTERFLY_DROP.size() and value == expected, "papillon : se transforme en cristaux (%d, valeur %d)" % [count, value])
+	_expect(_obj(sim, 3, 3) == Cell.Obj.ROCK, "papillon : le rocher prend sa case")
+
+
+func _check_creature_kills() -> void:
+	var sim := _sim([
+		"#######",
+		"#1..b.#",
+		"#######"], 1, {"creature_move_ticks": 1})
+	sim.miners[0].invulnerable = 0
+	_run(sim, 3)
+	_expect(not sim.miners[0].alive and sim.miners[0].deaths == 1, "scarabée : tue au contact")
+	sim = _sim([
+		"######",
+		"#1.f.#",
+		"######"], 1, {"creature_move_ticks": 1000})
+	sim.creatures[0].cooldown = 1000
+	_move(sim, 1, R)
+	_move(sim, 1, R)
+	_expect(not sim.miners[0].alive, "entrer sur la case d'une créature tue le mineur")
+
+
+func _check_game_over_and_ranking() -> void:
+	var sim := _sim([
+		"#######",
+		"#1E.E2#",
+		"#######"], 2, {"duration_ticks": 50})
+	sim.miners[0].carried = 10
+	sim.miners[1].carried = 10
+	_run(sim, 1, {2: L})          # P2 sécurise 10 au tick 1
+	_run(sim, 4, {1: R})          # P1 sécurise 10 plus tard
+	sim.miners[0].carried = 30    # le butin transporté ne compte pas
+	_expect(sim.miners[0].secured == 10 and sim.miners[1].secured == 10, "égalité de score sécurisé")
+	_run(sim, 60)
+	_expect(sim.finished, "fin de partie à la fin du chronomètre")
+	var ranking := sim.mode.ranking(sim)
+	_expect(ranking[0].id == 2, "égalité : gagne celui qui a atteint son score le plus tôt")
+	var t := sim.tick
+	_run(sim, 5, {1: R})
+	_expect(sim.tick == t, "plus rien ne bouge après la fin")
+
+
+# --- Physique des rochers (retours de Gaël) ---------------------------------------------
+
+func _check_pushed_rock_falls() -> void:
+	var opts := {"move_ticks": GameConfig.MOVE_TICKS, "fall_ticks": GameConfig.FALL_TICKS, "fall_grace_ticks": GameConfig.FALL_GRACE_TICKS}
+	var sim := _sim([
+		"#######",
+		"#1O...#",
+		"#::.::#",
+		"#::.::#",
+		"#######"], 1, opts)
+	_run(sim, 1, {1: R})
+	_expect(_obj(sim, 3, 1) == Cell.Obj.ROCK and sim.world.state_at(Vector2i(3, 1)) == Cell.State.FALLING,
+		"rocher poussé au-dessus du vide : il part en chute aussitôt")
+	_run(sim, GameConfig.MOVE_TICKS, {1: R})
+	_expect(_obj(sim, 4, 1) == Cell.Obj.NONE and _obj(sim, 3, 2) == Cell.Obj.ROCK,
+		"rocher poussé au-dessus du vide : il tombe au lieu d'être poussé plus loin")
+	_expect(sim.miners[0].cell == Vector2i(2, 1), "le mineur reste derrière le trou (%s)" % sim.miners[0].cell)
+	_run(sim, GameConfig.MOVE_TICKS * 3)
+	_expect(_obj(sim, 3, 3) == Cell.Obj.ROCK, "le rocher poussé tombe jusqu'au fond")
+	_expect(GameConfig.FALL_TICKS == GameConfig.MOVE_TICKS, "un rocher tombe à la vitesse d'un mineur")
+
+
+## Le mineur creuse sous un rocher, puis descend en creusant et s'écarte : le rocher ne le rattrape pas.
+## S'il reste sur place, le rocher le tue.
+func _check_escape_falling_rock() -> void:
+	var rows := [
+		"#####",
+		"#:O:#",
+		"#:::#",
+		"#:1:#",
+		"#:::#",
+		"#:::#",
+		"#:::#",
+		"#:::#",
+		"#####"]
+	var opts := {"move_ticks": GameConfig.MOVE_TICKS, "fall_ticks": GameConfig.FALL_TICKS, "fall_grace_ticks": GameConfig.FALL_GRACE_TICKS}
+	var sim := _sim(rows, 1, opts)
+	sim.miners[0].invulnerable = 0
+	var mt := GameConfig.MOVE_TICKS
+	_run(sim, mt, {1: U})                # creuse sous le rocher : le mineur le retient
+	_expect(sim.miners[0].cell == Vector2i(2, 2) and _obj(sim, 2, 1) == Cell.Obj.ROCK, "le mineur est sous le rocher")
+	_run(sim, mt * 3, {1: D})            # descend en creusant
+	_run(sim, mt, {1: R})                # s'écarte sur le côté
+	_run(sim, mt * 8)
+	_expect(sim.miners[0].alive and sim.miners[0].deaths == 0, "on échappe au rocher en descendant puis en s'écartant")
+	sim = _sim(rows, 1, opts)
+	sim.miners[0].invulnerable = 0
+	_run(sim, mt, {1: U})
+	_run(sim, mt * 2, {1: D})            # descend un peu puis s'arrête
+	_run(sim, mt * 6)
+	_expect(sim.miners[0].deaths == 1, "un mineur qui s'arrête sous un rocher en chute est écrasé")
