@@ -1,0 +1,50 @@
+class_name GameConfig
+extends RefCounted
+## Tous les réglages du jeu au même endroit (comme config.gd de VoltRiders).
+## Les durées de la simulation sont en ticks entiers : la logique n'utilise jamais de float,
+## pour que le téléphone et le serveur calculent exactement la même partie.
+## Toute modification d'une constante de simulation impose d'incrémenter Net.PROTOCOL_VERSION (phase 4).
+
+# --- Simulation -------------------------------------------------------------
+const TICK_RATE := 20                          ## ticks logiques par seconde
+const TICK_DT := 1.0 / TICK_RATE               ## durée d'un tick en secondes (affichage uniquement)
+const MOVE_TICKS := 4                          ## ticks par case du mineur : 20 / 4 = 5 cases/s (CdC §6)
+const FALL_TICKS := 2                          ## ticks par case d'un rocher qui tombe
+const FALL_GRACE_TICKS := 4                    ## délai avant la chute quand le soutien disparaît (0,2 s)
+
+# --- Ruée vers les cristaux (CdC §9) ----------------------------------------
+const RUSH_DURATION_TICKS := 5 * 60 * TICK_RATE    ## 5 minutes
+const RESPAWN_TICKS := 3 * TICK_RATE               ## réapparition après 3 s
+const INVULNERABLE_TICKS := 2 * TICK_RATE          ## invulnérabilité 2 s
+const MAX_PLAYERS := 4
+const CAVE_WIDTH := 40
+const CAVE_HEIGHT := 40
+
+# --- Cristaux (CdC §8) : valeur par type -------------------------------------
+const CRYSTAL_VALUES := {
+	"sapphire": 1,
+	"emerald": 3,
+	"amethyst": 5,
+	"ruby": 10,
+	"sun_crystal": 25,
+}
+
+# --- Gadgets (CdC §11) -------------------------------------------------------
+const START_SUPPORTS := 2
+const START_DYNAMITE := 0
+const DYNAMITE_FUSE_TICKS := 2 * TICK_RATE
+const DYNAMITE_RADIUS := 1                         ## 1 = zone 3 × 3
+
+# --- Affichage -----------------------------------------------------------------
+const CELL_PIXELS := 64                            ## taille d'une case à l'écran (avant mise à l'échelle)
+const CAMERA_WIDTH_CELLS := 11                     ## cases visibles en largeur (réglable, CdC §16)
+const PLAYER_COLORS: Array[Color] = [
+	Color(0.10, 0.80, 1.00),   # P1 bleu cyan
+	Color(1.00, 0.25, 0.25),   # P2 rouge
+	Color(0.30, 0.90, 0.30),   # P3 vert
+	Color(1.00, 0.85, 0.15),   # P4 jaune
+]
+
+# --- Réseau (phase 4, architecture de VoltRiders) -------------------------------
+const DEFAULT_SERVER := "rockfall.coeffard.com"
+const DEFAULT_PORT := 7780                         ## 7777 BlockFight, 7778 HyperRoll, 7779 VoltRiders
