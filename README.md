@@ -26,7 +26,7 @@ Voir `docs/ROADMAP.md`.
 Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/sim_check.gd
 ```
-Résultat attendu : `RESULT OK — 132 vérifications` (code de sortie 0).
+Résultat attendu : `RESULT OK — 133 vérifications` (code de sortie 0).
 
 Captures de l'écran de jeu après quelques déplacements simulés (avec fenêtre) :
 ```

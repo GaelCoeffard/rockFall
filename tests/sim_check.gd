@@ -340,8 +340,11 @@ func _check_crystal_falls_into_miner() -> void:
 		"#.#",
 		"###"], 1)
 	sim.miners[0].cell = Vector2i(1, 4)
-	_run(sim, 8)
-	_expect(sim.miners[0].alive and sim.miners[0].carried == 10, "un cristal qui tombe sur un mineur est ramassé, sans le tuer")
+	sim.miners[0].invulnerable = 0
+	_run(sim, 5)
+	_expect(not sim.miners[0].alive and sim.miners[0].deaths == 1 and sim.miners[0].carried == 0,
+		"un cristal qui tombe sur un mineur le tue, comme un rocher")
+	_expect(_obj(sim, 1, 4) == Cell.Obj.RUBY, "le cristal prend la place du mineur")
 
 
 func _check_miners_pass_through() -> void:

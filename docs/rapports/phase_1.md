@@ -39,7 +39,7 @@ le jeu), `tests/sim_check.gd`, `README.md`, `docs/ARCHITECTURE.md`, `docs/GAME_D
 Toutes notées « (défaut) » dans `docs/GAME_DESIGN.md`, faciles à changer :
 1. Les mineurs se traversent (aucun blocage possible entre joueurs).
 2. Priorité tournante à chaque tick pour départager deux mineurs.
-3. Les cristaux tombent et roulent, sans tuer ; un cristal qui tombe sur un mineur est ramassé.
+3. Les cristaux tombent et roulent (depuis le 29/11, ils tuent comme les rochers).
 4. Un mineur invulnérable arrête un rocher qui tombe.
 5. Roulement seulement sur rochers et cristaux (pas sur les murs), gauche prioritaire, délai de grâce aussi avant un roulement.
 6. Vitesse de chute 10 cases/s, délai de grâce 0,2 s, caméra de 11 cases de large.

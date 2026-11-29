@@ -7,7 +7,7 @@ extends RefCounted
 ##   IDLE --(plus de soutien)--> PENDING_FALL --(délai de grâce)--> FALLING
 ##   IDLE --(posé sur un objet arrondi, côté libre)--> PENDING_ROLL_* --(délai)--> roule puis FALLING
 ##   FALLING --(obstacle)--> roule aussitôt si possible, sinon IDLE
-## Un mineur sous un objet immobile le retient ; un rocher en chute qui l'atteint le tue.
+## Un mineur sous un objet immobile le retient ; un rocher ou un cristal en chute qui l'atteint le tue.
 ## Un support retient l'objet posé au-dessus (sa case n'est jamais libre pour un objet).
 ## Un objet en chute écrase aussi les créatures (cristal compris).
 
@@ -77,18 +77,14 @@ static func _countdown(w: GridWorld, i: int) -> bool:
 	return w.timer[i] == 0
 
 
-## Descend d'une case. Un rocher qui atteint un mineur le tue (sauf invulnérable : il s'arrête sur lui) ;
-## un cristal qui atteint un mineur est ramassé.
+## Descend d'une case. Un rocher ou un cristal qui atteint un mineur le tue (sauf invulnérable :
+## l'objet s'arrête sur lui).
 static func _fall(sim: GameSimulation, c: Vector2i) -> void:
 	var w := sim.world
 	var below := c + Vector2i.DOWN
 	var o := w.obj_at(c)
 	var victim := sim.miner_at(below)
 	if victim != null:
-		if Cell.is_crystal(o):
-			w.clear_object(c)
-			LootSystem.collect(sim, victim, c, o)
-			return
 		if victim.invulnerable > 0:
 			w.state[w.idx(c)] = Cell.State.IDLE
 			w.timer[w.idx(c)] = 0
@@ -101,7 +97,7 @@ static func _fall(sim: GameSimulation, c: Vector2i) -> void:
 	w.timer[j] = sim.fall_ticks
 	sim.emit("obj_move", {"from": c, "to": below, "obj": o, "ticks": sim.fall_ticks})
 	if victim != null:
-		SpawnSystem.kill(sim, victim, "rock")
+		SpawnSystem.kill(sim, victim, "rock" if o == Cell.Obj.ROCK else "crystal")
 	if creature != null:
 		CreatureSystem.destroy(sim, creature, "crushed")
 

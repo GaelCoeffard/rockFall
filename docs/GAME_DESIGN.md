@@ -21,12 +21,12 @@ pris faute de précision, modifiables.
 - **(défaut)** Un mineur sous un rocher immobile le retient : la chute (après le délai) ne commence que quand la case se libère.
 - Roulement sur un objet arrondi (rocher ou cristal immobile, **(défaut)** pas sur un mur) si la case latérale et la diagonale inférieure sont libres ; si les deux côtés sont possibles, la gauche est prioritaire. Le délai de grâce s'applique aussi avant un roulement ; un rocher déjà en chute roule sans délai.
 - Vitesse de chute = vitesse d'un mineur, 5 cases/s (`FALL_TICKS` = `MOVE_TICKS`) (Gaël, 29/11) : on peut creuser sous un rocher, fuir vers le bas en creusant puis s'écarter ; un mineur qui s'arrête est écrasé.
-- **(défaut)** Un mineur invulnérable arrête un rocher en chute, qui reste immobile au-dessus de lui.
+- **(défaut)** Un mineur invulnérable arrête un rocher ou un cristal en chute, qui reste immobile au-dessus de lui.
 
 ## Cristaux
 
 Saphir 1, Émeraude 3, Améthyste 5, Rubis 10, Cristal solaire 25. Forme distincte par type.
-**(défaut)** Les cristaux tombent et roulent comme les rochers (`CRYSTALS_FALL`), mais ne tuent pas : un cristal qui tombe sur un mineur est ramassé.
+Les cristaux tombent et roulent comme les rochers (`CRYSTALS_FALL`) et **tuent comme eux** : un cristal qui tombe sur un mineur l'écrase (Gaël, 29/11). Un cristal immobile au-dessus d'un mineur ne le tue pas.
 
 ## Ruée vers les cristaux
 

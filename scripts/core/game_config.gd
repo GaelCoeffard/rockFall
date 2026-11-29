@@ -12,7 +12,7 @@ const MOVE_TICKS := 4                          ## ticks par case du mineur : 20 
 const FALL_TICKS := MOVE_TICKS                 ## ticks par case d'un rocher qui tombe : même vitesse que le mineur,
                                                ## qui peut fuir vers le bas en creusant puis s'écarter
 const FALL_GRACE_TICKS := 4                    ## délai avant la chute quand le soutien disparaît (0,2 s)
-const CRYSTALS_FALL := true                    ## les cristaux tombent et roulent comme les rochers, sans tuer
+const CRYSTALS_FALL := true                    ## les cristaux tombent, roulent et tuent comme les rochers
 
 # --- Ruée vers les cristaux (CdC §9) ----------------------------------------
 const RUSH_DURATION_TICKS := 5 * 60 * TICK_RATE    ## 5 minutes

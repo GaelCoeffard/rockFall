@@ -63,4 +63,7 @@ Quatre mineurs dans la même grotte, bots (Facile, Normal, Difficile) avec A* po
 2. Les rochers tombent à la vitesse des mineurs (5 cases/s au lieu de 10) : on peut leur échapper en descendant
    puis en s'écartant.
 
-Deux scénarios de test ajoutés (`_check_pushed_rock_falls`, `_check_escape_falling_rock`) : 132 vérifications OK.
+3. Un cristal qui tombe sur un mineur le tue, comme un rocher (il n'est plus ramassé au passage).
+
+Scénarios de test ajoutés ou modifiés (`_check_pushed_rock_falls`, `_check_escape_falling_rock`,
+`_check_crystal_falls_into_miner`).
