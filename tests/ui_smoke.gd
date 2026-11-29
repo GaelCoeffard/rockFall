@@ -6,11 +6,11 @@ extends SceneTree
 
 var _out := "user://"
 var _main: Node
-var _screen: GameScreen
+var _screen
 var _frame := 0
 
 
-func _init() -> void:
+func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		_out = args[0]
@@ -24,8 +24,18 @@ func _process(_delta: float) -> bool:
 		_shot("ui_menu.png")
 		_main.show_offline_menu()
 		return false
-	if _frame == 20:
+	if _frame == 14:
 		_shot("ui_offline.png")
+		var net := root.get_node("Net")
+		net.room_code = "KTPZ"
+		net.room_host = 1
+		net.room_settings = {"level": "res://data/levels/demo_01.json", "duration_min": 5}
+		net.room_players = [{"id": 1, "name": "Gaël", "bot": -1}, {"id": 7, "name": "Léa", "bot": -1},
+			{"id": -1, "name": "Bot Difficile", "bot": 2}]
+		_main.show_lobby()
+		return false
+	if _frame == 20:
+		_shot("ui_lobby.png")
 		var players := [{"id": 1, "name": "Gaël", "bot": -1}]
 		for i in range(1, 4):
 			players.append({"id": -(i + 1), "name": "Bot %s" % BotController.LEVEL_NAMES[i - 1], "bot": i - 1})
@@ -33,8 +43,8 @@ func _process(_delta: float) -> bool:
 		return false
 	if _frame < 20:
 		return false
-	_screen = _main._screen as GameScreen
-	var c := _screen.controller
+	_screen = _main.current
+	var c: LocalController = _screen.controller
 	match _frame - 20:
 		20: _key(KEY_DOWN, true)
 		60: _key(KEY_DOWN, false)
@@ -47,7 +57,7 @@ func _process(_delta: float) -> bool:
 		260: c.set_touch_dir(Cell.Dir.NONE)
 		300:
 			_shot("ui_smoke_2.png")
-			var m := c.miner
+			var m: Miner = c.miner
 			print("mineur en %s, butin %d, morts %d, tick %d" % [m.cell, m.carried, m.deaths, _screen.session.sim.tick])
 			_screen.session.sim.duration_ticks = _screen.session.sim.tick + 1
 		330:

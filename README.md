@@ -2,8 +2,8 @@
 
 Mineurs, rochers et cristaux dans une grotte en coupe : 1 à 4 joueurs, humains ou bots, hors ligne ou en ligne.
 Godot 4.7.2, GDScript typé, Android (portrait, renderer Mobile) et Windows.
-**État : phase 3 (multijoueur local simulé).** Ruée vers les cristaux hors ligne, seul ou contre 1 à 3 bots
-(Facile, Normal, Difficile), depuis un menu provisoire. Rendu provisoire, pas encore de réseau.
+**État : phase 4 (réseau).** Ruée vers les cristaux hors ligne contre des bots, ou en ligne à 4 (humains et bots)
+dans un salon à code, sur un serveur dédié. Rendu provisoire.
 Voir `docs/ROADMAP.md`.
 
 ## Jouer
@@ -37,6 +37,15 @@ Captures du menu, de l'écran Hors ligne et d'une partie contre 3 bots (avec fen
 ```
 Godot_v4.7.2-stable_win64_console.exe --path . --script res://tests/ui_smoke.gd -- <dossier>
 ```
+
+## Jouer en ligne
+
+- Serveur officiel : `rockfall.coeffard.com`, port UDP 7780. Déploiement depuis ce dossier :
+  `powershell -ExecutionPolicy Bypass -File tools\deploy_server.ps1` (hôte SSH `OVH-Godot`, comme VoltRiders).
+- Serveur sur ce PC, pour essayer : `Godot_v4.7.2-stable_win64_console.exe --headless --path . -- --server`
+  (option `--port=7780`), puis dans le jeu *Options avancées* → adresse du PC (par exemple `192.168.1.20`).
+- Test réseau automatique (un serveur et trois joueurs, 10 % de perte), voir l'en-tête de `tests/net_check.gd`.
+  Les deux fichiers `<code>.host.log` et `<code>.guest.log` doivent être identiques.
 
 ## Export Android
 

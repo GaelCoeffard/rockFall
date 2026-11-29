@@ -93,3 +93,12 @@ static func selector(caption: String, options: Array, index: int, on_change: Cal
 	row.add_child(value)
 	row.add_child(next)
 	return row
+
+
+static func line_edit(text: String, max_length: int) -> LineEdit:
+	var e := LineEdit.new()
+	e.text = text
+	e.max_length = max_length
+	e.custom_minimum_size = Vector2(0, 80)
+	e.add_theme_font_size_override("font_size", 34)
+	return e

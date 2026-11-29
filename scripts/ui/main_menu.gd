@@ -1,42 +1,94 @@
 class_name MainMenu
 extends Control
-## Menu principal provisoire (CdC §18) : logo, pseudo, salons (phase 4), hors ligne, réglages, version.
+## Menu principal provisoire (CdC §18) : logo, pseudo, créer un salon, rejoindre par code, hors ligne,
+## options avancées (serveur), version. Les visuels définitifs arrivent en phase 6.
 
 signal offline_requested
+signal create_requested
+signal join_requested(code: String)
+signal advanced_requested
+
+var name_edit: LineEdit
+var code_edit: LineEdit
+var _status: Label
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiKit.background(self)
-	var box := UiKit.column(self, 26)
+	var box := UiKit.column(self, 22)
 	box.add_child(UiKit.title("RockFall", 96))
 	var sub := UiKit.label("Ruée vers les cristaux", 32)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)
-	box.add_child(_spacer(40))
+	box.add_child(_spacer(20))
 	box.add_child(UiKit.label("Pseudo", 28))
-	var name_edit := LineEdit.new()
-	name_edit.text = str(Prefs.get_value("name", "Mineur"))
-	name_edit.max_length = 16
-	name_edit.custom_minimum_size = Vector2(0, 80)
-	name_edit.add_theme_font_size_override("font_size", 34)
+	name_edit = UiKit.line_edit(str(Prefs.get_value("name", "Mineur")), 16)
 	name_edit.text_changed.connect(func(t: String) -> void: Prefs.set_value("name", t.strip_edges()))
 	box.add_child(name_edit)
-	box.add_child(_spacer(20))
-	var offline := UiKit.button("Hors ligne", true)
+	box.add_child(_spacer(10))
+	var create := UiKit.button("Créer un salon", true)
+	create.pressed.connect(func() -> void: create_requested.emit())
+	box.add_child(create)
+	var join_row := HBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 14)
+	code_edit = UiKit.line_edit("", 4)
+	code_edit.placeholder_text = "CODE"
+	code_edit.custom_minimum_size = Vector2(200, 96)
+	code_edit.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	code_edit.text_changed.connect(func(t: String) -> void:
+		var pos := code_edit.caret_column
+		code_edit.text = t.to_upper()
+		code_edit.caret_column = pos)
+	code_edit.text_submitted.connect(func(_t: String) -> void: _join())
+	join_row.add_child(code_edit)
+	var join := UiKit.button("Rejoindre", true)
+	join.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	join.pressed.connect(_join)
+	join_row.add_child(join)
+	box.add_child(join_row)
+	var offline := UiKit.button("Hors ligne")
 	offline.pressed.connect(func() -> void: offline_requested.emit())
 	box.add_child(offline)
-	for text in ["Créer un salon", "Rejoindre par code", "Aventure solo", "Réglages"]:
+	for text in ["Aventure solo", "Réglages"]:
 		var b := UiKit.button(text)
 		b.disabled = true
-		b.tooltip_text = "Bientôt disponible"
 		box.add_child(b)
+	_status = UiKit.label("", 26, UiKit.ACCENT)
+	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_status)
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(filler)
-	var version := UiKit.label("version %s — en ligne à venir (phase 4)" % ProjectSettings.get_setting("application/config/version"), 22, Color(0.7, 0.65, 0.6))
-	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(version)
+	var bottom := HBoxContainer.new()
+	var version := UiKit.label("version %s" % Net.app_version(), 22, Color(0.7, 0.65, 0.6))
+	version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bottom.add_child(version)
+	var adv := UiKit.button("Options avancées")
+	adv.custom_minimum_size = Vector2(0, 64)
+	adv.add_theme_font_size_override("font_size", 24)
+	adv.pressed.connect(func() -> void: advanced_requested.emit())
+	bottom.add_child(adv)
+	box.add_child(bottom)
+
+
+func player_name() -> String:
+	var n := name_edit.text.strip_edges()
+	return n if not n.is_empty() else "Mineur"
+
+
+func set_status(text: String) -> void:
+	_status.text = text
+
+
+func _join() -> void:
+	var code := code_edit.text.strip_edges().to_upper()
+	if code.length() != Net.CODE_LENGTH:
+		set_status("Entre le code à 4 lettres du salon.")
+		return
+	join_requested.emit(code)
 
 
 func _spacer(h: int) -> Control:

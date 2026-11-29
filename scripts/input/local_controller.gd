@@ -25,6 +25,7 @@ var _held: Array[int] = []              ## directions clavier enfoncées, la der
 var _pending_dir: int = Cell.Dir.NONE   ## pression courte pas encore traitée
 var _pending_attempts := 0
 var _pending_action: int = MinerInput.Action.NONE   ## action demandée, envoyée une seule fois
+var _new_press: int = Cell.Dir.NONE     ## en ligne : appui pas encore envoyé au serveur
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -49,6 +50,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Début d'un appui (clavier ou tactile) : garantit au moins un pas dans cette direction.
 func press(dir: int) -> void:
+	_new_press = dir
 	_pending_dir = dir
 	_pending_attempts = miner.attempts if miner != null else 0
 
@@ -76,3 +78,19 @@ func get_input(_sim: GameSimulation, m: Miner) -> MinerInput:
 	var action := _pending_action
 	_pending_action = MinerInput.Action.NONE
 	return MinerInput.new(dir, action)
+
+
+## En ligne : commande brute envoyée au serveur à chaque tick. La pression courte est gérée par le
+## serveur (RemoteController), qui connaît l'état exact du mineur : on lui signale seulement chaque
+## nouvel appui (bit press), sans attendre que la copie locale, en retard, l'ait traité.
+func take_raw_input() -> MinerInput:
+	var dir := touch_dir
+	if dir == Cell.Dir.NONE and not _held.is_empty():
+		dir = _held.back()
+	var inp := MinerInput.new(dir, _pending_action)
+	if _new_press != Cell.Dir.NONE:
+		inp.dir = _new_press
+		inp.press = true
+		_new_press = Cell.Dir.NONE
+	_pending_action = MinerInput.Action.NONE
+	return inp

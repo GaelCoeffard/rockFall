@@ -1,10 +1,14 @@
 class_name GameScreen
 extends Node
-## Écran de jeu : une Ruée vers les cristaux hors ligne, jusqu'à 4 mineurs (humain + bots).
+## Écran de jeu : une Ruée vers les cristaux, jusqu'à 4 mineurs (humains et bots), hors ligne ou en ligne.
 ## Assemble simulation, boucle, contrôles, rendu, caméra, HUD et résultats.
-## R : recommencer, Échap : retour au menu. La caméra suit P1 (humain ou bot).
+## Hors ligne : R recommence, Échap revient au menu, la caméra suit P1 (humain ou bot).
+## En ligne (config.online) : NetSession rejoue les ticks du serveur, la caméra suit le joueur local,
+## Échap quitte le salon, « Salon » revient au salon après les résultats.
 
 signal menu_requested
+signal lobby_requested
+signal quit_requested
 
 const DEFAULT_CONFIG := {
 	"level": "res://data/levels/demo_01.json",
@@ -13,7 +17,8 @@ const DEFAULT_CONFIG := {
 	"players": [{"id": 1, "name": "Joueur", "bot": -1}],
 }
 
-## {level, duration_ticks, seed, players: [{id, name, bot}]} ; bot = -1 pour l'humain, sinon BotController.Level.
+## {level, duration_ticks, seed, players: [{id, name, bot}], online, local_id} ;
+## bot = -1 pour un humain, sinon BotController.Level.
 var config: Dictionary = DEFAULT_CONFIG
 var session: GameSession
 var controller: LocalController
@@ -32,7 +37,7 @@ var results: PanelContainer
 
 
 func _ready() -> void:
-	session = GameSession.new()
+	session = NetSession.new() if online() else GameSession.new()
 	add_child(session)
 	controller = LocalController.new()
 	add_child(controller)
@@ -42,6 +47,10 @@ func _ready() -> void:
 	add_child(camera)
 	_build_ui()
 	start()
+
+
+func online() -> bool:
+	return bool(config.get("online", false))
 
 
 func start() -> void:
@@ -61,7 +70,11 @@ func start() -> void:
 	bots.clear()
 	controller.miner = null
 	var controllers := {}
+	if online():
+		controller.miner = sim.miner(int(config.get("local_id", 0)))
 	for i in players.size():
+		if online():
+			break
 		var p: Dictionary = players[i]
 		var id := int(p.get("id", i + 1))
 		var level := int(p.get("bot", -1))
@@ -73,7 +86,7 @@ func start() -> void:
 			add_child(bot)
 			bots.append(bot)
 			controllers[id] = bot
-	focus = sim.miners[0]
+	focus = controller.miner if online() and controller.miner != null else sim.miners[0]
 	var human := controller.miner != null
 	touch_pad.visible = human
 	for b: ActionButton in buttons.values():
@@ -82,7 +95,10 @@ func start() -> void:
 		session.stepped.disconnect(renderer._on_stepped)
 	if session.stepped.is_connected(_on_stepped):
 		session.stepped.disconnect(_on_stepped)
-	session.setup(sim, controllers)
+	if online():
+		(session as NetSession).setup_online(sim, controller.miner.id if controller.miner != null else 0, controller)
+	else:
+		session.setup(sim, controllers)
 	session.paused = false
 	session.stepped.connect(_on_stepped)
 	renderer.setup(session, focus.id)
@@ -210,16 +226,24 @@ func _show_results() -> void:
 		box.add_child(line)
 		rank += 1
 	var again := Button.new()
-	again.text = "Rejouer"
+	again.text = "Salon" if online() else "Rejouer"
 	again.add_theme_font_size_override("font_size", 34)
 	again.custom_minimum_size = Vector2(0, 80)
-	again.pressed.connect(start)
+	again.pressed.connect(func() -> void:
+		if online():
+			lobby_requested.emit()
+		else:
+			start())
 	box.add_child(again)
 	var menu := Button.new()
-	menu.text = "Menu"
+	menu.text = "Quitter le salon" if online() else "Menu"
 	menu.add_theme_font_size_override("font_size", 34)
 	menu.custom_minimum_size = Vector2(0, 80)
-	menu.pressed.connect(func() -> void: menu_requested.emit())
+	menu.pressed.connect(func() -> void:
+		if online():
+			quit_requested.emit()
+		else:
+			menu_requested.emit())
 	box.add_child(menu)
 	results.visible = true
 	_center_results.call_deferred()
@@ -242,10 +266,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed or key.echo:
 		return
-	if key.keycode == KEY_R:
+	if key.keycode == KEY_R and not online():
 		start()
 	elif key.keycode == KEY_ESCAPE:
-		menu_requested.emit()
+		if online():
+			quit_requested.emit()
+		else:
+			menu_requested.emit()
 
 
 func _process(delta: float) -> void:
@@ -278,6 +305,8 @@ func _process(delta: float) -> void:
 
 ## Nom court pour les cartes du classement : « P2 » pour les bots, le pseudo sinon.
 func _short(m: Miner) -> String:
+	if m.left:
+		return "P%d parti" % (m.slot + 1)
 	if m.name.begins_with("Bot"):
 		return "P%d" % (m.slot + 1)
 	return m.name.left(8)

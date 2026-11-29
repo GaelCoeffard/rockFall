@@ -66,14 +66,30 @@ lance un seul Dijkstra depuis sa case, puis choisit la meilleure cible atteignab
 `DetRng` : sur le serveur (phase 4), les bots joueront exactement comme hors ligne. Coût mesuré : environ 1,8 ms
 par tick pour 4 bots sur une grotte 32 × 40 (tick de 50 ms).
 
-## Réseau (phase 4)
+## Réseau
 
-Serveur dédié Godot headless (ENet/UDP, port 7780, `rockfall.coeffard.com`), seul juge. Les téléphones envoient leurs
-commandes, le serveur diffuse à chaque tick les commandes appliquées (`NetFrame`) et un hash de l'état ; chaque
-téléphone rejoue la partie sur sa copie de la simulation, et reçoit un instantané complet en cas d'écart.
-Fichiers à reprendre de VoltRiders : `net.gd`, `room_match.gd`, `net_frame.gd`, `net_session.gd`, `remote_controller.gd`,
-`tools/deploy_server.ps1`, `tools/server_install.sh`.
+Serveur dédié Godot headless (ENet/UDP, port 7780, `rockfall.coeffard.com`), seul juge, repris de VoltRiders.
+
+| Fichier | Rôle |
+|---|---|
+| `scripts/net/net.gd` | Autoload `Net` : client et serveur, vérification de version (`PROTOCOL_VERSION`), salons, RPC |
+| `scripts/net/room_match.gd` | Serveur : partie d'un salon, 20 ticks/s, contrôleurs (joueurs distants, bots), historique |
+| `scripts/net/remote_controller.gd` | Serveur : commandes reçues d'un téléphone, pression courte, rafales |
+| `scripts/net/net_frame.gd` | Format d'un tick : 1 octet de commande par mineur, départs, empreinte |
+| `scripts/net/net_session.gd` | Téléphone : envoie la commande, rejoue les ticks reçus, corrige par instantané |
+
+Déroulement d'un tick en ligne :
+1. Le téléphone envoie sa commande brute (`LocalController.take_raw_input`, 1 octet, avec un bit « nouvel appui »)
+   et répète les 8 dernières dans chaque paquet.
+2. Le serveur résout la pression courte avec l'état exact du mineur (`RemoteController`), demande leur commande
+   aux bots, applique les départs, fait avancer `GameSimulation`, et diffuse le tick (les 5 derniers dans chaque paquet).
+3. Le téléphone joue les ticks dans l'ordre avec une réserve de 1 à 4 ticks ; un tick manquant est redemandé.
+4. Une fois par seconde, le tick porte une empreinte de l'état (32 bits du MD5 de `state_hash`). En cas d'écart,
+   le téléphone demande un instantané (`GameSimulation.export_state`, quelques Ko) et le charge.
+
+Les ids des joueurs humains sont les ids réseau (> 0), ceux des bots sont négatifs. Toute modification des règles
+partagées ou des RPC impose d'incrémenter `Net.PROTOCOL_VERSION` et de redéployer le serveur.
 
 ## Autoloads
 
-Aucun pour l'instant. Prévus : `Net` (phase 4), `Music` (phase 6).
+`Net` (réseau). Prévu : `Music` (phase 6).

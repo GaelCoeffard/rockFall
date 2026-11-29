@@ -10,6 +10,8 @@ var move_tick: int = -1000
 var cooldown: int = 0
 var alive := true
 
+const SAVED := ["kind", "cell", "from_cell", "dir", "move_tick", "cooldown", "alive"]
+
 
 func _init(p_kind: int, p_cell: Vector2i) -> void:
 	kind = p_kind

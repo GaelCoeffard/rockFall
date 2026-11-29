@@ -9,6 +9,8 @@ static func step(sim: GameSimulation) -> void:
 			if m.invulnerable > 0:
 				m.invulnerable -= 1
 			continue
+		if m.left:
+			continue
 		m.respawn_timer -= 1
 		if m.respawn_timer <= 0:
 			_respawn(sim, m)

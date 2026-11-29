@@ -12,9 +12,13 @@ config_version=5
 
 config/name="RockFall"
 config/description="Mineurs, rochers et cristaux : 1 à 4 joueurs, solo, bots ou en ligne"
-config/version="0.3.0"
+config/version="0.4.0"
 run/main_scene="res://scenes/main.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
+
+[autoload]
+
+Net="*res://scripts/net/net.gd"
 
 [display]
 

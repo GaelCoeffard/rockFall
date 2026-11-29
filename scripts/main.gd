@@ -1,24 +1,50 @@
 extends Node
-## Point d'entrée : enchaîne les écrans (menu principal, hors ligne, partie).
+## Point d'entrée : enchaîne les écrans (menu principal, hors ligne, salon en ligne, partie).
+## Sur le serveur dédié (Net.is_server), aucune interface n'est créée.
 
-var _screen: Node
-var _last_config: Dictionary = {}
+var current: Node
+var _pending := Callable()       ## action à faire dès que la connexion au serveur est établie
 
 
 func _ready() -> void:
+	if Net.is_server:
+		return
+	get_tree().set_quit_on_go_back(false)
+	Net.connected.connect(_on_connected)
+	Net.connection_failed.connect(_on_connection_failed)
+	Net.disconnected.connect(_on_disconnected)
+	Net.room_joined.connect(func(_code: String) -> void: show_lobby())
+	Net.error_received.connect(_status)
+	Net.match_started.connect(start_game)
+	Net.match_ended.connect(_on_match_ended)
 	show_main_menu()
 
 
 func _swap(screen: Node) -> void:
-	if _screen != null:
-		_screen.queue_free()
-	_screen = screen
+	if current != null:
+		current.queue_free()
+	current = screen
 	add_child(screen)
 
 
+func _status(text: String) -> void:
+	if current != null and current.has_method("set_status"):
+		current.call("set_status", text)
+
+
+# ---------------------------------------------------------------- écrans
+
 func show_main_menu() -> void:
+	_pending = Callable()
 	var menu := MainMenu.new()
 	menu.offline_requested.connect(show_offline_menu)
+	menu.create_requested.connect(func() -> void:
+		var n := menu.player_name()
+		_with_connection(func() -> void: Net.create_room(n)))
+	menu.join_requested.connect(func(code: String) -> void:
+		var n := menu.player_name()
+		_with_connection(func() -> void: Net.join_room(code, n)))
+	menu.advanced_requested.connect(show_advanced)
 	_swap(menu)
 
 
@@ -29,9 +55,92 @@ func show_offline_menu() -> void:
 	_swap(menu)
 
 
+func show_advanced() -> void:
+	var adv := AdvancedMenu.new()
+	adv.back_requested.connect(show_main_menu)
+	_swap(adv)
+
+
+func show_lobby() -> void:
+	if Net.room_code.is_empty():
+		show_main_menu()
+		return
+	var lobby := LobbyMenu.new()
+	lobby.leave_requested.connect(_leave_online)
+	_swap(lobby)
+
+
 func start_game(config: Dictionary) -> void:
-	_last_config = config
 	var game := GameScreen.new()
 	game.config = config
 	game.menu_requested.connect(show_offline_menu)
+	game.lobby_requested.connect(show_lobby)
+	game.quit_requested.connect(_leave_online)
 	_swap(game)
+
+
+func _leave_online() -> void:
+	Net.leave_room()
+	show_main_menu()
+
+
+# ---------------------------------------------------------------- en ligne
+
+func _with_connection(action: Callable) -> void:
+	var address := AdvancedMenu.server_address()
+	if Net.is_connected_to_server() and Net.current_address == address:
+		action.call()
+		return
+	_pending = action
+	if Net.connect_to_server(address) != OK:
+		_pending = Callable()
+		_status("Adresse de serveur invalide : %s (voir Options avancées)." % address)
+		return
+	_status("Connexion au serveur…")
+
+
+func _on_connected() -> void:
+	_status("")
+	if _pending.is_valid():
+		var action := _pending
+		_pending = Callable()
+		action.call()
+
+
+func _on_connection_failed() -> void:
+	_pending = Callable()
+	_status("Connexion au serveur impossible (%s)." % AdvancedMenu.server_address())
+
+
+func _on_disconnected() -> void:
+	if current is GameScreen and (current as GameScreen).online() or current is LobbyMenu:
+		show_main_menu()
+		_status("Déconnecté du serveur.")
+
+
+## Fin de partie côté serveur : on revient au salon, sauf si les résultats sont affichés
+## (le joueur revient au salon avec le bouton « Salon »).
+func _on_match_ended() -> void:
+	if current is GameScreen:
+		var g := current as GameScreen
+		if g.online() and g.session.sim != null and g.session.sim.finished:
+			return
+		show_lobby()
+		_status("L'hôte a arrêté la partie.")
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	if current is GameScreen:
+		var g := current as GameScreen
+		if g.online():
+			_leave_online()
+		else:
+			show_offline_menu()
+	elif current is LobbyMenu:
+		_leave_online()
+	elif current is MainMenu:
+		get_tree().quit()
+	else:
+		show_main_menu()

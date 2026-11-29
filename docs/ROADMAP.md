@@ -8,7 +8,7 @@ Détail : `docs/PLAN_DE_DEVELOPPEMENT.md` §4 et §8.
 | 1 | Prototype de simulation | J1 « Ça creuse, ça tombe » | **Fait**, voir `docs/rapports/phase_1.md` |
 | 2 | Gameplay principal | J2 « Une partie complète en solo » | **Fait** (reste l'essai sur téléphone), voir `docs/rapports/phase_2.md` |
 | 3 | Multijoueur local simulé | J3 « Ruée hors ligne contre 3 bots » | **Fait** (reste l'essai), voir `docs/rapports/phase_3.md` |
-| 4 | Réseau | J4 « Partie en ligne à 4 » | À faire |
+| 4 | Réseau | J4 « Partie en ligne à 4 » | **Fait** en local (reste le déploiement et l'essai), voir `docs/rapports/phase_4.md` |
 | 5 | Génération procédurale | J5 « Grottes infinies » | À faire |
 | 6 | Direction artistique | J6 « Ressemble à la maquette » | À faire |
 | 7 | Finalisation Android | J7 « Release candidate » | À faire |
@@ -54,3 +54,16 @@ Détail : `docs/PLAN_DE_DEVELOPPEMENT.md` §4 et §8.
 - [x] Menu principal provisoire (pseudo enregistré, salons grisés jusqu'à la phase 4) et écran « Hors ligne »
 - [x] 142 vérifications dans `tests/sim_check.gd` (bots : déterminisme, points sécurisés, niveaux, temps de calcul) ; `tests/bot_match.gd`
 - [ ] Essai par Gaël
+
+## Phase 4
+
+- [x] Autoload `Net` (client et serveur), vérification de version, salons à code de 4 lettres, hôte
+- [x] `RoomMatch` (serveur, 20 ticks/s, bots joués par le serveur), `NetFrame` (1 octet par mineur), `NetSession` (rejeu)
+- [x] Pression courte résolue par le serveur (`RemoteController`), commandes répétées contre la perte
+- [x] Empreinte de l'état une fois par seconde, instantané complet en cas d'écart
+- [x] Départ d'un joueur en cours de partie (butin redistribué), fin de partie et retour au salon
+- [x] Écrans Créer un salon, Rejoindre par code, salon d'attente, Options avancées (serveur personnalisé)
+- [x] `tests/net_check.gd` : serveur + 3 joueurs + 1 bot, 10 % de perte, écart forcé et départ
+- [x] `tools/deploy_server.ps1` et `tools/server_install.sh` (port 7780)
+- [ ] DNS `rockfall.coeffard.com` et déploiement sur le VPS (Gaël)
+- [ ] Partie en ligne sur téléphones (Gaël)
