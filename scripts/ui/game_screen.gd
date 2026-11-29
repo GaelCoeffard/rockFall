@@ -1,13 +1,25 @@
 class_name GameScreen
 extends Node
-## Écran de jeu : Ruée vers les cristaux dans la grotte de démonstration, un mineur local.
-## Assemble simulation, boucle, contrôles, rendu, caméra, HUD et résultats. R : recommencer.
+## Écran de jeu : une Ruée vers les cristaux hors ligne, jusqu'à 4 mineurs (humain + bots).
+## Assemble simulation, boucle, contrôles, rendu, caméra, HUD et résultats.
+## R : recommencer, Échap : retour au menu. La caméra suit P1 (humain ou bot).
 
-const LEVEL_PATH := "res://data/levels/demo_01.json"
-const LOCAL_ID := 1
+signal menu_requested
 
+const DEFAULT_CONFIG := {
+	"level": "res://data/levels/demo_01.json",
+	"duration_ticks": GameConfig.RUSH_DURATION_TICKS,
+	"seed": 1,
+	"players": [{"id": 1, "name": "Joueur", "bot": -1}],
+}
+
+## {level, duration_ticks, seed, players: [{id, name, bot}]} ; bot = -1 pour l'humain, sinon BotController.Level.
+var config: Dictionary = DEFAULT_CONFIG
 var session: GameSession
 var controller: LocalController
+var bots: Array[BotController] = []
+var focus: Miner                 ## mineur suivi par la caméra et le HUD (P1)
+var _round := 0
 var renderer: WorldRenderer
 var camera: Camera2D
 var touch_pad: TouchPad
@@ -33,26 +45,53 @@ func _ready() -> void:
 
 
 func start() -> void:
-	var world := LevelData.load_world(LEVEL_PATH)
+	var world := LevelData.load_world(str(config.get("level", DEFAULT_CONFIG.level)))
 	if world == null:
 		timer_label.text = "Niveau introuvable"
 		return
-	var sim := GameSimulation.new(world, [{"id": LOCAL_ID, "name": "Joueur"}], 1)
-	controller.miner = sim.miner(LOCAL_ID)
+	var players: Array = config.get("players", DEFAULT_CONFIG.players)
+	players = players.slice(0, mini(players.size(), world.spawns.size()))
+	# Chaque « Rejouer » change la graine : les bots ne rejouent pas exactement la même partie.
+	var seed_value := int(config.get("seed", 1)) + _round * 7919
+	_round += 1
+	var sim := GameSimulation.new(world, players, seed_value,
+		{"duration_ticks": int(config.get("duration_ticks", GameConfig.RUSH_DURATION_TICKS))})
+	for b in bots:
+		b.queue_free()
+	bots.clear()
+	controller.miner = null
+	var controllers := {}
+	for i in players.size():
+		var p: Dictionary = players[i]
+		var id := int(p.get("id", i + 1))
+		var level := int(p.get("bot", -1))
+		if level < 0 and controller.miner == null:
+			controller.miner = sim.miner(id)
+			controllers[id] = controller
+		else:
+			var bot := BotController.new(maxi(level, 0), seed_value * 31 + i)
+			add_child(bot)
+			bots.append(bot)
+			controllers[id] = bot
+	focus = sim.miners[0]
+	var human := controller.miner != null
+	touch_pad.visible = human
+	for b: ActionButton in buttons.values():
+		b.visible = human
 	if session.stepped.is_connected(renderer._on_stepped):
 		session.stepped.disconnect(renderer._on_stepped)
 	if session.stepped.is_connected(_on_stepped):
 		session.stepped.disconnect(_on_stepped)
-	session.setup(sim, {LOCAL_ID: controller})
+	session.setup(sim, controllers)
 	session.paused = false
 	session.stepped.connect(_on_stepped)
-	renderer.setup(session, LOCAL_ID)
+	renderer.setup(session, focus.id)
 	var s := GameConfig.CELL_PIXELS
 	camera.limit_left = 0
 	camera.limit_top = -s * 3                        # marge pour le HUD
 	camera.limit_right = world.width * s
 	camera.limit_bottom = world.height * s + s * 5   # marge pour les commandes tactiles
-	camera.position = renderer.miner_pos(controller.miner)
+	camera.position = renderer.miner_pos(focus)
 	camera.make_current()
 	results.visible = false
 	_rebuild_ranking()
@@ -165,7 +204,7 @@ func _show_results() -> void:
 	var rank := 1
 	for m in session.sim.mode.ranking(session.sim):
 		var line := _label(28)
-		line.text = "%d. P%d  %s   sécurisé %d   cristaux %d   morts %d" % [rank, m.slot + 1, m.name, m.secured,
+		line.text = "%d. %s   %d pts   (%d cristaux, %d morts)" % [rank, m.name, m.secured,
 			m.crystals_collected, m.deaths]
 		line.add_theme_color_override("font_color", GameConfig.PLAYER_COLORS[m.slot])
 		box.add_child(line)
@@ -176,6 +215,12 @@ func _show_results() -> void:
 	again.custom_minimum_size = Vector2(0, 80)
 	again.pressed.connect(start)
 	box.add_child(again)
+	var menu := Button.new()
+	menu.text = "Menu"
+	menu.add_theme_font_size_override("font_size", 34)
+	menu.custom_minimum_size = Vector2(0, 80)
+	menu.pressed.connect(func() -> void: menu_requested.emit())
+	box.add_child(menu)
 	results.visible = true
 	_center_results.call_deferred()
 
@@ -195,15 +240,19 @@ func _on_stepped(events: Array[Dictionary]) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
-	if key != null and key.pressed and not key.echo and key.keycode == KEY_R:
+	if key == null or not key.pressed or key.echo:
+		return
+	if key.keycode == KEY_R:
 		start()
+	elif key.keycode == KEY_ESCAPE:
+		menu_requested.emit()
 
 
 func _process(delta: float) -> void:
 	var sim := session.sim
 	if sim == null:
 		return
-	var m := controller.miner
+	var m := focus
 	var s := float(GameConfig.CELL_PIXELS)
 	var vp := get_viewport().get_visible_rect().size
 	camera.zoom = Vector2.ONE * (vp.x / (GameConfig.CAMERA_WIDTH_CELLS * s))
@@ -222,6 +271,13 @@ func _process(delta: float) -> void:
 		var card := rank_box.get_node_or_null("P%d" % ranking[i].id) as Label
 		if card != null:
 			rank_box.move_child(card, i)
-			card.text = "%d. P%d  %d (+%d)" % [i + 1, ranking[i].slot + 1, ranking[i].secured, ranking[i].carried]
+			card.text = "%d. %s %d (+%d)" % [i + 1, _short(ranking[i]), ranking[i].secured, ranking[i].carried]
 	(buttons[MinerInput.Action.SUPPORT] as ActionButton).set_count(m.supports)
 	(buttons[MinerInput.Action.DYNAMITE] as ActionButton).set_count(m.dynamite)
+
+
+## Nom court pour les cartes du classement : « P2 » pour les bots, le pseudo sinon.
+func _short(m: Miner) -> String:
+	if m.name.begins_with("Bot"):
+		return "P%d" % (m.slot + 1)
+	return m.name.left(8)

@@ -1,9 +1,11 @@
 extends SceneTree
-## Lance l'écran de jeu, joue quelques secondes avec des appuis simulés et enregistre des captures.
+## Parcourt menu principal -> Hors ligne -> partie (toi + 3 bots), joue quelques secondes
+## avec des appuis simulés et enregistre des captures.
 ## godot --path . --script res://tests/ui_smoke.gd -- <dossier de sortie>
 ## (avec fenêtre : il faut le rendu GPU, comme ui_smoke.gd de VoltRiders)
 
 var _out := "user://"
+var _main: Node
 var _screen: GameScreen
 var _frame := 0
 
@@ -12,14 +14,28 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		_out = args[0]
-	_screen = GameScreen.new()
-	root.add_child(_screen)
+	_main = load("res://scenes/main.tscn").instantiate()
+	root.add_child(_main)
 
 
 func _process(_delta: float) -> bool:
 	_frame += 1
+	if _frame == 10:
+		_shot("ui_menu.png")
+		_main.show_offline_menu()
+		return false
+	if _frame == 20:
+		_shot("ui_offline.png")
+		var players := [{"id": 1, "name": "Gaël", "bot": -1}]
+		for i in range(1, 4):
+			players.append({"id": -(i + 1), "name": "Bot %s" % BotController.LEVEL_NAMES[i - 1], "bot": i - 1})
+		_main.start_game({"level": "res://data/levels/demo_01.json", "duration_ticks": 6000, "seed": 7, "players": players})
+		return false
+	if _frame < 20:
+		return false
+	_screen = _main._screen as GameScreen
 	var c := _screen.controller
-	match _frame:
+	match _frame - 20:
 		20: _key(KEY_DOWN, true)
 		60: _key(KEY_DOWN, false)
 		70: _key(KEY_LEFT, true)

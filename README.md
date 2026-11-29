@@ -2,14 +2,14 @@
 
 Mineurs, rochers et cristaux dans une grotte en coupe : 1 à 4 joueurs, humains ou bots, hors ligne ou en ligne.
 Godot 4.7.2, GDScript typé, Android (portrait, renderer Mobile) et Windows.
-**État : phase 2 (gameplay principal).** Ruée vers les cristaux de 5 minutes dans une grotte de démonstration,
-en solo, avec supports, dynamite et créatures. Rendu provisoire.
+**État : phase 3 (multijoueur local simulé).** Ruée vers les cristaux hors ligne, seul ou contre 1 à 3 bots
+(Facile, Normal, Difficile), depuis un menu provisoire. Rendu provisoire, pas encore de réseau.
 Voir `docs/ROADMAP.md`.
 
 ## Jouer
 
 - Clavier : flèches ou ZQSD / WASD. Appui court = une case, maintien = déplacement continu.
-  **Espace** : creuser devant / retirer un support, **E** : poser un support, **F** : poser une dynamite, **R** : recommencer.
+  **Espace** : creuser devant / retirer un support, **E** : poser un support, **F** : poser une dynamite, **R** : recommencer, **Échap** : retour au menu.
 - Téléphone : pavé directionnel en bas à gauche ; boutons Creuser, Étai et TNT en bas à droite.
 - Creuser la terre, ramasser les cristaux, pousser les rochers sur le côté, ramener le butin sur un point
   d'extraction (carré vert) avant la fin du chrono. Un rocher qui tombe, une explosion ou une créature tue :
@@ -26,9 +26,14 @@ Voir `docs/ROADMAP.md`.
 Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/sim_check.gd
 ```
-Résultat attendu : `RESULT OK — 133 vérifications` (code de sortie 0).
+Résultat attendu : `RESULT OK — 142 vérifications` (code de sortie 0, environ 20 s).
 
-Captures de l'écran de jeu après quelques déplacements simulés (avec fenêtre) :
+Parties entre bots sans affichage (scores moyens par niveau, temps de calcul par tick) :
+```
+Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/bot_match.gd -- 4 5
+```
+
+Captures du menu, de l'écran Hors ligne et d'une partie contre 3 bots (avec fenêtre) :
 ```
 Godot_v4.7.2-stable_win64_console.exe --path . --script res://tests/ui_smoke.gd -- <dossier>
 ```

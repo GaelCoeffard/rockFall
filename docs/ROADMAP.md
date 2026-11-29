@@ -7,7 +7,7 @@ Détail : `docs/PLAN_DE_DEVELOPPEMENT.md` §4 et §8.
 | 0 | Cadrage et socle | Projet créé, tests headless, export Android de test | **Fait** |
 | 1 | Prototype de simulation | J1 « Ça creuse, ça tombe » | **Fait**, voir `docs/rapports/phase_1.md` |
 | 2 | Gameplay principal | J2 « Une partie complète en solo » | **Fait** (reste l'essai sur téléphone), voir `docs/rapports/phase_2.md` |
-| 3 | Multijoueur local simulé | J3 « Ruée hors ligne contre 3 bots » | À faire |
+| 3 | Multijoueur local simulé | J3 « Ruée hors ligne contre 3 bots » | **Fait** (reste l'essai), voir `docs/rapports/phase_3.md` |
 | 4 | Réseau | J4 « Partie en ligne à 4 » | À faire |
 | 5 | Génération procédurale | J5 « Grottes infinies » | À faire |
 | 6 | Direction artistique | J6 « Ressemble à la maquette » | À faire |
@@ -45,3 +45,12 @@ Détail : `docs/PLAN_DE_DEVELOPPEMENT.md` §4 et §8.
 - [x] Grotte de démonstration avec supports, caisses et créatures
 - [x] 124 vérifications dans `tests/sim_check.gd`
 - [ ] Essai sur téléphone (Gaël)
+
+## Phase 3
+
+- [x] `Pathfinder` : chemin le moins cher (Dijkstra) sur une carte de coûts par case
+- [x] `BotController` Facile, Normal, Difficile : mêmes commandes qu'un humain, déterministes
+- [x] Partie à 1–4 mineurs, humains ou bots, caméra sur P1, classement avec les noms
+- [x] Menu principal provisoire (pseudo enregistré, salons grisés jusqu'à la phase 4) et écran « Hors ligne »
+- [x] 142 vérifications dans `tests/sim_check.gd` (bots : déterminisme, points sécurisés, niveaux, temps de calcul) ; `tests/bot_match.gd`
+- [ ] Essai par Gaël

@@ -51,6 +51,10 @@ func _init() -> void:
 	# Corrections de Gaël (29/11)
 	_check_pushed_rock_falls()
 	_check_escape_falling_rock()
+	# Phase 3 : bots
+	_check_pathfinder()
+	_check_bot_determinism()
+	_check_bot_levels()
 	print("RESULT ", "OK" if _failures == 0 else "FAIL (%d)" % _failures, " — %d vérifications" % _checks)
 	quit(0 if _failures == 0 else 1)
 
@@ -760,3 +764,64 @@ func _check_escape_falling_rock() -> void:
 	_run(sim, mt * 2, {1: D})            # descend un peu puis s'arrête
 	_run(sim, mt * 6)
 	_expect(sim.miners[0].deaths == 1, "un mineur qui s'arrête sous un rocher en chute est écrasé")
+
+
+# --- Phase 3 : bots ---------------------------------------------------------------
+
+func _check_pathfinder() -> void:
+	# Grille 5×3 : un mur au milieu, une case chère en haut ; le chemin évite la case chère.
+	var costs := PackedInt32Array([1, 1, 50, 1, 1,
+		1, -1, -1, -1, 1,
+		1, 1, 1, 1, 1])
+	var pf := Pathfinder.new()
+	pf.run(costs, 5, Vector2i(0, 0))
+	_expect(pf.distance(Vector2i(4, 0)) == 8, "chemin le moins cher : par le bas (8), pas par la case à 50")
+	_expect(not pf.reachable(Vector2i(2, 1)), "un mur n'est jamais atteignable")
+	var path := pf.path_to(Vector2i(4, 0))
+	_expect(path.size() == 8 and path[path.size() - 1] == Vector2i(4, 0), "le chemin mène au but, case par case")
+
+
+## Partie entre bots sur la grotte de démonstration ; renvoie la simulation terminée et la durée en ms.
+func _bot_game(levels: Array, seed_value: int, ticks: int) -> Dictionary:
+	var world := LevelData.load_world("res://data/levels/demo_01.json")
+	var players := []
+	var ctrl := {}
+	for i in levels.size():
+		players.append({"id": i + 1, "name": "Bot"})
+		ctrl[i + 1] = BotController.new(levels[i], seed_value * 100 + i)
+	var sim := GameSimulation.new(world, players, seed_value, {"duration_ticks": ticks})
+	var t0 := Time.get_ticks_usec()
+	while not sim.finished:
+		var inputs := {}
+		for m in sim.miners:
+			inputs[m.id] = ctrl[m.id].get_input(sim, m)
+		sim.step(inputs)
+	var usec := Time.get_ticks_usec() - t0
+	for c: BotController in ctrl.values():
+		c.free()
+	return {"sim": sim, "ms_per_tick": usec / 1000.0 / ticks}
+
+
+func _check_bot_determinism() -> void:
+	var a := _bot_game([2, 1, 0, 1], 5, 600)
+	var b := _bot_game([2, 1, 0, 1], 5, 600)
+	_expect(a.sim.state_hash() == b.sim.state_hash(), "bots déterministes : même graine, même partie")
+	var secured := 0
+	for m: Miner in a.sim.miners:
+		secured += m.secured
+	_expect(secured > 0, "en 30 s, les bots sécurisent des cristaux (%d)" % secured)
+	_expect(a.ms_per_tick < 10.0, "4 bots : %.2f ms par tick (budget 10 ms, tick de 50 ms)" % a.ms_per_tick)
+
+
+func _check_bot_levels() -> void:
+	# Seul dans la grotte pendant 1 min, sur plusieurs graines : Difficile fait mieux que Facile.
+	var score := [0, 0, 0]
+	var deaths := [0, 0, 0]
+	for level in 3:
+		for seed_value in range(1, 4):
+			var g := _bot_game([level], seed_value, 1200)
+			score[level] += g.sim.miners[0].secured
+			deaths[level] += g.sim.miners[0].deaths
+	_expect(score[2] > score[0], "Difficile sécurise plus que Facile (%s)" % [score])
+	_expect(score[1] >= score[0], "Normal sécurise au moins autant que Facile (%s)" % [score])
+	_expect(deaths[2] <= deaths[0], "Difficile meurt moins que Facile (%s)" % [deaths])

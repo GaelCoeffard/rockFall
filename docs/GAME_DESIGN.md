@@ -57,3 +57,21 @@ Commandes : bouton Interaction / Espace, bouton Étai / E, bouton TNT / F. Les a
 ## Caméra
 
 **(défaut)** 11 cases visibles en largeur au lieu de 13, pour la lisibilité au doigt ; réglable.
+
+## Bots
+
+Les bots utilisent les mêmes commandes qu'un humain (CdC §14).
+
+| | Facile | Normal | Difficile |
+|---|---|---|---|
+| Cible | cristal le plus proche, valeur peu prise en compte | compromis valeur / distance | valeur / distance, poids fort sur la valeur |
+| Dangers | ignorés | évite le dessous des rochers, les colonnes de chute, les créatures et la dynamite ; s'écarte d'un objet qui tombe | idem, marge plus large autour des créatures |
+| Sécurise | à partir de 30 points | à partir de 18 points | à partir de 25 points, ou plus tôt quand le temps presse |
+| Recalcul | toutes les 1,5 s | toutes les 0,75 s ou à l'arrivée | toutes les 0,4 s ou à l'arrivée |
+| Hésitation | **(défaut)** pause 1 tick sur 4 | aucune | aucune |
+
+Mesuré seul dans la grotte de démonstration pendant 1 minute (12 graines) : Facile 71 points et 2,8 morts en moyenne,
+Normal 100 points et 1,8 mort, Difficile 125 points et 0 mort. À 4, les écarts sont plus faibles car tous
+se disputent 164 points de cristaux.
+
+**(défaut)** Les bots ne posent ni support ni dynamite (prévu plus tard si utile).

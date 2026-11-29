@@ -38,7 +38,12 @@ Contrôleurs (local, bot, réseau) --MinerInput--> GameSimulation (tick fixe 20 
 | `scripts/input/miner_controller.gd`, `local_controller.gd` | Contrôleurs ; joueur local (clavier, pression courte / maintien) |
 | `scripts/input/touch_pad.gd`, `action_button.gd` | Pavé directionnel et boutons d'action tactiles |
 | `scripts/rendering/world_renderer.gd` | Rendu provisoire, interpolation, petits effets |
-| `scripts/ui/game_screen.gd` | Écran de jeu : assemble session, contrôles, rendu, caméra, HUD, résultats |
+| `scripts/ai/pathfinder.gd` | `Pathfinder` : chemin le moins cher sur une carte de coûts (Dijkstra, tas binaire) |
+| `scripts/ai/bot_controller.gd` | `BotController` : bots Facile / Normal / Difficile, mêmes `MinerInput` qu'un humain |
+| `scripts/core/prefs.gd` | `Prefs` : pseudo et derniers réglages, dans `user://prefs.cfg` |
+| `scripts/ui/game_screen.gd` | Écran de jeu : assemble session, contrôleurs (humain, bots), rendu, caméra sur P1, HUD, résultats |
+| `scripts/ui/main_menu.gd`, `offline_menu.gd`, `ui_kit.gd` | Menu principal et écran Hors ligne provisoires, construits en code |
+| `scripts/main.gd` | Enchaîne les écrans (menu → Hors ligne → partie → menu) |
 
 ## Ordre d'un tick (`GameSimulation.step`)
 
@@ -50,6 +55,16 @@ Contrôleurs (local, bot, réseau) --MinerInput--> GameSimulation (tick fixe 20 
 6. `GameMode.step` : chronomètre et fin de partie (`CrystalRushMode`)
 
 Cycle d'un objet soumis à la gravité : `IDLE` → `PENDING_FALL` / `PENDING_ROLL_*` (délai de grâce) → `FALLING` → `IDLE`.
+
+## Bots
+
+Un `BotController` est un contrôleur comme un autre : à chaque tick il lit la simulation et renvoie un `MinerInput`,
+sans jamais modifier le monde. Il recalcule sa cible à intervalle régulier (8 à 30 ticks selon le niveau), à
+l'arrivée ou s'il est bloqué : il construit une carte de coûts (terre plus chère que le vide, rochers et murs
+infranchissables, cases sous un objet, colonnes de chute, abords des créatures et des dynamites plus chères),
+lance un seul Dijkstra depuis sa case, puis choisit la meilleure cible atteignable. Son hasard vient de son propre
+`DetRng` : sur le serveur (phase 4), les bots joueront exactement comme hors ligne. Coût mesuré : environ 1,8 ms
+par tick pour 4 bots sur une grotte 32 × 40 (tick de 50 ms).
 
 ## Réseau (phase 4)
 
