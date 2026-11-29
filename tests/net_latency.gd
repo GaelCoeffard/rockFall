@@ -25,6 +25,11 @@ var no_prediction := false
 var snaps := 0                ## sauts du mineur à l'écran (erreur de prédiction corrigée)
 var last_dir: int = Cell.Dir.NONE
 var prev_cell := Vector2i(-1, -1)
+## Régularité de l'animation pendant les maintiens : vitesse du mineur à l'écran, image par image.
+var speeds: Array[float] = []
+var prev_x := -1.0
+var hist: Array[String] = []
+var dumps := 0
 
 
 func _initialize() -> void:
@@ -35,6 +40,9 @@ func _initialize() -> void:
 	Prefs.set_value("server", args[0])
 	net.debug_latency = float(args[1]) if args.size() > 1 else 0.04
 	no_prediction = "noprediction" in args
+	for a in args:
+		if a.begins_with("jitter="):
+			net.debug_jitter = float(a.trim_prefix("jitter="))
 
 
 func _is(class_title: String) -> bool:
@@ -132,6 +140,23 @@ func _holds() -> void:
 		if phase_t < 0.01:
 			_ctrl().set_touch_dir(dir)
 			last_dir = dir
+			prev_x = -1.0
+		if phase_t > 0.3:
+			var x: float = main.current.renderer.miner_pos(m).x
+			var dt := root.get_process_delta_time()
+			if prev_x >= 0.0 and dt > 0.0 and m.cell.x > 1:
+				speeds.append(absf(x - prev_x) / dt)
+			var ns = main.current.session
+			hist.append("clock %.2f P %d C %d lat %d move_tick %d from %d cell %d x %.0f" % [ns.clock, ns.sim.tick, ns.confirmed.tick, net.latest_tick, m.move_tick, m.from_cell.x, m.cell.x, x])
+			if hist.size() > 12:
+				hist.pop_front()
+			if OS.has_environment("LAT_DEBUG") and speeds.size() > 0 and speeds[-1] > 1000 and dumps < 3:
+				dumps += 1
+				print("\n".join(hist))
+				print("---")
+			prev_x = x
+		if phase_t < 0.01:
+			pass
 		elif phase_t > 0.7 + 0.1 * (step / 2 % 5):
 			_ctrl().set_touch_dir(Cell.Dir.NONE)
 			step += 1
@@ -156,5 +181,11 @@ func _report() -> void:
 	print("appuis courts : délai %s ms (moyenne %.0f), cases %s" % [tap_delays, avg.call(tap_delays), tap_cells])
 	print("maintiens : dépassement %s (moyenne %.2f case)" % [overshoots, avg.call(overshoots)])
 	print("corrections de prédiction visibles : %d" % snaps)
+	var expected := float(GameConfig.CELL_PIXELS * GameConfig.TICK_RATE) / GameConfig.MOVE_TICKS
+	if OS.has_environment("LAT_DEBUG"):
+		print("vitesses : ", speeds.slice(0, 120).map(func(v: float) -> int: return int(v)))
+	var jerky := speeds.filter(func(v: float) -> bool: return v < expected * 0.5 or v > expected * 1.5).size()
+	print("animation : %d images, %d saccadées (%.1f %%), vitesse attendue %d px/s" % [speeds.size(), jerky,
+		100.0 * jerky / maxi(1, speeds.size()), int(expected)])
 	var ok: bool = tap_cells.all(func(c): return c == 1)
 	print("RESULT ", "OK" if ok else "ÉCHEC (un appui court doit faire exactement une case)")

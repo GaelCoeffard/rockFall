@@ -11,11 +11,16 @@ extends GameSession
 ##   donc tout de suite ; les autres mineurs gardent leur dernière direction connue. sim est recalculée
 ##   depuis confirmed à chaque tick reçu et à chaque nouvelle commande : une erreur de prédiction se
 ##   corrige seule, sans jamais toucher à confirmed (seule copie comparée au serveur).
+## - HORLOGE D'AFFICHAGE : le temps affiché avance régulièrement avec l'horloge du téléphone, et non au
+##   rythme irrégulier d'arrivée des paquets ; il est seulement ralenti ou accéléré de quelques % pour rester
+##   calé sur le tick visé. sim est avancée jusqu'au tick entier de cette horloge, et alpha en est la
+##   fraction : l'animation est aussi fluide que hors ligne.
 ## L'affichage lit sim et alpha comme hors ligne.
 
-const BUFFER_MIN := 1         ## ticks d'avance attendus avant de repartir après une attente
-const BUFFER_MAX := 2         ## au-delà, on joue plus vite pour rattraper (chaque tick de réserve = 50 ms de retard)
-const MAX_STEPS_ONLINE := 8   ## ticks joués au plus par image
+const MAX_STEPS_ONLINE := 40  ## ticks confirmés joués au plus par image
+const CLOCK_GAIN := 0.15      ## correction de vitesse de l'horloge par tick d'écart (lissé)
+const CLOCK_MAX_RATE := 0.12  ## vitesse de l'horloge : ±12 % au plus
+const CLOCK_SNAP := 6.0       ## écart (ticks) au-delà duquel l'horloge saute directement
 const MAX_PREDICT := 12       ## ticks prédits au plus (600 ms)
 const RESEND_DELAY := 0.25    ## s entre deux demandes de renvoi
 const SNAPSHOT_DELAY := 2.0   ## s entre deux demandes d'instantané
@@ -29,7 +34,9 @@ var snapshots := 0
 var predicted_ticks := 0      ## avance de la prédiction au dernier calcul
 var _send_acc := 0.0
 var _last_sent_dir: int = Cell.Dir.NONE
-var _waiting := true
+var clock := -1.0            ## temps affiché, en ticks (fractionnaire)
+var _clock_err := 0.0         ## écart lissé entre l'horloge et le tick visé
+var _built := -1              ## tick d'horloge pour lequel sim a été calculée
 var _resend_t := 0.0
 var _snapshot_t := 0.0
 var _sent: Array = []         ## [tick visé, MinerInput] des commandes brutes pas encore confirmées
@@ -64,30 +71,39 @@ func _process(delta: float) -> void:
 		return
 	_send_inputs(delta)
 	_snapshot_t -= delta
-	_acc += delta
+	# Copie confirmée : tous les ticks reçus, dans l'ordre, sans attendre (l'affichage ne dépend plus d'elle).
 	var steps := 0
 	while steps < MAX_STEPS_ONLINE and Net.has_frame(confirmed.tick + 1):
-		var ahead := Net.latest_tick - confirmed.tick
-		if _waiting and ahead < BUFFER_MIN:
-			break
-		_waiting = false
-		if _acc >= GameConfig.TICK_DT:
-			_acc -= GameConfig.TICK_DT
-		elif ahead <= BUFFER_MAX:
-			break
 		_apply(Net.take_frame(confirmed.tick + 1))
 		steps += 1
 	if not Net.has_frame(confirmed.tick + 1):
-		_acc = minf(_acc, GameConfig.TICK_DT)
-		_waiting = true
 		_resend_t -= delta
 		if Net.latest_tick > confirmed.tick + 1 and _resend_t <= 0.0:
 			_resend_t = RESEND_DELAY
 			Net.request_frames(confirmed.tick + 1)
-	if _dirty:
+	_advance_clock(delta)
+	var want := int(floor(clock))
+	if want != _built or _dirty:
 		_dirty = false
-		_rebuild()
-	alpha = clampf(_acc / GameConfig.TICK_DT, 0.0, 1.0)
+		_rebuild(want)
+	alpha = clampf(clock - float(sim.tick), 0.0, 1.0) if not confirmed.finished else 1.0
+
+
+## Horloge d'affichage : avance au rythme réel, légèrement corrigée vers le tick visé.
+func _advance_clock(delta: float) -> void:
+	if confirmed.finished:
+		clock = float(confirmed.tick)
+		return
+	var ideal := float(_target_tick()) if prediction else float(confirmed.tick)
+	if clock < 0.0 or absf(ideal - clock) > CLOCK_SNAP:
+		clock = ideal
+		_clock_err = 0.0
+		return
+	_clock_err = lerpf(_clock_err, ideal - clock, clampf(delta * 2.0, 0.0, 1.0))
+	var rate := 1.0 + clampf(_clock_err * CLOCK_GAIN, -CLOCK_MAX_RATE, CLOCK_MAX_RATE)
+	clock += delta * GameConfig.TICK_RATE * rate
+	# Jamais en arrière de la copie confirmée, ni trop loin devant.
+	clock = clampf(clock, float(confirmed.tick), float(confirmed.tick + MAX_PREDICT) + 0.999)
 
 
 ## Tick du serveur où arrivera une commande envoyée maintenant.
@@ -180,8 +196,9 @@ func _calibrate(before: MinerInput, now: MinerInput) -> void:
 			return
 
 
-## Recalcule sim : copie de confirmed, puis ticks prédits jusqu'au tick visé par les commandes envoyées.
-func _rebuild() -> void:
+## Recalcule sim : copie de confirmed, puis ticks prédits jusqu'au tick want de l'horloge d'affichage.
+func _rebuild(want: int) -> void:
+	_built = want
 	var out: Array[Dictionary] = []
 	var game_over := false
 	for e in _confirmed_events:
@@ -196,7 +213,7 @@ func _rebuild() -> void:
 	var me := sim.miner(local_id)
 	var k := 0
 	if prediction and me != null and not confirmed.finished:
-		k = clampi(_target_tick() - confirmed.tick, 0, MAX_PREDICT)
+		k = clampi(want - confirmed.tick, 0, MAX_PREDICT)
 		var mine: MinerInput = _last_inputs.get(local_id, MinerInput.new())
 		_resolver.reset(mine.dir)
 		var next := 0

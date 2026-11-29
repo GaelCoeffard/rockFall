@@ -59,7 +59,9 @@ func _process(_delta: float) -> void:
 ## Position affichée (en pixels, centre de case) d'un mineur, interpolée.
 func miner_pos(m: Miner) -> Vector2:
 	var t := session.display_tick()
-	var k := clampf((t - m.move_tick) / float(session.sim.move_ticks), 0.0, 1.0)
+	# L'affichage montre le tick t entre (tick - 1) et tick : un pas commencé au tick move_tick s'affiche
+	# donc à partir de t = move_tick - 1, sans quoi le mineur marque une pause d'un tick à chaque case.
+	var k := clampf((t - m.move_tick + 1.0) / float(session.sim.move_ticks), 0.0, 1.0)
 	return _center(m.from_cell).lerp(_center(m.cell), k)
 
 
@@ -112,7 +114,7 @@ func _draw() -> void:
 				_draw_crystal(p, o)
 	# Créatures
 	for cr in sim.creatures:
-		var k := clampf((t - cr.move_tick) / float(sim.creature_move_ticks), 0.0, 1.0)
+		var k := clampf((t - cr.move_tick + 1.0) / float(sim.creature_move_ticks), 0.0, 1.0)
 		_draw_creature(cr, _center(cr.from_cell).lerp(_center(cr.cell), k))
 	# Mineurs
 	for m in sim.miners:

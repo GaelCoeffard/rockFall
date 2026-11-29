@@ -75,3 +75,15 @@ Résultat, ping simulé de 0 à 200 ms : le mineur réagit en 7 ms, chaque appui
 et il s'arrête exactement là où il était à l'écran au moment du relâchement (0 case de trop sur 8 essais à chaque
 ping). Il reste parfois un petit recul d'une fraction de case quand on relâche pile au début d'un pas.
 `Net.PROTOCOL_VERSION` passe à 2 : **il faut redéployer le serveur** (`tools/deploy_server.ps1`).
+
+## Correction après essai (29/11, retour de Gaël) : animation saccadée en ligne
+
+Mesuré avec `tests/net_latency.gd` (vitesse du mineur à l'écran, image par image) : 27 % des images irrégulières
+en ligne. Causes et corrections :
+1. **Décalage d'un tick dans l'interpolation** des mineurs et des créatures (`WorldRenderer`) : à chaque case, le
+   mineur sautait d'un quart de case puis s'arrêtait 50 ms. Le défaut existait aussi hors ligne, moins visible ;
+   la prédiction en ligne l'accentuait.
+2. L'affichage en ligne avançait au rythme d'arrivée des paquets. Il suit maintenant une horloge locale régulière,
+   recalée en douceur sur le serveur.
+
+Résultat : 0 % d'images irrégulières, avec un ping simulé de 30, 80 ou 200 ms, irrégulier (± 10 à 50 ms).

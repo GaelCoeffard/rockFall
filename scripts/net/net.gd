@@ -62,6 +62,7 @@ var _input_seq := -1
 var _input_hist := PackedByteArray()
 var debug_drop := 0.0             ## tests : part des paquets de ticks jetés à la réception
 var debug_latency := 0.0          ## tests : retard ajouté dans chaque sens, en secondes (ping = 2 ×)
+var debug_jitter := 0.0           ## tests : retard supplémentaire aléatoire (0 à debug_jitter s), comme un vrai réseau
 var _delayed: Array = []          ## tests : [heure, Callable] en attente
 
 # État côté serveur
@@ -296,7 +297,7 @@ func send_input(inp: MinerInput) -> void:
 	if _input_hist.size() > INPUT_REDUNDANCY:
 		_input_hist = _input_hist.slice(_input_hist.size() - INPUT_REDUNDANCY)
 	var send := _srv_input.rpc_id.bind(1, match_id, _input_seq, _input_hist.duplicate())
-	if debug_latency > 0.0:
+	if debug_latency > 0.0 or debug_jitter > 0.0:
 		_delay(send)
 	else:
 		send.call()
@@ -304,7 +305,10 @@ func send_input(inp: MinerInput) -> void:
 
 ## Tests : exécute action après debug_latency secondes (simule le trajet sur le réseau).
 func _delay(action: Callable) -> void:
-	_delayed.append([Time.get_ticks_msec() + int(debug_latency * 1000.0), action])
+	var at := Time.get_ticks_msec() + int((debug_latency + randf() * debug_jitter) * 1000.0)
+	if not _delayed.is_empty():
+		at = maxi(at, int(_delayed[-1][0]))   # l'ordre d'arrivée est conservé
+	_delayed.append([at, action])
 	set_process(true)
 
 
@@ -391,7 +395,7 @@ func _cl_match_ended(id: int) -> void:
 func _cl_frames(packet: PackedByteArray) -> void:
 	if debug_drop > 0.0 and randf() < debug_drop:
 		return
-	if debug_latency > 0.0:
+	if debug_latency > 0.0 or debug_jitter > 0.0:
 		_delay(_store_frames.bind(packet))
 	else:
 		_store_frames(packet)

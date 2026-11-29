@@ -85,12 +85,14 @@ Déroulement d'un tick en ligne :
    direction, aucun appui ni action n'est perdu, aucune file d'attente), résout la pression courte avec l'état exact
    du mineur (`RemoteController`), demande leur commande aux bots, applique les départs, fait avancer
    `GameSimulation`, et diffuse le tick (les 5 derniers dans chaque paquet).
-3. Le téléphone rejoue les ticks dans l'ordre sur sa copie confirmée (`NetSession.confirmed`), avec une réserve
-   de 1 à 2 ticks ; un tick manquant est redemandé.
+3. Le téléphone rejoue les ticks dans l'ordre sur sa copie confirmée (`NetSession.confirmed`) dès leur arrivée ;
+   un tick manquant est redemandé.
 4. **Prédiction** : l'écran montre une autre copie (`NetSession.sim`), recalculée depuis la copie confirmée à chaque
    tick reçu et à chaque nouvelle commande, et avancée jusqu'au tick où le serveur appliquera la commande envoyée
    maintenant (dernier tick reçu + ping + 1, calé en continu sur les appuis réellement appliqués). Le mineur du
    joueur réagit donc immédiatement ; les autres mineurs y gardent leur dernière direction connue.
+   Le temps affiché suit une horloge locale régulière (`NetSession.clock`), à peine accélérée ou ralentie
+   (±12 % au plus) pour rester calée sur ce tick visé : l'animation ne dépend pas du rythme d'arrivée des paquets.
 5. Une fois par seconde, le tick porte une empreinte de l'état (32 bits du MD5 de `state_hash`). En cas d'écart,
    le téléphone demande un instantané (`GameSimulation.export_state`, quelques Ko) et le charge.
 
