@@ -36,7 +36,7 @@ const DURATIONS := [1, 2, 3, 5, 8]   ## minutes acceptées par le serveur (1 : t
 ## Version du protocole réseau : À INCRÉMENTER à chaque modification des RPC ou des règles partagées
 ## (net.gd, net_frame.gd, simulation, game_config.gd…). Client et serveur doivent avoir la même.
 ## La vérification passe par des paquets bruts (send_bytes), indépendants des RPC.
-const PROTOCOL_VERSION := 2
+const PROTOCOL_VERSION := 3
 const HANDSHAKE_PREFIX := "ROCKFALL "
 const HANDSHAKE_TIMEOUT := 4.0
 
@@ -60,6 +60,8 @@ var _frames := {}                 ## tick -> NetFrame reçu, pas encore joué
 var _played := 0
 var _input_seq := -1
 var _input_hist := PackedByteArray()
+var _target_hist := PackedInt32Array()
+var acks := {}                    ## tick -> [appliquée, reçue, tick de réception] (numéros de mes commandes)
 var debug_drop := 0.0             ## tests : part des paquets de ticks jetés à la réception
 var debug_latency := 0.0          ## tests : retard ajouté dans chaque sens, en secondes (ping = 2 ×)
 var debug_jitter := 0.0           ## tests : retard supplémentaire aléatoire (0 à debug_jitter s), comme un vrai réseau
@@ -218,6 +220,8 @@ func _clear_match() -> void:
 	_played = 0
 	_input_seq = -1
 	_input_hist = PackedByteArray()
+	_target_hist = PackedInt32Array()
+	acks = {}
 
 
 func _on_connection_failed() -> void:
@@ -288,19 +292,23 @@ func end_match() -> void:
 		_srv_end_match.rpc_id(1)
 
 
-## Commande brute du joueur pour un tick (20 par seconde pendant la partie).
-func send_input(inp: MinerInput) -> void:
+## Commande brute du joueur (envoyée dès qu'elle change, et au moins 20 fois par seconde), à appliquer au
+## tick target. Renvoie son numéro, ou -1 si elle n'est pas partie.
+func send_input(inp: MinerInput, target: int) -> int:
 	if not is_connected_to_server() or match_id < 0:
-		return
+		return -1
 	_input_seq += 1
 	_input_hist.append(inp.encode())
+	_target_hist.append(target)
 	if _input_hist.size() > INPUT_REDUNDANCY:
 		_input_hist = _input_hist.slice(_input_hist.size() - INPUT_REDUNDANCY)
-	var send := _srv_input.rpc_id.bind(1, match_id, _input_seq, _input_hist.duplicate())
+		_target_hist = _target_hist.slice(_target_hist.size() - INPUT_REDUNDANCY)
+	var send := _srv_input.rpc_id.bind(1, match_id, _input_seq, _input_hist.duplicate(), _target_hist.duplicate())
 	if debug_latency > 0.0 or debug_jitter > 0.0:
 		_delay(send)
 	else:
 		send.call()
+	return _input_seq
 
 
 ## Tests : exécute action après debug_latency secondes (simule le trajet sur le réseau).
@@ -434,6 +442,10 @@ func _store_frames(packet: PackedByteArray) -> void:
 			return
 		if t > _played and not _frames.has(t):
 			_frames[t] = data[1]
+	if buf.get_available_bytes() >= 12:
+		var a := [buf.get_u32(), buf.get_u32(), buf.get_u32()]
+		if a[0] != 0xFFFFFFFF and a[1] != 0xFFFFFFFF and last > _played:
+			acks[last] = a
 	latest_tick = maxi(latest_tick, last)
 
 
@@ -485,9 +497,8 @@ func _physics_process(_delta: float) -> void:
 			_end_match(room)
 			continue
 		var last := m.finished_tick if m.finished_tick >= 0 else m.sim.tick
-		var packet := m.packet(last - FRAME_REDUNDANCY + 1, last)
 		for p in _humans(room):
-			_cl_frames.rpc_id(p, packet)
+			_cl_frames.rpc_id(p, m.packet(last - FRAME_REDUNDANCY + 1, last, p))
 		if _humans(room).filter(func(p: int) -> bool: return m.sim.miner(p) != null).is_empty():
 			_end_match(room)
 
@@ -725,14 +736,14 @@ func _end_match(room: Dictionary) -> void:
 
 
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
-func _srv_input(id: int, seq: int, data: PackedByteArray) -> void:
-	if not is_server or data.size() > INPUT_REDUNDANCY:
+func _srv_input(id: int, seq: int, data: PackedByteArray, targets: PackedInt32Array) -> void:
+	if not is_server or data.size() > INPUT_REDUNDANCY or targets.size() != data.size():
 		return
 	var peer := multiplayer.get_remote_sender_id()
 	var room := _room_of(peer)
 	if room.is_empty() or room.match == null or (room.match as RoomMatch).id != id:
 		return
-	(room.match as RoomMatch).push_input(peer, seq, data)
+	(room.match as RoomMatch).push_input(peer, seq, data, targets)
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -744,7 +755,7 @@ func _srv_frames(id: int, from_tick: int) -> void:
 	var m: RoomMatch = room.get("match")
 	if m == null or m.id != id:
 		return
-	_cl_frames_resent.rpc_id(peer, m.packet(from_tick, from_tick + MAX_RESEND - 1))
+	_cl_frames_resent.rpc_id(peer, m.packet(from_tick, from_tick + MAX_RESEND - 1, peer))
 
 
 @rpc("any_peer", "call_remote", "reliable")

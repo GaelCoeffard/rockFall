@@ -11,6 +11,10 @@ extends GameSession
 ##   donc tout de suite ; les autres mineurs gardent leur dernière direction connue. sim est recalculée
 ##   depuis confirmed à chaque tick reçu et à chaque nouvelle commande : une erreur de prédiction se
 ##   corrige seule, sans jamais toucher à confirmed (seule copie comparée au serveur).
+##   Chaque commande porte ce tick visé, et le serveur l'applique à ce tick-là (elle attend s'il le faut) :
+##   tant qu'elle arrive à temps, la prédiction et le serveur sont d'accord et l'écran n'a rien à recaler.
+##   Le serveur accuse réception (commande appliquée, tick d'arrivée) : la prédiction ne rejoue que les
+##   commandes pas encore appliquées, et la marge du tick visé suit le pire retard mesuré.
 ## - HORLOGE D'AFFICHAGE : le temps affiché avance régulièrement avec l'horloge du téléphone, et non au
 ##   rythme irrégulier d'arrivée des paquets ; il est seulement ralenti ou accéléré de quelques % pour rester
 ##   calé sur le tick visé. sim est avancée jusqu'au tick entier de cette horloge, et alpha en est la
@@ -39,18 +43,21 @@ var _clock_err := 0.0         ## écart lissé entre l'horloge et le tick visé
 var _built := -1              ## tick d'horloge pour lequel sim a été calculée
 var _resend_t := 0.0
 var _snapshot_t := 0.0
-var _sent: Array = []         ## [tick visé, MinerInput] des commandes brutes pas encore confirmées
+var _sent: Array = []         ## [tick visé, MinerInput, numéro, estimation sans marge] des commandes pas encore appliquées
+var _applied_seq := -1        ## numéro de la dernière de mes commandes appliquée (copie confirmée)
 var _last_inputs := {}        ## id -> dernière commande confirmée (prédiction des autres mineurs)
 var _confirmed_events: Array[Dictionary] = []   ## événements de confirmed pas encore affichés
 var _emitted_tick := 0        ## dernier tick prédit dont les événements ont été transmis à l'affichage
 var _emitted_sigs := {}       ## tick -> {signature: true} des événements prédits déjà affichés
 var _dirty := false
 var _resolver: RemoteController
-## Calage de la prédiction : on note le tick visé par chaque nouvel appui, puis le tick où le serveur
-## l'a réellement appliqué ; l'écart moyen corrige le tick visé suivant (ping irrégulier, arrondis).
-var _press_targets: Array = []  ## [tick visé, direction] des appuis envoyés, pas encore confirmés
-var _offsets: Array[int] = []
-var bias := 0
+## Calage de la prédiction : le serveur signale le tick d'arrivée de chaque commande ; la marge est le
+## pire retard mesuré (tick d'arrivée - estimation d'après le ping) des dernières secondes.
+const WARMUP_TICKS := 20
+const ARRIVAL_WINDOW := 60    ## mesures prises en compte pour la marge (environ 3 s)
+var _arrivals: Array[int] = []
+var _recv_seq := -1           ## dernière de mes commandes dont le serveur a signalé la réception
+var bias := 0                 ## marge ajoutée à l'estimation : le pire retard récent, pour qu'aucune commande n'arrive après son tick prévu
 
 
 ## p_sim : la copie confirmée ; p_view : une autre GameSimulation identique (même niveau, mêmes joueurs),
@@ -108,7 +115,12 @@ func _advance_clock(delta: float) -> void:
 
 ## Tick du serveur où arrivera une commande envoyée maintenant.
 func _target_tick() -> int:
-	return Net.latest_tick + int(ceil(Net.rtt_ms() / (GameConfig.TICK_DT * 1000.0))) + 1 + bias
+	return _base_tick() + bias
+
+
+## Estimation brute (sans biais) d'après le ping.
+func _base_tick() -> int:
+	return Net.latest_tick + int(ceil(Net.rtt_ms() / (GameConfig.TICK_DT * 1000.0))) + 1
 
 
 func _send_inputs(delta: float) -> void:
@@ -124,10 +136,10 @@ func _send_inputs(delta: float) -> void:
 			_send_acc = 0.0
 			var inp := lc.take_raw_input()
 			_last_sent_dir = inp.dir if not inp.press else lc.held_dir()
-			Net.send_input(inp)
-			_sent.append([_target_tick(), inp])
-			if inp.press:
-				_press_targets.append([_target_tick(), inp.dir])
+			var target := _target_tick()
+			var seq := Net.send_input(inp, target)
+			if seq >= 0:
+				_sent.append([target, inp, seq, _base_tick()])
 			if news:
 				_dirty = true
 		return
@@ -136,8 +148,10 @@ func _send_inputs(delta: float) -> void:
 		_send_acc -= GameConfig.TICK_DT
 		n += 1
 		var inp: MinerInput = local.get_input(confirmed, me)
-		Net.send_input(inp)
-		_sent.append([_target_tick(), inp])
+		var target := _target_tick()
+		var seq := Net.send_input(inp, target)
+		if seq >= 0:
+			_sent.append([target, inp, seq, _base_tick()])
 	if n == 4:
 		_send_acc = 0.0
 
@@ -149,10 +163,16 @@ func _apply(data: PackedByteArray) -> void:
 		f = {"inputs": {}, "leaves": [], "hash": -1}
 	for id in f.leaves:
 		confirmed.leave(id)
-	var before: MinerInput = _last_inputs.get(local_id)
 	confirmed.step(f.inputs)
 	_last_inputs = f.inputs
-	_calibrate(before, f.inputs.get(local_id))
+	# Accusé du serveur : mes commandes jusqu'à ce numéro sont dans la copie confirmée.
+	var ticks: Array = Net.acks.keys()
+	ticks.sort()
+	for t in ticks:
+		if t > confirmed.tick:
+			break
+		_ack(t, Net.acks[t])
+		Net.acks.erase(t)
 	if int(f.hash) >= 0 and int(f.hash) != NetFrame.short_hash(confirmed):
 		desyncs += 1
 		if _snapshot_t <= 0.0:
@@ -176,24 +196,28 @@ static func _sig(e: Dictionary, tick: int) -> String:
 
 
 ## Un appui vient d'être appliqué par le serveur (direction NONE -> d) : écart avec le tick visé.
-func _calibrate(before: MinerInput, now: MinerInput) -> void:
-	while not _press_targets.is_empty() and int(_press_targets[0][0]) < confirmed.tick - 20:
-		_press_targets.pop_front()   # appui perdu de vue (fusionné, mineur mort…)
-	if now == null or before == null or before.dir != Cell.Dir.NONE or now.dir == Cell.Dir.NONE:
+## Accusé du serveur au tick t : a = [dernière de mes commandes appliquée, dernière reçue, premier tick où
+## celle-ci pouvait s'appliquer]. Le retard de chaque commande reçue (tick d'arrivée - estimation d'après le
+## ping) est mesuré, et la marge devient le pire retard des dernières secondes : le tick visé n'est presque
+## jamais dépassé, le serveur applique donc la commande au tick même où la prédiction l'a placée, et l'écran
+## n'a rien à recaler.
+func _ack(_t: int, a: Array) -> void:
+	_applied_seq = maxi(_applied_seq, int(a[0]))
+	var recv := int(a[1])
+	if recv <= _recv_seq:
 		return
-	for i in _press_targets.size():
-		if int(_press_targets[i][1]) == now.dir:
-			_offsets.append(confirmed.tick - int(_press_targets[i][0]))
-			_press_targets = _press_targets.slice(i + 1)
-			if _offsets.size() > 8:
-				_offsets.pop_front()
-			var sum := 0
-			for o in _offsets:
-				sum += o
-			bias = clampi(bias + roundi(float(sum) / _offsets.size()), -4, 6) if absi(sum) * 2 >= _offsets.size() else bias
-			if absi(sum) * 2 >= _offsets.size():
-				_offsets.clear()
-			return
+	_recv_seq = recv
+	# Les premiers ticks ne comptent pas : les commandes envoyées pendant le chargement attendent le départ.
+	if int(a[2]) <= WARMUP_TICKS:
+		return
+	for e in _sent:
+		if int(e[2]) == recv:
+			_arrivals.append(int(a[2]) - int(e[3]))
+			break
+	while _arrivals.size() > ARRIVAL_WINDOW:
+		_arrivals.pop_front()
+	if not _arrivals.is_empty():
+		bias = clampi(_arrivals.max(), -4, RemoteController.MAX_HOLD - 2)
 
 
 ## Recalcule sim : copie de confirmed, puis ticks prédits jusqu'au tick want de l'horloge d'affichage.
@@ -208,7 +232,10 @@ func _rebuild(want: int) -> void:
 	_confirmed_events.clear()
 	_emitted_tick = maxi(_emitted_tick, confirmed.tick)
 	sim.import_state(confirmed.export_state())
-	while not _sent.is_empty() and int(_sent[0][0]) <= confirmed.tick:
+	# On ne rejoue que les commandes que le serveur n'a pas encore appliquées. Une commande arrivée plus tard
+	# que prévu reste donc dans la prédiction (rejouée au tick suivant) au lieu d'en disparaître, ce qui
+	# faisait revenir le mineur en arrière à l'écran avant qu'il ne reparte.
+	while not _sent.is_empty() and (int(_sent[0][2]) <= _applied_seq or int(_sent[0][0]) < confirmed.tick - 40):
 		_sent.pop_front()
 	var me := sim.miner(local_id)
 	var k := 0

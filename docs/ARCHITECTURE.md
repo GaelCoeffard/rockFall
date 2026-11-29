@@ -80,17 +80,23 @@ Serveur dédié Godot headless (ENet/UDP, port 7780, `rockfall.coeffard.com`), s
 
 Déroulement d'un tick en ligne :
 1. Le téléphone envoie sa commande brute (`LocalController.take_raw_input`, 1 octet, avec un bit « nouvel appui »)
-   dès qu'elle change, et au moins une fois par tick ; chaque paquet répète les 8 dernières.
-2. Le serveur applique à chaque tick toutes les commandes arrivées depuis le précédent (la plus récente fixe la
-   direction, aucun appui ni action n'est perdu, aucune file d'attente), résout la pression courte avec l'état exact
-   du mineur (`RemoteController`), demande leur commande aux bots, applique les départs, fait avancer
-   `GameSimulation`, et diffuse le tick (les 5 derniers dans chaque paquet).
+   dès qu'elle change, et au moins une fois par tick, avec le tick où sa prédiction l'applique (« tick visé ») ;
+   chaque paquet répète les 8 dernières.
+2. Le serveur applique chaque commande à son tick visé (elle attend jusqu'à 10 ticks s'il le faut ; en retard,
+   elle part au tick suivant). À chaque tick, il prend toutes les commandes dont le tick est venu (la plus récente
+   fixe la direction, aucun appui ni action n'est perdu), résout la pression courte avec l'état exact du mineur
+   (`RemoteController`), demande leur commande aux bots, applique les départs, fait avancer `GameSimulation`, et
+   diffuse le tick (les 5 derniers dans chaque paquet). Le paquet de chaque joueur se termine par un accusé :
+   numéro de sa dernière commande appliquée, de la dernière reçue, et tick de réception de celle-ci.
 3. Le téléphone rejoue les ticks dans l'ordre sur sa copie confirmée (`NetSession.confirmed`) dès leur arrivée ;
    un tick manquant est redemandé.
 4. **Prédiction** : l'écran montre une autre copie (`NetSession.sim`), recalculée depuis la copie confirmée à chaque
    tick reçu et à chaque nouvelle commande, et avancée jusqu'au tick où le serveur appliquera la commande envoyée
-   maintenant (dernier tick reçu + ping + 1, calé en continu sur les appuis réellement appliqués). Le mineur du
-   joueur réagit donc immédiatement ; les autres mineurs y gardent leur dernière direction connue.
+   maintenant (dernier tick reçu + ping + 1 + une marge égale au pire retard d'arrivée mesuré sur les 3 dernières
+   secondes). Seules les commandes que l'accusé ne donne pas encore pour appliquées y sont rejouées. Comme le
+   serveur applique les commandes au tick même où la prédiction les a placées, l'écran n'a presque jamais rien à
+   recaler. Le mineur du joueur réagit donc immédiatement ; les autres mineurs y gardent leur dernière direction
+   connue.
    Le temps affiché suit une horloge locale régulière (`NetSession.clock`), à peine accélérée ou ralentie
    (±12 % au plus) pour rester calée sur ce tick visé : l'animation ne dépend pas du rythme d'arrivée des paquets.
 5. Une fois par seconde, le tick porte une empreinte de l'état (32 bits du MD5 de `state_hash`). En cas d'écart,

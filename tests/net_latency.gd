@@ -7,7 +7,7 @@ extends SceneTree
 ## - maintiens : à l'instant où le joueur relâche, la case vers laquelle son mineur avance à l'écran est celle
 ##   où il doit s'arrêter ; « dépassement » = cases parcourues en plus (négatif : recul).
 
-const TAPS := 6
+var TAPS := 6
 const HOLDS := 8
 
 var main: Node
@@ -29,6 +29,10 @@ var prev_cell := Vector2i(-1, -1)
 var speeds: Array[float] = []
 var prev_x := -1.0
 var hist: Array[String] = []
+var tap_backs := 0            ## appuis courts où le mineur recule à l'écran (recalage visible)
+var tap_prev_x := -1.0
+var tap_backed := false
+var tap_back_px: Array[int] = []  ## ampleur de chaque recul (pixels ; une case = 64)
 var dumps := 0
 
 
@@ -40,6 +44,9 @@ func _initialize() -> void:
 	Prefs.set_value("server", args[0])
 	net.debug_latency = float(args[1]) if args.size() > 1 else 0.04
 	no_prediction = "noprediction" in args
+	for a in args:
+		if a.begins_with("taps="):
+			TAPS = int(a.trim_prefix("taps="))
 	for a in args:
 		if a.begins_with("jitter="):
 			net.debug_jitter = float(a.trim_prefix("jitter="))
@@ -110,11 +117,21 @@ func _ctrl() -> LocalController:
 ## Appui court vers la droite toutes les 1,2 s.
 func _taps() -> void:
 	var m := _miner()
+	var x: float = main.current.renderer.miner_pos(m).x
+	if step % 2 == 1 and tap_prev_x >= 0.0 and x < tap_prev_x - 1.0 and not tap_backed:
+		tap_backed = true
+		tap_backs += 1
+		tap_back_px.append(roundi(tap_prev_x - x))
+	if OS.has_environment("RF_DBG") and step % 2 == 1:
+		var ns = main.current.session
+		print("DBG x=%.1f clock=%.3f sim=%d conf=%d cell=%s mt=%d sent=%d bias=%d" % [x, ns.clock, ns.sim.tick, ns.confirmed.tick, str(m.cell), m.move_tick, ns._sent.size(), ns.bias])
+	tap_prev_x = x
 	if step % 2 == 0 and phase_t > 1.2:
 		mark_cell = m.cell
 		mark_time = Time.get_ticks_msec()
 		_ctrl().set_touch_dir(Cell.Dir.RIGHT)
 		last_dir = Cell.Dir.RIGHT
+		tap_backed = false
 		step += 1
 		phase_t = 0.0
 	elif step % 2 == 1:
@@ -178,6 +195,7 @@ func _report() -> void:
 	var avg := func(a: Array) -> float: return a.reduce(func(x, y): return x + y, 0) / float(maxi(1, a.size()))
 	print("ping simulé %d ms, prédiction %s (avance %d ticks)" % [int(net.debug_latency * 2000),
 		"non" if no_prediction else "oui", main.current.session.predicted_ticks])
+	print("appuis courts qui reculent à l'écran : %d sur %d %s" % [tap_backs, tap_cells.size(), str(tap_back_px)])
 	print("appuis courts : délai %s ms (moyenne %.0f), cases %s" % [tap_delays, avg.call(tap_delays), tap_cells])
 	print("maintiens : dépassement %s (moyenne %.2f case)" % [overshoots, avg.call(overshoots)])
 	print("corrections de prédiction visibles : %d" % snaps)

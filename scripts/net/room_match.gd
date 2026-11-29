@@ -16,6 +16,7 @@ var history := {}              ## tick -> NetFrame
 var finished_tick := -1
 var _leaves: Array = []
 var _linger := 0
+var _acks := {}                ## id du joueur -> {tick: numéro de sa dernière commande appliquée à ce tick}
 
 
 func _init(p_id: int, p_settings: Dictionary, p_players: Array) -> void:
@@ -34,10 +35,10 @@ func _init(p_id: int, p_settings: Dictionary, p_players: Array) -> void:
 			ctrls[p.id] = BotController.new(int(p.bot), int(settings.seed) * 31 + i)
 
 
-func push_input(peer_id: int, seq: int, data: PackedByteArray) -> void:
+func push_input(peer_id: int, seq: int, data: PackedByteArray, targets := PackedInt32Array()) -> void:
 	var c = ctrls.get(peer_id)
-	if c is RemoteController:
-		(c as RemoteController).push(seq, data)
+	if c is RemoteController and sim != null:
+		(c as RemoteController).push(seq, data, targets, sim.tick + 1)
 
 
 ## Le joueur quitte la partie : appliqué au prochain tick, sur le serveur comme sur les téléphones.
@@ -57,6 +58,12 @@ func step() -> PackedByteArray:
 		if not m.left:
 			inputs[m.id] = (ctrls[m.id] as MinerController).get_input(sim, m)
 	sim.step(inputs)
+	for pid in ctrls:
+		if ctrls[pid] is RemoteController:
+			var acks: Dictionary = _acks.get_or_add(pid, {})
+			var rc := ctrls[pid] as RemoteController
+			acks[sim.tick] = [rc.applied_seq, rc.recv_seq, rc.recv_tick]
+			acks.erase(sim.tick - HISTORY)
 	if sim.finished and finished_tick < 0:
 		finished_tick = sim.tick
 	var frame := NetFrame.encode(sim, inputs, leaves, sim.tick % NetFrame.HASH_EVERY == 0 or sim.finished)
@@ -71,8 +78,11 @@ func linger() -> bool:
 	return _linger >= LINGER_TICKS
 
 
-## Paquet des ticks [from, to] : [partie u8][dernier tick u32][nombre u8] puis [taille u8][tick]…
-func packet(from: int, to: int) -> PackedByteArray:
+## Paquet des ticks [from, to] pour le joueur peer_id : [partie u8][dernier tick u32][nombre u8] puis
+## [taille u8][tick]…, puis l'accusé du dernier tick, 3 × u32 (0xFFFFFFFF si aucun) : numéro de la dernière
+## commande de ce joueur appliquée (le téléphone sait quelles commandes sa prédiction doit encore rejouer),
+## numéro de la dernière reçue et premier tick où elle pouvait s'appliquer (le téléphone mesure le trajet).
+func packet(from: int, to: int, peer_id: int = 0) -> PackedByteArray:
 	var last := finished_tick if finished_tick >= 0 else sim.tick
 	from = maxi(from, last - HISTORY + 1)
 	to = mini(to, last)
@@ -87,6 +97,10 @@ func packet(from: int, to: int) -> PackedByteArray:
 	for f in frames:
 		buf.put_u8(f.size())
 		buf.put_data(f)
+	var acks: Dictionary = _acks.get(peer_id, {})
+	var a: Array = acks.get(to, [-1, -1, -1])
+	for v in a:
+		buf.put_u32(int(v) & 0xFFFFFFFF)
 	return buf.data_array
 
 

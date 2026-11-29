@@ -87,3 +87,21 @@ en ligne. Causes et corrections :
    recalée en douceur sur le serveur.
 
 Résultat : 0 % d'images irrégulières, avec un ping simulé de 30, 80 ou 200 ms, irrégulier (± 10 à 50 ms).
+
+## Correction après essai (29/11, retour de Gaël) : sur un appui court, le mineur avance, revient, puis repart
+
+Reproduit avec `tests/net_latency.gd` (nouvelle mesure : appuis courts qui reculent à l'écran) : 6 appuis sur 30
+avec un ping simulé de 80 ms irrégulier. Cause : quand une commande arrivait au serveur un tick plus tard que prévu,
+la prédiction l'oubliait dès que la copie confirmée dépassait le tick prévu ; le mineur revenait sur sa case de
+départ, puis repartait quand le serveur montrait enfin le pas. Corrections :
+1. **Accusé de réception** : chaque paquet du serveur dit au joueur quelles commandes il a appliquées ; la
+   prédiction rejoue toutes les autres, même en retard (elle ne les oublie plus).
+2. **Commandes datées** : chaque commande porte le tick où la prédiction l'applique, et le serveur l'applique à ce
+   tick-là. Prédiction et serveur sont ainsi d'accord, au lieu de dépendre du moment exact d'arrivée.
+3. La marge du tick visé est le pire retard d'arrivée mesuré par le serveur sur les 3 dernières secondes (au lieu
+   d'une moyenne, qui laissait une commande sur deux arriver en retard quand le ping varie).
+
+Résultat, ping simulé de 30, 80 et 200 ms, régulier ou irrégulier (± 30 ms) : 0 ou 1 appui sur 15 recule
+(d'un quart de case au plus, sur un pic de ping), contre jusqu'à une case entière avant ; chaque appui fait une
+case ; 0 case de trop au relâchement ; animation toujours régulière. `Net.PROTOCOL_VERSION` passe à 3 :
+**il faut redéployer le serveur** (`tools/deploy_server.ps1`) et réinstaller l'application.
