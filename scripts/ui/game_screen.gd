@@ -17,7 +17,8 @@ const DEFAULT_CONFIG := {
 	"players": [{"id": 1, "name": "Joueur", "bot": -1}],
 }
 
-## {level, duration_ticks, seed, players: [{id, name, bot}], online, local_id} ;
+## {level, duration_ticks, seed, players: [{id, name, bot}], online, local_id, art} ;
+## art = false : rendu provisoire en formes simples au lieu de la direction artistique (sprites, éclairage 2D) ;
 ## bot = -1 pour un humain, sinon BotController.Level.
 var config: Dictionary = DEFAULT_CONFIG
 var session: GameSession
@@ -26,10 +27,12 @@ var bots: Array[BotController] = []
 var focus: Miner                 ## mineur suivi par la caméra et le HUD (P1)
 var _round := 0
 var renderer: WorldRenderer
+var lights: LightRig          ## éclairage 2D, seulement avec la direction artistique (config.art)
 var camera: Camera2D
 var touch_pad: TouchPad
 var buttons := {}            ## MinerInput.Action -> ActionButton
 var hud: Control
+var hud_bar: HudBar
 var timer_label: Label
 var loot_label: Label
 var rank_box: HBoxContainer
@@ -43,6 +46,10 @@ func _ready() -> void:
 	add_child(controller)
 	renderer = WorldRenderer.new()
 	add_child(renderer)
+	if bool(config.get("art", true)):
+		renderer.art = ArtSet.get_set()
+		lights = LightRig.new()
+		add_child(lights)
 	camera = Camera2D.new()
 	add_child(camera)
 	_build_ui()
@@ -54,17 +61,20 @@ func online() -> bool:
 
 
 func start() -> void:
-	var world := LevelData.load_world(str(config.get("level", DEFAULT_CONFIG.level)))
+	# Grotte générée : la graine de base la choisit (« Rejouer » garde la même grotte).
+	var world := LevelData.load_world(str(config.get("level", DEFAULT_CONFIG.level)), int(config.get("seed", 1)))
 	if world == null:
 		timer_label.text = "Niveau introuvable"
+		timer_label.visible = true
 		return
 	var players: Array = config.get("players", DEFAULT_CONFIG.players)
 	players = players.slice(0, mini(players.size(), world.spawns.size()))
 	# Chaque « Rejouer » change la graine : les bots ne rejouent pas exactement la même partie.
 	var seed_value := int(config.get("seed", 1)) + _round * 7919
 	_round += 1
-	var sim := GameSimulation.new(world, players, seed_value,
-		{"duration_ticks": int(config.get("duration_ticks", GameConfig.RUSH_DURATION_TICKS))})
+	var options := LevelData.sim_options(str(config.get("level", DEFAULT_CONFIG.level)), int(config.get("seed", 1)),
+		int(config.get("duration_ticks", GameConfig.RUSH_DURATION_TICKS)))
+	var sim := GameSimulation.new(world, players, seed_value, options)
 	for b in bots:
 		b.queue_free()
 	bots.clear()
@@ -97,8 +107,8 @@ func start() -> void:
 		session.stepped.disconnect(_on_stepped)
 	if online():
 		# Deux copies identiques : celle rejouée à l'identique du serveur, et celle affichée (prédite).
-		var view := GameSimulation.new(LevelData.load_world(str(config.level)), players, seed_value,
-			{"duration_ticks": int(config.get("duration_ticks", GameConfig.RUSH_DURATION_TICKS))})
+		var view := GameSimulation.new(LevelData.load_world(str(config.level), int(config.get("seed", 1))), players, seed_value,
+			options.duplicate())
 		controller.miner = view.miner(int(config.get("local_id", 0)))
 		focus = controller.miner if controller.miner != null else view.miners[0]
 		(session as NetSession).setup_online(sim, view, controller.miner.id if controller.miner != null else 0, controller)
@@ -107,6 +117,8 @@ func start() -> void:
 	session.paused = false
 	session.stepped.connect(_on_stepped)
 	renderer.setup(session, focus.id)
+	if lights != null:
+		lights.setup(renderer)
 	var s := GameConfig.CELL_PIXELS
 	camera.limit_left = 0
 	camera.limit_top = -s * 3                        # marge pour le HUD
@@ -127,12 +139,10 @@ func _build_ui() -> void:
 	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(hud)
-	var bar := ColorRect.new()
-	bar.color = Color(0.05, 0.03, 0.06, 0.85)
-	bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	bar.custom_minimum_size = Vector2(0, 170)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(bar)
+	hud_bar = HudBar.new()
+	hud_bar.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	hud.add_child(hud_bar)
+	# Les libellés texte ne servent plus qu'aux messages (niveau introuvable) : le bandeau dessine le reste.
 	var top := HBoxContainer.new()
 	top.position = Vector2(20, 10)
 	top.custom_minimum_size = Vector2(680, 60)
@@ -143,8 +153,11 @@ func _build_ui() -> void:
 	timer_label = _label(40)
 	timer_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	timer_label.visible = false
 	top.add_child(timer_label)
+	loot_label.visible = false
 	rank_box = HBoxContainer.new()
+	rank_box.visible = false
 	rank_box.position = Vector2(16, 78)
 	rank_box.add_theme_constant_override("separation", 10)
 	hud.add_child(rank_box)
@@ -152,12 +165,14 @@ func _build_ui() -> void:
 	touch_pad.size = Vector2(300, 300)
 	hud.add_child(touch_pad)
 	touch_pad.direction_changed.connect(func(d: int) -> void: controller.set_touch_dir(d))
-	for spec: Array in [[MinerInput.Action.INTERACT, "Creuser", Color(0.5, 0.8, 1.0), 110.0],
-			[MinerInput.Action.SUPPORT, "Étai", Color(1.0, 0.7, 0.2), 140.0],
-			[MinerInput.Action.DYNAMITE, "TNT", Color(1.0, 0.3, 0.3), 140.0]]:
+	var art := ArtSet.get_set()
+	for spec: Array in [[MinerInput.Action.INTERACT, "Creuser", Color(0.5, 0.8, 1.0), 116.0, art.dirt],
+			[MinerInput.Action.SUPPORT, "Étai", Color(1.0, 0.7, 0.2), 150.0, art.support],
+			[MinerInput.Action.DYNAMITE, "TNT", Color(1.0, 0.3, 0.35), 150.0, art.dynamite]]:
 		var b := ActionButton.new()
 		b.label = spec[1]
 		b.color = spec[2]
+		b.icon = spec[4]
 		b.size = Vector2(spec[3], spec[3])
 		var action: int = spec[0]
 		b.pressed.connect(func() -> void: controller.queue_action(action))
@@ -201,11 +216,7 @@ func _build_results(layer: CanvasLayer) -> void:
 	results = PanelContainer.new()
 	results.custom_minimum_size = Vector2(560, 0)
 	results.position = Vector2(80, 360)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.08, 0.05, 0.1, 0.95)
-	style.border_color = Color(1.0, 0.8, 0.3)
-	style.set_border_width_all(4)
-	style.set_corner_radius_all(18)
+	var style := UiKit.panel_style()
 	style.set_content_margin_all(28)
 	results.add_theme_stylebox_override("panel", style)
 	results.visible = false
@@ -218,10 +229,12 @@ func _show_results() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	results.add_child(box)
-	var title := _label(44)
-	title.text = "Fin de la Ruée !"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(title)
+	box.add_child(UiKit.title("Fin de la Ruée !", 48))
+	var level := str(config.get("level", DEFAULT_CONFIG.level))
+	var cave := _label(24)
+	cave.text = str(LevelData.load_level(level, int(config.get("seed", 1))).get("name", ""))
+	cave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(cave)
 	var rank := 1
 	for m in session.sim.mode.ranking(session.sim):
 		var line := _label(28)
@@ -230,20 +243,22 @@ func _show_results() -> void:
 		line.add_theme_color_override("font_color", GameConfig.PLAYER_COLORS[m.slot])
 		box.add_child(line)
 		rank += 1
-	var again := Button.new()
-	again.text = "Salon" if online() else "Rejouer"
-	again.add_theme_font_size_override("font_size", 34)
-	again.custom_minimum_size = Vector2(0, 80)
+	var again := UiKit.button("Salon" if online() else "Rejouer", true)
 	again.pressed.connect(func() -> void:
 		if online():
 			lobby_requested.emit()
 		else:
 			start())
 	box.add_child(again)
-	var menu := Button.new()
-	menu.text = "Quitter le salon" if online() else "Menu"
-	menu.add_theme_font_size_override("font_size", 34)
-	menu.custom_minimum_size = Vector2(0, 80)
+	if not online() and LevelData.is_generated(level):
+		var fresh := UiKit.button("Nouvelle grotte")
+		fresh.pressed.connect(func() -> void:
+			config = config.duplicate()
+			config.seed = (int(config.get("seed", 1)) * 1103515245 + 12345) & 0x7FFFFFFF
+			_round = 0
+			start())
+		box.add_child(fresh)
+	var menu := UiKit.button("Quitter le salon" if online() else "Menu")
 	menu.pressed.connect(func() -> void:
 		if online():
 			quit_requested.emit()
@@ -298,6 +313,8 @@ func _process(delta: float) -> void:
 	timer_label.text = "%d:%02d" % [minutes, seconds % 60]
 	timer_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3) if seconds <= 30 else Color.WHITE)
 	loot_label.text = "Butin %d   Sécurisé %d%s" % [m.carried, m.secured, "" if m.alive else "   …"]
+	hud_bar.size.x = vp.x
+	hud_bar.update(sim, m)
 	var ranking := sim.mode.ranking(sim)
 	for i in ranking.size():
 		var card := rank_box.get_node_or_null("P%d" % ranking[i].id) as Label

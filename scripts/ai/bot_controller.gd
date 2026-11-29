@@ -151,7 +151,7 @@ func _build_costs(sim: GameSimulation, m: Miner) -> void:
 	for i in n:
 		var ter := w.terrain[i]
 		var o := w.obj[i]
-		if ter == Cell.Terrain.WALL or ter == Cell.Terrain.CRACKED_WALL or o == Cell.Obj.ROCK:
+		if ter == Cell.Terrain.WALL or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA or o == Cell.Obj.ROCK:
 			_costs[i] = -1
 			continue
 		var cost := 1
@@ -170,6 +170,15 @@ func _build_costs(sim: GameSimulation, m: Miner) -> void:
 				var c := cr.cell + Cell.DIR_VECTORS[d]
 				if w.in_bounds(c) and _costs[w.idx(c)] >= 0:
 					_costs[w.idx(c)] += int(params.creature)
+	# Magma : ses voisines coûtent cher (il peut s'y étendre à tout moment).
+	if int(params.creature) > 0:
+		for i in n:
+			if w.terrain[i] == Cell.Terrain.MAGMA:
+				var c := w.cell_of(i)
+				for d in range(1, 5):
+					var nb := c + Cell.DIR_VECTORS[d]
+					if w.in_bounds(nb) and _costs[w.idx(nb)] > 0:
+						_costs[w.idx(nb)] += int(params.creature)
 	# Dynamite : zone d'explosion interdite.
 	if params.charges:
 		for ch in sim.charges:

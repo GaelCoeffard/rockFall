@@ -1,0 +1,18 @@
+{
+ "name": "Scène test de la direction artistique",
+ "version": 1,
+ "description": "Scène 10 × 10 qui montre toutes les tuiles et tous les sprites de la phase 6.",
+ "rules": {"magma_check_ticks": 1000000},
+ "rows": [
+  "##########",
+  "#1.::O:Or#",
+  "#:::%::::#",
+  "#.Hs::aO:#",
+  "#::::::e:#",
+  "#.f..b.::#",
+  "#:::::::g#",
+  "#~~##:S:D#",
+  "#~~#E::::#",
+  "##########"
+ ]
+}

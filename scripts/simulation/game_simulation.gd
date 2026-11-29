@@ -29,6 +29,11 @@ var dynamite_radius: int = GameConfig.DYNAMITE_RADIUS
 var start_supports: int = GameConfig.START_SUPPORTS
 var start_dynamite: int = GameConfig.START_DYNAMITE
 var duration_ticks: int = GameConfig.RUSH_DURATION_TICKS
+var magma_check_ticks: int = GameConfig.MAGMA_CHECK_TICKS
+var magma_grow_percent: int = GameConfig.MAGMA_GROW_PERCENT
+var magma_fast_ticks: int = GameConfig.MAGMA_FAST_TICKS
+var magma_fast_percent: int = GameConfig.MAGMA_FAST_PERCENT
+var magma_max_cells: int = GameConfig.MAGMA_MAX_CELLS
 
 
 ## players : [{id, name}], dans l'ordre des places P1..P4 ; il faut un départ par joueur.
@@ -63,6 +68,7 @@ func step(inputs: Dictionary) -> void:
 	GadgetSystem.step(self)
 	GravitySystem.step(self)
 	CreatureSystem.step(self)
+	MagmaSystem.step(self)
 	SpawnSystem.step(self)
 	mode.step(self)
 

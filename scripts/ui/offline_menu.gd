@@ -13,7 +13,9 @@ var _players := 4
 var _duration := 5
 var _p1_bot := false
 var _levels: Array = [1, 1, 1, 1]
-var _level_path := "res://data/levels/demo_01.json"
+var _level_entry := "gen:standard"   ## valeur du menu Grotte (voir LevelData.menu_entries)
+var _difficulty := 1
+var _difficulty_row: Control
 var _level_rows: Array[Control] = []
 
 
@@ -22,13 +24,20 @@ func _ready() -> void:
 	_players = int(Prefs.get_value("offline_players", 4))
 	_duration = int(Prefs.get_value("offline_duration", 5))
 	_levels = Prefs.get_value("offline_levels", [1, 1, 1, 1])
+	_level_entry = str(Prefs.get_value("offline_level", _level_entry))
+	_difficulty = int(Prefs.get_value("offline_difficulty", 1))
 	UiKit.background(self)
 	var box := UiKit.column(self, 18)
 	box.add_child(UiKit.title("Hors ligne", 64))
 	box.add_child(UiKit.selector("Mode", [["Ruée", "rush"]], 0, func(_v: Variant) -> void: pass))
-	var levels := _list_levels()
-	box.add_child(UiKit.selector("Grotte", levels, maxi(0, levels.map(func(o: Array) -> String: return o[1]).find(_level_path)),
-		func(v: Variant) -> void: _level_path = str(v)))
+	var levels := LevelData.menu_entries()
+	box.add_child(UiKit.selector("Grotte", levels, maxi(0, levels.map(func(o: Array) -> String: return o[1]).find(_level_entry)),
+		func(v: Variant) -> void:
+			_level_entry = str(v)
+			_refresh()))
+	_difficulty_row = UiKit.selector("Difficulté", LevelData.DIFFICULTIES, clampi(_difficulty - 1, 0, 4),
+		func(v: Variant) -> void: _difficulty = int(v))
+	box.add_child(_difficulty_row)
 	box.add_child(UiKit.selector("Durée", DURATIONS, maxi(0, DURATIONS.map(func(o: Array) -> int: return o[1]).find(_duration)),
 		func(v: Variant) -> void: _duration = int(v)))
 	box.add_child(UiKit.selector("Joueurs", [["1", 1], ["2", 2], ["3", 3], ["4", 4]], _players - 1,
@@ -55,29 +64,17 @@ func _ready() -> void:
 
 
 func _refresh() -> void:
+	_difficulty_row.visible = _level_entry.begins_with("series:")
 	for i in 4:
 		_level_rows[i].visible = i < _players and (i > 0 or _p1_bot)
-
-
-func _list_levels() -> Array:
-	var out := []
-	var dir := DirAccess.open("res://data/levels")
-	if dir != null:
-		for f in dir.get_files():
-			var file := f.trim_suffix(".remap")
-			if file.ends_with(".json"):
-				var path := "res://data/levels/" + file
-				var data := LevelData.load_json(path)
-				out.append([str(data.get("name", file)), path])
-	if out.is_empty():
-		out.append(["Démonstration", _level_path])
-	return out
 
 
 func _play() -> void:
 	Prefs.set_value("offline_players", _players)
 	Prefs.set_value("offline_duration", _duration)
 	Prefs.set_value("offline_levels", _levels)
+	Prefs.set_value("offline_level", _level_entry)
+	Prefs.set_value("offline_difficulty", _difficulty)
 	var players := []
 	var nick := str(Prefs.get_value("name", "Mineur"))
 	for i in _players:
@@ -87,7 +84,7 @@ func _play() -> void:
 			var lv := int(_levels[i])
 			players.append({"id": -(i + 1), "name": "Bot %s" % BotController.LEVEL_NAMES[lv], "bot": lv})
 	play_requested.emit({
-		"level": _level_path,
+		"level": LevelData.resolve(_level_entry, _difficulty),
 		"duration_ticks": _duration * 60 * GameConfig.TICK_RATE,
 		"players": players,
 		"seed": int(Time.get_unix_time_from_system()) & 0x7FFFFFFF,

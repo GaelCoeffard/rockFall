@@ -135,7 +135,7 @@ static func _blast_cell(sim: GameSimulation, c: Vector2i) -> void:
 	var ter := w.terrain[i]
 	if ter == Cell.Terrain.WALL or ter == Cell.Terrain.EXTRACTION:
 		return
-	if ter == Cell.Terrain.DIRT or ter == Cell.Terrain.CRACKED_WALL:
+	if ter == Cell.Terrain.DIRT or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA:
 		w.terrain[i] = Cell.Terrain.EMPTY
 	if w.structure[i] == Cell.Struct.SUPPORT:
 		w.structure[i] = Cell.Struct.NONE

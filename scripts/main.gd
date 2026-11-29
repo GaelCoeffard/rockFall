@@ -9,6 +9,7 @@ var _pending := Callable()       ## action à faire dès que la connexion au ser
 func _ready() -> void:
 	if Net.is_server:
 		return
+	UiKit.apply_theme(get_window())
 	get_tree().set_quit_on_go_back(false)
 	Net.connected.connect(_on_connected)
 	Net.connection_failed.connect(_on_connection_failed)

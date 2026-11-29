@@ -1,19 +1,22 @@
 extends SceneTree
 ## Parcourt menu principal -> Hors ligne -> partie (toi + 3 bots), joue quelques secondes
 ## avec des appuis simulés et enregistre des captures.
-## godot --path . --script res://tests/ui_smoke.gd -- <dossier de sortie>
+## godot --path . --script res://tests/ui_smoke.gd -- <dossier de sortie> [grotte, par défaut demo_01]
 ## (avec fenêtre : il faut le rendu GPU, comme ui_smoke.gd de VoltRiders)
 
 var _out := "user://"
 var _main: Node
 var _screen
 var _frame := 0
+var _level := "res://data/levels/demo_01.json"
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		_out = args[0]
+	if args.size() > 1:
+		_level = args[1]
 	_main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(_main)
 
@@ -39,7 +42,7 @@ func _process(_delta: float) -> bool:
 		var players := [{"id": 1, "name": "Gaël", "bot": -1}]
 		for i in range(1, 4):
 			players.append({"id": -(i + 1), "name": "Bot %s" % BotController.LEVEL_NAMES[i - 1], "bot": i - 1})
-		_main.start_game({"level": "res://data/levels/demo_01.json", "duration_ticks": 6000, "seed": 7, "players": players})
+		_main.start_game({"level": _level, "duration_ticks": 6000, "seed": 7, "players": players})
 		return false
 	if _frame < 20:
 		return false

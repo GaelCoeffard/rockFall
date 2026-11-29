@@ -23,7 +23,9 @@ Contrôleurs (local, bot, réseau) --MinerInput--> GameSimulation (tick fixe 20 
 | `scripts/core/det_rng.gd` | `DetRng` : aléatoire déterministe (xorshift32) |
 | `scripts/core/game_session.gd` | `GameSession` : boucle à pas fixe, demande une commande à chaque contrôleur, `alpha` d'interpolation |
 | `scripts/world/grid_world.gd` | `GridWorld` : couches de la grille (terrain, objet, état, minuteur, structure), chargement depuis le texte, hash |
-| `scripts/world/level_data.gd` | `LevelData` : lecture des niveaux JSON (`docs/LEVEL_FORMAT.md`) |
+| `scripts/world/level_data.gd` | `LevelData` : lecture des niveaux JSON (`docs/LEVEL_FORMAT.md`) et des grottes générées (`gen:…`) |
+| `scripts/generation/level_generator.gd` | `LevelGenerator` : grotte procédurale à partir d'une graine, préréglages |
+| `scripts/generation/level_validator.gd` | `LevelValidator` : contraintes du CdC §13 (départs, extractions, équité, stabilité) |
 | `scripts/simulation/cell.gd` | `Cell` : codes des couches, directions, valeurs des cristaux |
 | `scripts/simulation/miner.gd`, `miner_input.gd` | État d'un mineur ; commande d'un tick (1 octet, prête pour le réseau) |
 | `scripts/simulation/game_simulation.gd` | `GameSimulation` : orchestre le tick, événements, `state_hash()` |
@@ -34,6 +36,7 @@ Contrôleurs (local, bot, réseau) --MinerInput--> GameSimulation (tick fixe 20 
 | `scripts/simulation/creature.gd`, `charge.gd` | État d'une créature ; charge de dynamite |
 | `scripts/gadgets/gadget_system.gd` | Interaction, supports, dynamite, explosions en chaîne, caisses |
 | `scripts/entities/creature_system.gd` | Scarabée et papillon : déplacement, contact, écrasement |
+| `scripts/simulation/magma_system.gd` | Magma : propagation (tirage DetRng), victimes, refroidissement en émeraudes, durcissement en rochers |
 | `scripts/game_modes/game_mode.gd`, `crystal_rush_mode.gd` | Règles du mode : chronomètre, fin, classement |
 | `scripts/input/miner_controller.gd`, `local_controller.gd` | Contrôleurs ; joueur local (clavier, pression courte / maintien) |
 | `scripts/input/touch_pad.gd`, `action_button.gd` | Pavé directionnel et boutons d'action tactiles |
@@ -43,6 +46,9 @@ Contrôleurs (local, bot, réseau) --MinerInput--> GameSimulation (tick fixe 20 
 | `scripts/core/prefs.gd` | `Prefs` : pseudo et derniers réglages, dans `user://prefs.cfg` |
 | `scripts/ui/game_screen.gd` | Écran de jeu : assemble session, contrôleurs (humain, bots), rendu, caméra sur P1, HUD, résultats |
 | `scripts/ui/main_menu.gd`, `offline_menu.gd`, `ui_kit.gd` | Menu principal et écran Hors ligne provisoires, construits en code |
+| `scripts/rendering/art_set.gd` | Textures de la direction artistique (`assets/sprites`, vignettes de 128 px) |
+| `scripts/rendering/light_rig.gd` | Éclairage 2D : ambiance (`CanvasModulate`), lampes des casques, lueurs des cristaux, du magma et des extractions |
+| `scripts/ui/hud_bar.gd` | Bandeau du haut : butin, score sécurisé, chronomètre, cartes du classement |
 | `scripts/main.gd` | Enchaîne les écrans (menu → Hors ligne → partie → menu) |
 
 ## Ordre d'un tick (`GameSimulation.step`)
@@ -51,8 +57,9 @@ Contrôleurs (local, bot, réseau) --MinerInput--> GameSimulation (tick fixe 20 
 2. `GadgetSystem.step` : mèches, explosions et réactions en chaîne
 3. `GravitySystem` : balayage bas → haut, gauche → droite, un déplacement par objet et par tick (`GridWorld.moved_tick`) ; écrase mineurs et créatures
 4. `CreatureSystem` : déplacements, contact avec les mineurs
-5. `SpawnSystem` : réapparition, fin d'invulnérabilité
-6. `GameMode.step` : chronomètre et fin de partie (`CrystalRushMode`)
+5. `MagmaSystem` : tous les `magma_check_ticks`, propagation, victimes, refroidissement ou durcissement
+6. `SpawnSystem` : réapparition, fin d'invulnérabilité
+7. `GameMode.step` : chronomètre et fin de partie (`CrystalRushMode`)
 
 Cycle d'un objet soumis à la gravité : `IDLE` → `PENDING_FALL` / `PENDING_ROLL_*` (délai de grâce) → `FALLING` → `IDLE`.
 
@@ -65,6 +72,20 @@ infranchissables, cases sous un objet, colonnes de chute, abords des créatures 
 lance un seul Dijkstra depuis sa case, puis choisit la meilleure cible atteignable. Son hasard vient de son propre
 `DetRng` : sur le serveur (phase 4), les bots joueront exactement comme hors ligne. Coût mesuré : environ 1,8 ms
 par tick pour 4 bots sur une grotte 32 × 40 (tick de 50 ms).
+
+## Génération des grottes
+
+`LevelGenerator` (`scripts/generation/`) produit une grotte au format texte des niveaux manuels, avec `DetRng` et
+des entiers uniquement : même graine, même grotte sur toutes les machines. `LevelData.load_world(niveau, graine)`
+reconnaît les identifiants `gen:<préréglage>` et garde la dernière grotte en mémoire (en ligne, le téléphone en
+construit deux copies). La graine est celle de la partie (`config.seed`, `RoomMatch.settings.seed`) ; hors ligne,
+« Rejouer » garde la grotte et « Nouvelle grotte » change de graine.
+
+Équité par construction : départs dans les 4 coins en miroir, extractions à égale distance, cristaux ordinaires,
+caisses et zones riches placés dans le quart de P1 puis reportés en miroir (rochers, galeries et murs restent
+tirés au hasard). `LevelValidator` vérifie ensuite les contraintes du CdC §13 (voir `docs/LEVEL_FORMAT.md`) ;
+une grotte refusée est regénérée avec une graine dérivée (`LevelGenerator._mix`). Environ 20 ms par essai sur PC,
+2 essais en moyenne. `tests/gen_check.gd` contrôle validité, déterminisme et stabilité (avec la vraie simulation).
 
 ## Réseau
 
@@ -111,3 +132,13 @@ varie, et des commandes se perdaient par rafales.
 ## Autoloads
 
 `Net` (réseau). Prévu : `Music` (phase 6).
+
+## Niveaux prédéfinis
+
+- `LevelData` : `series_list()`, `series_files()`, `menu_entries()` (grottes générées, puis une entrée
+  `series:<id>` par série, puis les autres fichiers), `resolve(entrée, difficulté)` donne le chemin du niveau,
+  `sim_options(niveau, graine, durée)` ajoute les `rules` du niveau aux options de la simulation.
+- `tools/build_series.gd` dessine les 8 séries (quart haut-gauche, miroir, tassement) et les valide.
+- `tests/series_check.gd` : validateur, 5 s sans commande (rien ne bouge, personne ne meurt), puis une partie
+  entre bots par niveau.
+- En ligne : le chemin du niveau circule, les `rules` sont lues des deux côtés ; protocole 5.

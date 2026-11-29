@@ -78,7 +78,10 @@ func _process(delta: float) -> bool:
 		"lobby":
 			if role == "host" and net.room_players.size() == 3:
 				net.add_bot(2)
-				net.set_settings({"duration_min": 1})
+				var settings := {"duration_min": 1}
+				if OS.get_environment("RF_LEVEL") != "":   # grotte imposée, par exemple un niveau avec du magma
+					settings["level"] = OS.get_environment("RF_LEVEL")
+				net.set_settings(settings)
 				state = "starting"
 			elif role != "host" and _is("GameScreen"):
 				_hook()

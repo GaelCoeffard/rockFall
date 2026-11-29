@@ -54,6 +54,48 @@ Commandes : bouton Interaction / Espace, bouton Étai / E, bouton TNT / F. Les a
 - Contact (même case) : le mineur meurt, sauf invulnérable. Tout objet qui tombe sur une créature l'écrase.
 - Une créature sous un objet immobile le retient, comme un mineur.
 
+## Magma
+
+- Case de terrain `~`. Infranchissable pour les mineurs et les créatures ; les objets reposent dessus.
+- Tous les 10 ticks **(défaut)**, chaque case de magma voisine (4 directions) d'une case vide ou de terre
+  sans objet s'y étend avec une chance de 4 % **(défaut)**, 10 % après 90 s **(défaut)**.
+- Un mineur (non invulnérable) ou une créature recouvert meurt.
+- Magma enfermé (plus aucune case où s'étendre) : il refroidit en émeraudes.
+- Au-delà de 160 cases **(défaut)**, tout le magma durcit en rochers.
+- La dynamite le détruit (case vide). Les bots l'évitent et se tiennent à distance.
+- Chaque niveau peut changer ces réglages (`rules`, voir LEVEL_FORMAT.md).
+
+## Niveaux prédéfinis
+
+8 séries originales, chacune en 5 difficultés (40 × 24, symétriques, un départ par coin) :
+
+| Série | Idée |
+|---|---|
+| Les Strates | bancs de pierre percés en quinconce, descente étage par étage |
+| La Ruche | alvéoles murées, chacune avec son trésor, parfois un papillon |
+| Les Colonnes | piles de rochers au-dessus des cristaux |
+| La Coulée | magma au centre qui grandit |
+| Le Dédale | labyrinthe peuplé de scarabées |
+| L'Éboulis | chaos de rochers, avalanches |
+| Le Coffre | salle forte centrale pleine de cristaux solaires, à ouvrir |
+| Les Galeries | grands couloirs vides sous des plafonds chargés de rochers |
+
+La difficulté augmente le nombre de rochers et de créatures, raréfie les cristaux faciles, réduit la terre
+autour des chemins et (Coulée, Coffre 4–5, Galeries 5) accélère le magma.
+Ces niveaux s'inspirent du style des grands classiques du genre (structures, rythme, progression) sans en
+reprendre les plans, l'ordre ni les noms : RockFall reste un jeu original.
+
+## Grottes générées (phase 5)
+
+Trois tailles : petite (30 × 30, 2 extractions), standard (40 × 40, 3 extractions, valeur du CdC §9), grande
+(50 × 50, 4 extractions). Règles choisies sans validation préalable **(défaut)** :
+- les 4 départs sont toujours placés (un par coin), même à moins de 4 joueurs : les quarts libres restent à prendre ;
+- équité : chaque quart reçoit le même lot de cristaux ordinaires, la même zone riche et les mêmes caisses, en
+  miroir ; rochers, galeries et murs diffèrent d'un quart à l'autre ;
+- une zone riche par quart, loin de son départ : rubis, cristaux solaires et améthystes, souvent sous un rocher ;
+- créatures loin des départs (8 cases au moins), papillons de préférence près des zones riches ;
+- hors ligne, « Rejouer » garde la grotte, « Nouvelle grotte » en tire une autre ; en ligne, chaque partie a la sienne.
+
 ## Caméra
 
 **(défaut)** 11 cases visibles en largeur au lieu de 13, pour la lisibilité au doigt ; réglable.

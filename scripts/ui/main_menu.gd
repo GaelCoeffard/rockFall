@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Control
-## Menu principal provisoire (CdC §18) : logo, pseudo, créer un salon, rejoindre par code, hors ligne,
-## options avancées (serveur), version. Les visuels définitifs arrivent en phase 6.
+## Menu principal (CdC §18) : logo, pseudo, créer un salon, rejoindre par code, hors ligne,
+## options avancées (serveur), version.
 
 signal offline_requested
 signal create_requested
@@ -17,7 +17,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiKit.background(self)
 	var box := UiKit.column(self, 22)
-	box.add_child(UiKit.title("RockFall", 96))
+	box.add_child(UiKit.logo(250))
 	var sub := UiKit.label("Ruée vers les cristaux", 32)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(sub)

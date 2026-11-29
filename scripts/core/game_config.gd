@@ -45,6 +45,14 @@ const CREATURE_MOVE_TICKS := 6                     ## une case tous les 6 ticks 
 ## Cristaux laissés par un papillon écrasé ou pris dans une explosion (codes Cell.Obj).
 const BUTTERFLY_DROP: Array[int] = [4, 4, 3, 3, 3]   # 2 améthystes + 3 émeraudes = 19
 
+# --- Magma (phase 5) : se propage dans la terre et le vide --------------------------
+const MAGMA_CHECK_TICKS := 10                      ## la propagation est tentée toutes les 0,5 s
+const MAGMA_GROW_PERCENT := 4                      ## chance qu'une case de magma s'étende, à chaque tentative
+const MAGMA_FAST_TICKS := 90 * TICK_RATE           ## au bout de 90 s, le magma s'emballe…
+const MAGMA_FAST_PERCENT := 10                     ## … et s'étend plus vite
+const MAGMA_MAX_CELLS := 160                       ## au-delà, il durcit d'un coup en rochers
+const MAGMA_COOL_OBJ := 3                          ## enfermé (plus rien à envahir), il refroidit en émeraudes (Cell.Obj)
+
 # --- Affichage -----------------------------------------------------------------
 const CELL_PIXELS := 64                            ## taille d'une case à l'écran (avant mise à l'échelle)
 const CAMERA_WIDTH_CELLS := 11                     ## cases visibles en largeur (réglable, CdC §16)

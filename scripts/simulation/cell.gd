@@ -2,7 +2,8 @@ class_name Cell
 extends RefCounted
 ## Codes des couches de la grille (CdC §5) et petites règles associées.
 
-enum Terrain { EMPTY, DIRT, WALL, CRACKED_WALL, EXTRACTION }
+## MAGMA : se propage dans la terre et le vide, tue ce qu'il recouvre (MagmaSystem).
+enum Terrain { EMPTY, DIRT, WALL, CRACKED_WALL, EXTRACTION, MAGMA }
 ## SUPPORT_ITEM et DYNAMITE_ITEM : caisses de gadgets à ramasser (ne tombent pas).
 enum Obj { NONE, ROCK, SAPPHIRE, EMERALD, AMETHYST, RUBY, SUN_CRYSTAL, SUPPORT_ITEM, DYNAMITE_ITEM }
 enum Struct { NONE, SUPPORT }

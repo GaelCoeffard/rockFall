@@ -55,6 +55,8 @@ func _init() -> void:
 	_check_pathfinder()
 	_check_bot_determinism()
 	_check_bot_levels()
+	# Magma
+	_check_magma()
 	print("RESULT ", "OK" if _failures == 0 else "FAIL (%d)" % _failures, " — %d vérifications" % _checks)
 	quit(0 if _failures == 0 else 1)
 
@@ -825,3 +827,55 @@ func _check_bot_levels() -> void:
 	_expect(score[2] > score[0], "Difficile sécurise plus que Facile (%s)" % [score])
 	_expect(score[1] >= score[0], "Normal sécurise au moins autant que Facile (%s)" % [score])
 	_expect(deaths[2] <= deaths[0], "Difficile meurt moins que Facile (%s)" % [deaths])
+
+
+func _check_magma() -> void:
+	var sim := _sim([
+		"########",
+		"#1.~...#",
+		"########"], 1, {"magma_grow_percent": 0})
+	_move(sim, 1, R)
+	_move(sim, 1, R)
+	_expect(sim.miners[0].cell == Vector2i(2, 1), "magma : on ne peut pas y entrer")
+	sim = _sim([
+		"########",
+		"#1..~..#",
+		"########"], 1, {"magma_check_ticks": 1, "magma_grow_percent": 100})
+	sim.miners[0].invulnerable = 0
+	_run(sim, 3)
+	_expect(not sim.miners[0].alive and sim.miners[0].deaths == 1, "magma : s'étend et tue le mineur")
+	_expect(sim.world.terrain_at(Vector2i(6, 1)) == Cell.Terrain.MAGMA, "magma : envahit le vide")
+	sim = _sim([
+		"######",
+		"#1#~~#",
+		"######"], 1, {"magma_check_ticks": 1})
+	_run(sim, 1)
+	_expect(_obj(sim, 3, 1) == Cell.Obj.EMERALD and _obj(sim, 4, 1) == Cell.Obj.EMERALD
+		and sim.world.terrain_at(Vector2i(3, 1)) == Cell.Terrain.EMPTY, "magma enfermé : refroidit en émeraudes")
+	sim = _sim([
+		"#########",
+		"#1#~::::#",
+		"#########"], 1, {"magma_check_ticks": 1, "magma_grow_percent": 100, "magma_max_cells": 3})
+	_run(sim, 3)
+	_expect(_obj(sim, 3, 1) == Cell.Obj.ROCK and _obj(sim, 5, 1) == Cell.Obj.ROCK
+		and _obj(sim, 6, 1) == Cell.Obj.NONE, "magma trop grand : durcit en rochers")
+	sim = _sim([
+		"#####",
+		"#1#O#",
+		"###~#",
+		"#####"], 1, {"magma_grow_percent": 0})
+	_run(sim, 10)
+	_expect(_obj(sim, 3, 1) == Cell.Obj.ROCK, "magma : un rocher se pose dessus")
+	sim = _sim([
+		"######",
+		"#1~~:#",
+		"######"], 1, {"magma_grow_percent": 0, "dynamite_fuse_ticks": 2})
+	_act(sim, 1, MinerInput.Action.DYNAMITE)
+	_run(sim, 3)
+	_expect(sim.world.terrain_at(Vector2i(2, 1)) == Cell.Terrain.EMPTY
+		and sim.world.terrain_at(Vector2i(3, 1)) == Cell.Terrain.MAGMA, "dynamite : détruit le magma de la zone")
+	var a := _sim(["##########", "#1..~....#", "#........#", "##########"], 1, {"magma_check_ticks": 1, "magma_grow_percent": 30})
+	var b := _sim(["##########", "#1..~....#", "#........#", "##########"], 1, {"magma_check_ticks": 1, "magma_grow_percent": 30})
+	_run(a, 40)
+	_run(b, 40)
+	_expect(a.state_hash() == b.state_hash(), "magma : propagation déterministe")

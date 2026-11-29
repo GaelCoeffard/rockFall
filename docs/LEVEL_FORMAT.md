@@ -7,8 +7,8 @@ Fichiers dans `data/levels/`. Chargés par `LevelData.load_json()` puis `GridWor
   "name": "Grotte de démonstration",
   "version": 1,
   "rows": [
-    "##########",
-    "#1.:::O:E#",
+	"##########",
+	"#1.:::O:E#",
     "##########"
   ]
 }
@@ -23,6 +23,7 @@ Fichiers dans `data/levels/`. Chargés par `LevelData.load_json()` puis `GridWor
 | `:` | terre |
 | `#` | mur indestructible |
 | `%` | mur fissuré (détruit par la dynamite) |
+| `~` | magma (se propage, voir GAME_DESIGN.md) |
 | `E` | point d'extraction |
 | `O` | rocher (sur une case vide) |
 | `s` `e` `a` `r` `g` | saphir (1), émeraude (3), améthyste (5), rubis (10), cristal solaire (25) |
@@ -36,3 +37,87 @@ Fichiers dans `data/levels/`. Chargés par `LevelData.load_json()` puis `GridWor
 Règles de conception : un objet posé au départ doit être stable (rien de vide dessous, pas de roulement possible),
 sinon il tombe dès le début. Le test `sim_check.gd` vérifie que la grotte de démonstration est stable.
 Les mêmes caractères servent aux scénarios de test.
+
+## Grottes générées
+
+Les menus proposent aussi des grottes générées à partir de la graine de la partie (`LevelGenerator`, phase 5).
+Leur identifiant remplace le chemin du fichier : `gen:standard` (40 × 40, 3 extractions), `gen:small` (30 × 30,
+2 extractions), `gen:large` (50 × 50, 4 extractions). Même graine, même grotte : en ligne, seule la graine
+circule, chaque téléphone et le serveur calculent la même grotte.
+
+Une grotte générée s'enregistre au format ci-dessus, pour la garder ou la retoucher :
+```
+godot --headless --path . --script res://tools/generate_level.gd -- standard 1234 data/levels/ma_grotte.json
+```
+Le fichier porte en plus `"generator": {"preset": "standard", "seed": 1234}` (champ informatif, ignoré au chargement).
+
+### Paramètres (`LevelGenerator.DEFAULTS`, remplacés par préréglage dans `LevelGenerator.PRESETS`)
+
+| Paramètre | Standard | Rôle |
+|---|---:|---|
+| `width`, `height` | 40, 40 | taille, murs du pourtour compris |
+| `extractions` | 3 | 2 (haut et bas), 3 (+ centre) ou 4 (haut, bas, gauche, droite) |
+| `start_inset` | 3 | distance des départs aux bords (départs en miroir dans les 4 coins) |
+| `rock_density` | 13 | % de la terre changée en rochers |
+| `rich_rock_density`, `rich_radius` | 38, 3 | zones riches : densité de rochers et demi-côté |
+| `rich_crystals` | 5 | cristaux précieux (améthyste, rubis, cristal solaire) par zone riche |
+| `crystals_per_quadrant` | 9 | cristaux ordinaires par quart (surtout saphirs et émeraudes) |
+| `galleries`, `gallery_length` | 8, 14 | galeries vides creusées au départ |
+| `rooms` | 3 | salles vides |
+| `walls`, `cracked_walls` | 6, 40 | segments de mur intérieur, et % de murs fissurés |
+| `support_crates`, `dynamite_crates` | 1, 1 | caisses de gadgets par quart |
+| `beetles`, `butterflies` | 2, 1 | créatures |
+| `max_attempts` | 40 | grottes essayées avant d'abandonner (jamais atteint dans les tests) |
+
+### Contrôles (`LevelValidator`)
+
+Une grotte est refusée, puis regénérée avec une graine dérivée, si l'un de ces contrôles échoue :
+- pourtour fermé, nombre d'extractions attendu ;
+- départs sûrs : case libre, aucun objet juste au-dessus, aucun rocher dans les 8 cases autour ;
+- créatures à 8 cases au moins de chaque départ, et sans galerie ouverte qui les y mène ;
+- rien ne tombe ni ne roule au départ ;
+- depuis chaque départ, une extraction accessible en creusant (sans pousser de rocher), à une distance comparable
+  à celle des autres départs (5 cases ou 35 % d'écart au plus), et par un second chemin si on bouche le premier ;
+- butin : chaque cristal compte pour le départ le plus proche ; le moins bien doté a au moins 60 % du mieux doté,
+  et 70 % de la valeur au moins est accessible sans pousser de rocher ;
+- les cristaux précieux (10 et plus) ont plus de rochers autour d'eux que les cristaux ordinaires.
+
+Les mêmes contrôles s'appliquent à une grotte manuelle :
+`LevelValidator.validate(LevelData.load_json(chemin).rows, {"full": true})`.
+
+## Règles propres à un niveau (`rules`)
+
+Champ facultatif : options de simulation remplacées pour ce niveau seulement. Seules les clés de
+`LevelData.RULE_KEYS` sont prises en compte (les autres sont ignorées) :
+`magma_check_ticks`, `magma_grow_percent`, `magma_fast_ticks`, `magma_fast_percent`, `magma_max_cells`,
+`creature_move_ticks`, `start_supports`, `start_dynamite`. `LevelData.sim_options()` les fusionne avec la durée
+de la partie ; serveur et clients appliquent les mêmes.
+
+```json
+"rules": {"magma_grow_percent": 2, "magma_fast_percent": 5, "magma_max_cells": 240}
+```
+
+## Séries de niveaux prédéfinis
+
+Fichiers `data/levels/series/<série>_<difficulté>.json` (difficulté 1 à 5), 40 × 24, produits par
+`tools/build_series.gd`. Champs en plus de `rows` :
+
+| Champ | Exemple |
+|---|---|
+| `name` | « Les Strates · difficulté 3 » |
+| `series`, `series_name`, `series_index` | `strates`, « Les Strates », 0 (ordre du menu) |
+| `difficulty` | 3 |
+| `description` | une phrase affichée dans le menu |
+| `rules` | voir ci-dessus |
+
+Le menu montre une entrée par série (`series:<id>`) et un sélecteur de difficulté ; `LevelData.resolve()` donne
+le fichier. Chaque niveau est dessiné sur le quart haut-gauche puis reporté en miroir sur les 4 quarts, avec un
+départ par coin : les 4 joueurs ont exactement la même grotte.
+
+Regénérer les 40 niveaux (et les valider en mode `handmade`) :
+```
+godot --headless --path . --script res://tools/build_series.gd
+```
+Mode `handmade` du validateur : les murs fissurés comptent comme passables (dynamite), 50 % du butin
+accessible suffit, la règle de danger au départ est ignorée, et le second chemin vers une extraction peut
+être jusqu'à 3 fois plus long. Le magma doit être à plus de 7 cases (Manhattan) de tout départ.

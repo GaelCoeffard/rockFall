@@ -8,8 +8,8 @@ Détail : `docs/PLAN_DE_DEVELOPPEMENT.md` §4 et §8.
 | 1 | Prototype de simulation | J1 « Ça creuse, ça tombe » | **Fait**, voir `docs/rapports/phase_1.md` |
 | 2 | Gameplay principal | J2 « Une partie complète en solo » | **Fait** (reste l'essai sur téléphone), voir `docs/rapports/phase_2.md` |
 | 3 | Multijoueur local simulé | J3 « Ruée hors ligne contre 3 bots » | **Fait** (reste l'essai), voir `docs/rapports/phase_3.md` |
-| 4 | Réseau | J4 « Partie en ligne à 4 » | **Fait** en local (reste le déploiement et l'essai), voir `docs/rapports/phase_4.md` |
-| 5 | Génération procédurale | J5 « Grottes infinies » | À faire |
+| 4 | Réseau | J4 « Partie en ligne à 4 » | **Fait**, voir `docs/rapports/phase_4.md` |
+| 5 | Génération procédurale | J5 « Grottes infinies » | **Fait** (reste l'essai), voir `docs/rapports/phase_5.md` |
 | 6 | Direction artistique | J6 « Ressemble à la maquette » | À faire |
 | 7 | Finalisation Android | J7 « Release candidate » | À faire |
 | 8 | Extensions | Après validation du jeu principal | Plus tard |
@@ -66,4 +66,45 @@ Détail : `docs/PLAN_DE_DEVELOPPEMENT.md` §4 et §8.
 - [x] `tests/net_check.gd` : serveur + 3 joueurs + 1 bot, 10 % de perte, écart forcé et départ
 - [x] `tools/deploy_server.ps1` et `tools/server_install.sh` (port 7780)
 - [ ] DNS `rockfall.coeffard.com` et déploiement sur le VPS (Gaël)
-- [ ] Partie en ligne sur téléphones (Gaël)
+- [x] Partie en ligne sur téléphones (Gaël), corrections de la prédiction après essai
+
+## Phase 5
+
+- [x] `LevelGenerator` : grotte à partir d'une graine, 3 préréglages (30 × 30, 40 × 40, 50 × 50), paramètres documentés
+- [x] Départs en miroir dans les coins, extractions à égale distance, butin et caisses reportés en miroir par quart
+- [x] Zones riches (une par quart) : cristaux précieux sous des rochers serrés
+- [x] Tassement : rien ne tombe ni ne roule au départ ; créatures dans les galeries, loin des départs
+- [x] `LevelValidator` (contraintes du CdC §13), rejet et regénération avec une graine dérivée
+- [x] Menus Hors ligne et salon : grottes générées en tête de liste ; « Nouvelle grotte » après une partie hors ligne
+- [x] En ligne : seule la graine circule (protocole 4)
+- [x] `tools/generate_level.gd` (export JSON), `tests/gen_check.gd`, `bot_match.gd` sur grotte générée
+- [ ] Essai par Gaël
+
+## Niveaux prédéfinis et magma (après la phase 5)
+
+- [x] Magma (`~`) : propagation déterministe, victimes, refroidissement, durcissement, dynamite, bots
+- [x] Règles par niveau (`rules`)
+- [x] 8 séries originales × 5 difficultés, validées (`tools/build_series.gd`, `tests/series_check.gd`)
+- [x] Menus Hors ligne et salon : choix de la série et de la difficulté ; protocole 5
+- [ ] Essai par Gaël
+
+## Phase 6 — Direction artistique
+
+Choix de Gaël (29/11) : 2D peinte cartoon, planches de sprites fournies par Gaël, un seul modèle de mineur en
+4 couleurs, interface conforme à la maquette, sons fournis plus tard par Gaël.
+
+- [x] Découpe des planches (`tools/art/art_cut.py`) : fond transparent, vignettes de 128 px dans `assets/sprites/`
+- [x] Mineurs rouge, vert et jaune recolorés à partir du bleu
+- [x] Tuiles (`tools/art/art_build.py`) : magma (planche dédiée, 16 vignettes), 5 cristaux (couleur et silhouette
+      différentes), murs, mur fissuré, fond de grotte, caisses de supports et de dynamite
+- [x] `ArtSet`, rendu par sprites dans `WorldRenderer` (option `art` de `GameScreen`), éclairage 2D `LightRig`
+- [x] Scène test 10 × 10 : `scenes/tests/art_slice.tscn` (captures : `tests/art_shot.gd`)
+- [x] Validation de la scène test par Gaël (grotte éclaircie à sa demande)
+- [x] Nouveaux graphismes par défaut dans tout le jeu (option `art` = false pour le rendu provisoire)
+- [x] Effets : terre qui s'effrite, gerbe d'étincelles à la collecte, poussière d'éboulement, braises du magma,
+      explosion, éclats d'une créature détruite
+- [x] Interface d'après la maquette : bandeau (`HudBar`), étiquettes P1–P4, pavé et boutons lumineux, menus
+      (logo, fond de roche, boutons dorés), police Fredoka (OFL, `assets/fonts/OFL.txt`)
+- [x] Bus audio Music / SFX / UI (`default_bus_layout.tres`)
+- [ ] Sons et musique (fournis par Gaël)
+- [ ] Normal maps (si le rendu le demande)

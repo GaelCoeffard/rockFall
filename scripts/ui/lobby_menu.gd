@@ -89,20 +89,23 @@ func _refresh() -> void:
 		add.pressed.connect(func() -> void: Net.add_bot(_bot_level))
 		_dynamic.add_child(add)
 	var settings := Net.room_settings
-	var levels := []
-	for path in Net.level_paths():
-		levels.append([str(LevelData.load_json(path).get("name", path.get_file())), path])
-	if levels.is_empty():
-		levels.append(["?", ""])
-	var level_index := maxi(0, levels.map(func(o: Array) -> String: return o[1]).find(str(settings.get("level", ""))))
+	var level := str(settings.get("level", ""))
+	var levels := LevelData.menu_entries()
+	var entry := LevelData.entry_of(level)
+	var level_index := maxi(0, levels.map(func(o: Array) -> String: return o[1]).find(entry))
+	var series := LevelData.split_series(level)
+	var difficulty: int = series[1] if not series.is_empty() else 1
 	var dur_index := maxi(0, DURATIONS.map(func(o: Array) -> int: return o[1]).find(int(settings.get("duration_min", 5))))
 	if host and not Net.room_playing:
 		_dynamic.add_child(UiKit.selector("Grotte", levels, level_index,
-			func(v: Variant) -> void: Net.set_settings({"level": str(v)})))
+			func(v: Variant) -> void: Net.set_settings({"level": LevelData.resolve(str(v), difficulty)})))
+		if not series.is_empty():
+			_dynamic.add_child(UiKit.selector("Difficulté", LevelData.DIFFICULTIES, clampi(difficulty - 1, 0, 4),
+				func(v: Variant) -> void: Net.set_settings({"level": LevelData.resolve(entry, int(v))})))
 		_dynamic.add_child(UiKit.selector("Durée", DURATIONS, dur_index,
 			func(v: Variant) -> void: Net.set_settings({"duration_min": int(v)})))
 	else:
-		_dynamic.add_child(UiKit.label("Grotte : %s" % levels[level_index][0], 30))
+		_dynamic.add_child(UiKit.label("Grotte : %s" % LevelData.level_name(level), 30))
 		_dynamic.add_child(UiKit.label("Durée : %s" % DURATIONS[dur_index][0], 30))
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL

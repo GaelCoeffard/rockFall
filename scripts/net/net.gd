@@ -36,7 +36,7 @@ const DURATIONS := [1, 2, 3, 5, 8]   ## minutes acceptées par le serveur (1 : t
 ## Version du protocole réseau : À INCRÉMENTER à chaque modification des RPC ou des règles partagées
 ## (net.gd, net_frame.gd, simulation, game_config.gd…). Client et serveur doivent avoir la même.
 ## La vérification passe par des paquets bruts (send_bytes), indépendants des RPC.
-const PROTOCOL_VERSION := 3
+const PROTOCOL_VERSION := 5
 const HANDSHAKE_PREFIX := "ROCKFALL "
 const HANDSHAKE_TIMEOUT := 4.0
 
@@ -559,7 +559,8 @@ func _host_room(id: int) -> Dictionary:
 	return room
 
 
-## Grottes proposées ; celles dont le nom commence par « _ » servent aux tests (cachées des menus).
+## Grottes proposées : les grottes générées d'abord, puis les fichiers de data/levels ; ceux dont le nom
+## commence par « _ » servent aux tests (cachés des menus).
 func level_paths(include_hidden := false) -> Array:
 	var out := []
 	var dir := DirAccess.open("res://data/levels")
@@ -569,7 +570,7 @@ func level_paths(include_hidden := false) -> Array:
 			if file.ends_with(".json") and (include_hidden or not file.begins_with("_")):
 				out.append("res://data/levels/" + file)
 	out.sort()
-	return out
+	return LevelData.generated_levels() + out + LevelData.series_files()
 
 
 @rpc("any_peer", "call_remote", "reliable")

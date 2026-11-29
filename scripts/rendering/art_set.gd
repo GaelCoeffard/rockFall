@@ -1,0 +1,82 @@
+class_name ArtSet
+extends RefCounted
+## Textures de la direction artistique (phase 6), chargées une fois.
+## Planches dans assets/sprites : vignettes de 128 px, une animation par ligne ;
+## produites par tools/art/art_cut.py, art_build.py et art_extra.py à partir des planches de Gaël.
+## Cristaux : saphir tiré de la planche générale, les 4 autres de la planche « gemmes ».
+
+const FRAME := 128
+const DIR := "res://assets/sprites/"
+const MINER_COLORS := ["blue", "red", "green", "yellow"]   ## P1..P4, même ordre que GameConfig.PLAYER_COLORS
+const CRYSTALS := {
+	Cell.Obj.SAPPHIRE: "sapphire", Cell.Obj.EMERALD: "emerald", Cell.Obj.AMETHYST: "amethyst",
+	Cell.Obj.RUBY: "ruby", Cell.Obj.SUN_CRYSTAL: "sun",
+}
+
+static var _cache: ArtSet
+
+var miners: Array[Texture2D] = []
+var crystals := {}            ## Cell.Obj -> Texture2D (4 vignettes)
+var beetle: Texture2D
+var golem: Texture2D          ## monstre alternatif : remplace le scarabée dans les grottes à magma
+var butterfly: Texture2D
+var rock: Texture2D
+var dirt: Texture2D           ## 0-1 : terre entière, 2-3 : destruction
+var support: Texture2D        ## 0 : support, 1-3 : destruction
+var dynamite: Texture2D       ## mèche, 4 vignettes
+var explosion: Texture2D      ## 8 vignettes
+var extraction: Texture2D     ## pulsation, 4 vignettes
+var magma: Texture2D          ## bouillonnement, 16 vignettes
+var wall: Texture2D
+var wall_cracked: Texture2D
+var cave_bg: Texture2D
+var cave_bg_16: Texture2D     ## fond raccordable couvrant 16 x 16 cases (planche de Gaël)
+var crate_support: Texture2D
+var crate_dynamite: Texture2D
+
+
+static func get_set() -> ArtSet:
+	if _cache == null:
+		_cache = ArtSet.new()
+		_cache._load()
+	return _cache
+
+
+func _load() -> void:
+	for c: String in MINER_COLORS:
+		miners.append(load(DIR + "miner_%s.png" % c))
+	for o: int in CRYSTALS:
+		crystals[o] = load(DIR + "crystal_%s.png" % CRYSTALS[o])
+	beetle = load(DIR + "beetle.png")
+	golem = load(DIR + "golem.png")
+	cave_bg_16 = load(DIR + "cave_bg_16.png")
+	butterfly = load(DIR + "butterfly.png")
+	rock = load(DIR + "rock.png")
+	dirt = load(DIR + "dirt.png")
+	support = load(DIR + "support.png")
+	dynamite = load(DIR + "dynamite.png")
+	explosion = load(DIR + "explosion.png")
+	extraction = load(DIR + "extraction.png")
+	magma = load(DIR + "magma.png")
+	wall = load(DIR + "wall.png")
+	wall_cracked = load(DIR + "wall_cracked.png")
+	cave_bg = load(DIR + "cave_bg.png")
+	crate_support = load(DIR + "crate_support.png")
+	crate_dynamite = load(DIR + "crate_dynamite.png")
+
+
+## Région d'une vignette (colonne, ligne) dans une planche.
+static func region(col: int, row := 0) -> Rect2:
+	return Rect2(col * FRAME, row * FRAME, FRAME, FRAME)
+
+
+## Ligne d'une planche « 4 directions » : bas, gauche, droite, haut.
+static func dir_row(dir: int) -> int:
+	match dir:
+		Cell.Dir.LEFT:
+			return 1
+		Cell.Dir.RIGHT:
+			return 2
+		Cell.Dir.UP:
+			return 3
+	return 0

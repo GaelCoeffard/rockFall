@@ -1,6 +1,6 @@
 class_name TouchPad
 extends Control
-## Pavé directionnel tactile provisoire (bas gauche, CdC §15) : directions absolues, pas de
+## Pavé directionnel tactile (bas gauche, CdC §15 ; style de la maquette) : directions absolues, pas de
 ## diagonale, multitouch (seul le doigt posé dans le pavé est suivi). Fonctionne aussi à la souris.
 
 signal direction_changed(dir: int)
@@ -58,13 +58,24 @@ func _set_dir(d: int) -> void:
 func _draw() -> void:
 	var c := size * 0.5
 	var r := size.x * 0.5
-	draw_circle(c, r, Color(0.05, 0.1, 0.15, 0.55))
-	draw_arc(c, r, 0, TAU, 48, Color(0.2, 0.8, 1.0, 0.9), 4.0, true)
+	var glow := Color(0.2, 0.75, 1.0)
+	for k in 5:
+		draw_arc(c, r - 2 + k * 3, 0, TAU, 64, Color(glow, 0.24 - k * 0.045), 4.0, true)
+	draw_circle(c, r - 3, Color(0.03, 0.06, 0.12, 0.62))
+	draw_arc(c, r - 3, 0, TAU, 64, Color(0.45, 0.9, 1.0, 0.95), 5.0, true)
+	draw_arc(c, r * 0.62, 0, TAU, 48, Color(glow, 0.25), 2.0, true)
 	for d in [Cell.Dir.UP, Cell.Dir.RIGHT, Cell.Dir.DOWN, Cell.Dir.LEFT]:
 		var v := Vector2(Cell.DIR_VECTORS[d])
-		var tip := c + v * r * 0.78
-		var side := Vector2(-v.y, v.x) * r * 0.16
-		var base := c + v * r * 0.52
-		var col := Color(1, 1, 1, 0.95) if d == dir else Color(0.75, 0.9, 1.0, 0.6)
-		draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), col)
-	draw_circle(c, r * 0.2, Color(0.2, 0.8, 1.0, 0.35))
+		var side := Vector2(-v.y, v.x)
+		var tip := c + v * r * 0.8
+		var on: bool = d == dir
+		var col := Color(1, 1, 1, 1.0) if on else Color(0.75, 0.92, 1.0, 0.8)
+		var pts := PackedVector2Array([tip - v * r * 0.13 + side * r * 0.15, tip, tip - v * r * 0.13 - side * r * 0.15])
+		if on:
+			draw_polyline(pts, Color(glow, 0.5), 16.0, true)
+		draw_polyline(pts, col, 9.0, true)
+	# bouton central : suit la direction choisie
+	var knob := c + (Vector2(Cell.DIR_VECTORS[dir]) * r * 0.22 if dir != Cell.Dir.NONE else Vector2.ZERO)
+	draw_circle(knob, r * 0.25, Color(0.1, 0.45, 0.7, 0.9))
+	draw_circle(knob + Vector2(-r * 0.05, -r * 0.06), r * 0.15, Color(0.35, 0.8, 1.0, 0.7))
+	draw_arc(knob, r * 0.25, 0, TAU, 32, Color(0.5, 0.9, 1.0), 3.0, true)

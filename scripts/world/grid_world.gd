@@ -11,6 +11,7 @@ const CHARS := {
 	"#": [Cell.Terrain.WALL, Cell.Obj.NONE],
 	"%": [Cell.Terrain.CRACKED_WALL, Cell.Obj.NONE],
 	"E": [Cell.Terrain.EXTRACTION, Cell.Obj.NONE],
+	"~": [Cell.Terrain.MAGMA, Cell.Obj.NONE],
 	"O": [Cell.Terrain.EMPTY, Cell.Obj.ROCK],
 	"s": [Cell.Terrain.EMPTY, Cell.Obj.SAPPHIRE],
 	"e": [Cell.Terrain.EMPTY, Cell.Obj.EMERALD],

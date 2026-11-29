@@ -1,11 +1,13 @@
 extends SceneTree
 ## Parties entre bots sans affichage : niveaux, scores, temps de calcul.
-## godot --headless --path . --script res://tests/bot_match.gd -- [parties] [minutes]
+## godot --headless --path . --script res://tests/bot_match.gd -- [parties] [minutes] [grotte]
+## grotte : chemin d'un fichier JSON, ou « gen:standard » (etc.) : une grotte générée différente par partie.
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var games := int(args[0]) if args.size() > 0 else 4
 	var minutes := float(args[1]) if args.size() > 1 else 5.0
+	var level := args[2] if args.size() > 2 else "res://data/levels/demo_01.json"
 	var totals := {}
 	var t0 := Time.get_ticks_msec()
 	var ticks := 0
@@ -15,7 +17,7 @@ func _init() -> void:
 		var levels := []
 		for i in 4:
 			levels.append(base[(i + g) % 4])
-		var res := play(g + 1, levels, int(minutes * 60 * GameConfig.TICK_RATE))
+		var res := play(g + 1, levels, int(minutes * 60 * GameConfig.TICK_RATE), level)
 		ticks += res.ticks
 		for k: String in res.scores:
 			var lvl := k.get_slice("#", 0)
@@ -27,8 +29,8 @@ func _init() -> void:
 	quit(0)
 
 
-static func play(seed_value: int, levels: Array, duration: int) -> Dictionary:
-	var world := LevelData.load_world("res://data/levels/demo_01.json")
+static func play(seed_value: int, levels: Array, duration: int, level: String) -> Dictionary:
+	var world := LevelData.load_world(level, seed_value)
 	var players := []
 	var ctrl := {}
 	for i in levels.size():
