@@ -37,6 +37,9 @@ var timer_label: Label
 var loot_label: Label
 var rank_box: HBoxContainer
 var results: PanelContainer
+var perf_label: Label         ## compteur de performances (réglage « Compteur d'images »)
+var _camera_cells := GameConfig.CAMERA_WIDTH_CELLS
+var _perf_time := 0.0
 
 
 func _ready() -> void:
@@ -46,10 +49,12 @@ func _ready() -> void:
 	add_child(controller)
 	renderer = WorldRenderer.new()
 	add_child(renderer)
+	_camera_cells = Settings.camera_cells()
 	if bool(config.get("art", true)):
 		renderer.art = ArtSet.get_set()
-		lights = LightRig.new()
-		add_child(lights)
+		if bool(Settings.get_value("lights")):
+			lights = LightRig.new()
+			add_child(lights)
 	camera = Camera2D.new()
 	add_child(camera)
 	_build_ui()
@@ -128,6 +133,7 @@ func start() -> void:
 	camera.make_current()
 	results.visible = false
 	_rebuild_ranking()
+	MusicPlayer.level_started()
 
 
 # --- Interface ------------------------------------------------------------------
@@ -161,8 +167,12 @@ func _build_ui() -> void:
 	rank_box.position = Vector2(16, 78)
 	rank_box.add_theme_constant_override("separation", 10)
 	hud.add_child(rank_box)
+	var k := Settings.controls_scale()
+	var alpha := Settings.controls_opacity()
 	touch_pad = TouchPad.new()
-	touch_pad.size = Vector2(300, 300)
+	touch_pad.size = Vector2(300, 300) * k
+	touch_pad.floating = bool(Settings.get_value("floating_pad"))
+	touch_pad.modulate.a = alpha
 	hud.add_child(touch_pad)
 	touch_pad.direction_changed.connect(func(d: int) -> void: controller.set_touch_dir(d))
 	var art := ArtSet.get_set()
@@ -173,11 +183,17 @@ func _build_ui() -> void:
 		b.label = spec[1]
 		b.color = spec[2]
 		b.icon = spec[4]
-		b.size = Vector2(spec[3], spec[3])
+		b.size = Vector2(spec[3], spec[3]) * k
+		b.modulate.a = alpha
 		var action: int = spec[0]
 		b.pressed.connect(func() -> void: controller.queue_action(action))
 		hud.add_child(b)
 		buttons[action] = b
+	perf_label = _label(22)
+	perf_label.visible = bool(Settings.get_value("show_fps"))
+	if perf_label.visible:
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	hud.add_child(perf_label)
 	_build_results(layer)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -189,16 +205,40 @@ func _label(font_size: int) -> Label:
 	return l
 
 
-## Commandes en bas : pavé à gauche, gadgets à droite (CdC §15), recalculées si la fenêtre change.
+## Commandes en bas : pavé à gauche, gadgets à droite (CdC §15), ou l'inverse pour un gaucher ; hors des zones
+## sûres (encoche, barre de gestes). Recalculées si la fenêtre change.
 func _layout() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	touch_pad.position = Vector2(24, vp.y - touch_pad.size.y - 40)
+	var inset := SafeArea.insets(get_viewport())
+	var k := Settings.controls_scale()
+	var left := 24.0 + inset.position.x
+	var right := vp.x - 24.0 - inset.size.x
+	var bottom := vp.y - inset.size.y
+	hud_bar.position = Vector2(0, inset.position.y)
+	perf_label.position = Vector2(left, inset.position.y + HudBar.HEIGHT + 6)
+	touch_pad.position = Vector2(left, bottom - touch_pad.size.y - 40 * k)
 	var sup: ActionButton = buttons[MinerInput.Action.SUPPORT]
 	var dyn: ActionButton = buttons[MinerInput.Action.DYNAMITE]
 	var inter: ActionButton = buttons[MinerInput.Action.INTERACT]
-	dyn.position = Vector2(vp.x - dyn.size.x - 24, vp.y - dyn.size.y - 50)
-	sup.position = Vector2(dyn.position.x - sup.size.x - 20, vp.y - sup.size.y - 50)
-	inter.position = Vector2(vp.x - inter.size.x - 40, dyn.position.y - inter.size.y - 30)
+	dyn.position = Vector2(right - dyn.size.x, bottom - dyn.size.y - 50 * k)
+	sup.position = Vector2(dyn.position.x - sup.size.x - 20 * k, bottom - sup.size.y - 50 * k)
+	inter.position = Vector2(right - inter.size.x - 16 * k, dyn.position.y - inter.size.y - 30 * k)
+	if touch_pad.position.x + touch_pad.size.x + 16 > sup.position.x:
+		# Grandes commandes sur un écran étroit : les boutons en colonne (TNT, Creuser, Étai de bas en haut).
+		var cx := right - dyn.size.x * 0.5
+		inter.position = Vector2(cx - inter.size.x * 0.5, dyn.position.y - inter.size.y - 24 * k)
+		sup.position = Vector2(cx - sup.size.x * 0.5, inter.position.y - sup.size.y - 24 * k)
+	if bool(Settings.get_value("left_handed")):
+		# miroir horizontal : chaque commande garde sa distance au bord opposé
+		touch_pad.position.x = vp.x - inset.size.x - (touch_pad.position.x - inset.position.x) - touch_pad.size.x
+		for b: ActionButton in [sup, dyn, inter]:
+			b.position.x = inset.position.x + (vp.x - inset.size.x - b.position.x - b.size.x)
+	touch_pad.home = touch_pad.position
+	# Pavé flottant : toute la moitié de l'écran côté pavé, sous le bandeau et au-dessus des bords.
+	var half := Rect2(0, inset.position.y + HudBar.HEIGHT, vp.x * 0.5, bottom - inset.position.y - HudBar.HEIGHT)
+	if bool(Settings.get_value("left_handed")):
+		half.position.x = vp.x * 0.5
+	touch_pad.zone = half
 
 
 func _rebuild_ranking() -> void:
@@ -277,9 +317,30 @@ func _center_results() -> void:
 # --- Boucle -----------------------------------------------------------------------
 
 func _on_stepped(events: Array[Dictionary]) -> void:
+	var me := controller.miner
 	for e in events:
 		if e.type == "game_over":
 			_show_results()
+		elif me != null:
+			_vibrate(e, me)
+
+
+## Retours haptiques pour le joueur local (réglage « Vibrations »).
+func _vibrate(e: Dictionary, me: Miner) -> void:
+	match e.type:
+		"collect":
+			if int(e.miner) == me.id:
+				Haptics.pulse(Haptics.COLLECT)
+		"secure":
+			if int(e.miner) == me.id:
+				Haptics.pulse(Haptics.SECURE)
+		"death":
+			if int(e.miner) == me.id:
+				Haptics.pulse(Haptics.DEATH)
+		"explosion":
+			var d: Vector2i = (e.cell as Vector2i) - me.cell
+			if maxi(absi(d.x), absi(d.y)) <= int(e.get("radius", 1)) + 3:
+				Haptics.pulse(Haptics.EXPLOSION)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -302,7 +363,11 @@ func _process(delta: float) -> void:
 	var m := focus
 	var s := float(GameConfig.CELL_PIXELS)
 	var vp := get_viewport().get_visible_rect().size
-	camera.zoom = Vector2.ONE * (vp.x / (GameConfig.CAMERA_WIDTH_CELLS * s))
+	camera.zoom = Vector2.ONE * (vp.x / (_camera_cells * s))
+	# Marge du haut pour le bandeau, agrandie par l'encoche.
+	camera.limit_top = -int(s * 3 + SafeArea.insets(get_viewport()).position.y / camera.zoom.y)
+	if perf_label.visible:
+		_update_perf(delta)
 	# Le mineur un peu sous le centre : on voit mieux ce qui peut tomber d'en haut (CdC §16).
 	var target := renderer.miner_pos(m) - Vector2(0, s * 1.5)
 	camera.position = camera.position.lerp(target, clampf(delta * 8.0, 0.0, 1.0))
@@ -323,6 +388,20 @@ func _process(delta: float) -> void:
 			card.text = "%d. %s %d (+%d)" % [i + 1, _short(ranking[i]), ranking[i].secured, ranking[i].carried]
 	(buttons[MinerInput.Action.SUPPORT] as ActionButton).set_count(m.supports)
 	(buttons[MinerInput.Action.DYNAMITE] as ActionButton).set_count(m.dynamite)
+
+
+## Profilage sur téléphone : images/s, temps d'une image et appels de dessin, deux fois par seconde.
+func _update_perf(delta: float) -> void:
+	_perf_time += delta
+	if _perf_time < 0.5:
+		return
+	_perf_time = 0.0
+	var vp := get_viewport().get_viewport_rid()
+	perf_label.text = "%d img/s   CPU %.1f ms   GPU %.1f ms   %d dessins   %d Mo" % [Engine.get_frames_per_second(),
+		RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
+		RenderingServer.viewport_get_measured_render_time_gpu(vp),
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		int(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)]
 
 
 ## Nom court pour les cartes du classement : « P2 » pour les bots, le pseudo sinon.

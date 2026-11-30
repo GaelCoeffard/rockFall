@@ -25,3 +25,7 @@ mono_crash.*.json
 # Uncomment if your project does not version PCK files as runtime dependencies.
 # *.pck
 output/
+
+# Clés de signature Android (ne jamais versionner)
+*.keystore
+*.jks

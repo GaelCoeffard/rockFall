@@ -10,6 +10,8 @@ func _ready() -> void:
 	if Net.is_server:
 		return
 	UiKit.apply_theme(get_window())
+	Settings.apply()   # images/s, volumes
+	add_child(MusicPlayer.new())
 	get_tree().set_quit_on_go_back(false)
 	Net.connected.connect(_on_connected)
 	Net.connection_failed.connect(_on_connection_failed)
@@ -26,6 +28,8 @@ func _swap(screen: Node) -> void:
 		current.queue_free()
 	current = screen
 	add_child(screen)
+	if not screen is GameScreen:
+		MusicPlayer.menu()   # accueil, salon, réglages, hors ligne
 
 
 func _status(text: String) -> void:
@@ -46,6 +50,7 @@ func show_main_menu() -> void:
 		var n := menu.player_name()
 		_with_connection(func() -> void: Net.join_room(code, n)))
 	menu.advanced_requested.connect(show_advanced)
+	menu.settings_requested.connect(show_settings)
 	_swap(menu)
 
 
@@ -60,6 +65,12 @@ func show_advanced() -> void:
 	var adv := AdvancedMenu.new()
 	adv.back_requested.connect(show_main_menu)
 	_swap(adv)
+
+
+func show_settings() -> void:
+	var menu := SettingsMenu.new()
+	menu.back_requested.connect(show_main_menu)
+	_swap(menu)
 
 
 func show_lobby() -> void:

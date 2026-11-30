@@ -10,8 +10,8 @@ Détail : `docs/PLAN_DE_DEVELOPPEMENT.md` §4 et §8.
 | 3 | Multijoueur local simulé | J3 « Ruée hors ligne contre 3 bots » | **Fait** (reste l'essai), voir `docs/rapports/phase_3.md` |
 | 4 | Réseau | J4 « Partie en ligne à 4 » | **Fait**, voir `docs/rapports/phase_4.md` |
 | 5 | Génération procédurale | J5 « Grottes infinies » | **Fait** (reste l'essai), voir `docs/rapports/phase_5.md` |
-| 6 | Direction artistique | J6 « Ressemble à la maquette » | À faire |
-| 7 | Finalisation Android | J7 « Release candidate » | À faire |
+| 6 | Direction artistique | J6 « Ressemble à la maquette » | **Fait** (reste les effets sonores) |
+| 7 | Finalisation Android | J7 « Release candidate » | **Fait** (reste le keystore et les essais sur 2 téléphones) |
 | 8 | Extensions | Après validation du jeu principal | Plus tard |
 
 ## Phase 0
@@ -106,5 +106,23 @@ Choix de Gaël (29/11) : 2D peinte cartoon, planches de sprites fournies par Ga�
 - [x] Interface d'après la maquette : bandeau (`HudBar`), étiquettes P1–P4, pavé et boutons lumineux, menus
       (logo, fond de roche, boutons dorés), police Fredoka (OFL, `assets/fonts/OFL.txt`)
 - [x] Bus audio Music / SFX / UI (`default_bus_layout.tres`)
-- [ ] Sons et musique (fournis par Gaël)
+- [x] Musiques de Gaël (`MusicPlayer`) : accueil dans les menus ; en partie, les 2 morceaux enchaînés en boucle, départ alterné à chaque niveau (tiré au hasard au premier)
+- [ ] Effets sonores (fournis par Gaël)
 - [ ] Normal maps (si le rendu le demande)
+
+## Phase 7 — Finalisation Android
+
+- [x] Écran Réglages (menu principal) : volumes Musique / Effets, commandes, vibrations, vue (9, 11 ou 13 cases),
+      30 ou 60 img/s, éclairage 2D, compteur de performances ; enregistrés dans `user://prefs.cfg` (`Settings`)
+- [x] Commandes : taille 70–140 % (boutons en colonne si l'écran est trop étroit), opacité, mode gaucher, pavé
+      flottant ; multitouch vérifié (pavé + bouton, deux doigts)
+- [x] Vibrations (`Haptics`) : collecte, butin sécurisé, mort, explosion proche, boutons ; permission VIBRATE
+- [x] Zones sûres (`SafeArea`) : bandeau sous l'encoche, commandes au-dessus de la barre de gestes, menus ;
+      essai sur PC avec `-- --safe-area=0,90,0,60`
+- [x] Profilage : `tests/perf_check.gd` (60 img/s stables sur PC, grotte 50 × 50, 4 bots Difficile) ; compteur en jeu
+- [x] Icône de l'application (`tools/art/make_icon.gd`, icône adaptative Android), version 0.7.0 (code 7)
+- [x] `tools/android_release.ps1` : APK de débogage ou de publication signé, vérification de la signature,
+      installation sur les téléphones branchés ; mot de passe jamais écrit dans le projet
+- [x] `tests/touch_check.gd` (20 vérifications) ; fiche d'essai `docs/TESTS_ANDROID.md`
+- [ ] Keystore de publication (Gaël)
+- [ ] Essais sur deux téléphones de gamme différente (Gaël, voir `docs/TESTS_ANDROID.md`)

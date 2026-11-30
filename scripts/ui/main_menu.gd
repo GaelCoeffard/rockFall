@@ -1,12 +1,13 @@
 class_name MainMenu
 extends Control
 ## Menu principal (CdC §18) : logo, pseudo, créer un salon, rejoindre par code, hors ligne,
-## options avancées (serveur), version.
+## réglages, options avancées (serveur), version.
 
 signal offline_requested
 signal create_requested
 signal join_requested(code: String)
 signal advanced_requested
+signal settings_requested
 
 var name_edit: LineEdit
 var code_edit: LineEdit
@@ -50,10 +51,12 @@ func _ready() -> void:
 	var offline := UiKit.button("Hors ligne")
 	offline.pressed.connect(func() -> void: offline_requested.emit())
 	box.add_child(offline)
-	for text in ["Aventure solo", "Réglages"]:
-		var b := UiKit.button(text)
-		b.disabled = true
-		box.add_child(b)
+	var adventure := UiKit.button("Aventure solo")
+	adventure.disabled = true
+	box.add_child(adventure)
+	var settings := UiKit.button("Réglages")
+	settings.pressed.connect(func() -> void: settings_requested.emit())
+	box.add_child(settings)
 	_status = UiKit.label("", 26, UiKit.ACCENT)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

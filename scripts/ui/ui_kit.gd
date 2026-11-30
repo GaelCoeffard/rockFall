@@ -80,17 +80,24 @@ static func panel_style(border: Color = ACCENT, radius: int = 22) -> StyleBoxFla
 
 ## Colonne centrée, avec marges, qui occupe l'écran.
 static func column(parent: Control, separation: int = 22) -> VBoxContainer:
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 48)
-	margin.add_theme_constant_override("margin_top", 70)
-	margin.add_theme_constant_override("margin_bottom", 50)
+	var margin := safe_margin(parent, 48, 70, 50)
 	parent.add_child(margin)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", separation)
 	margin.add_child(box)
 	return box
+
+
+## Conteneur plein écran avec des marges, agrandies par les zones sûres (encoche, barre de gestes).
+static func safe_margin(parent: Control, side: int, top: int, bottom: int) -> MarginContainer:
+	var inset := SafeArea.insets(parent.get_viewport()) if parent.is_inside_tree() else Rect2()
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", side + int(inset.position.x))
+	margin.add_theme_constant_override("margin_right", side + int(inset.size.x))
+	margin.add_theme_constant_override("margin_top", top + int(inset.position.y))
+	margin.add_theme_constant_override("margin_bottom", bottom + int(inset.size.y))
+	return margin
 
 
 static func title(text: String, size: int = 72) -> Label:

@@ -18,8 +18,9 @@ func _ready() -> void:
 
 func _input(event: InputEvent) -> void:
 	var t := event as InputEventScreenTouch
-	if t != null and t.pressed and t.position.distance_to(get_global_rect().get_center()) <= size.x * 0.5:
+	if t != null and t.pressed and is_visible_in_tree() 			and t.position.distance_to(get_global_rect().get_center()) <= size.x * 0.55:
 		_flash = 1.0
+		Haptics.pulse(Haptics.TAP)
 		pressed.emit()
 		get_viewport().set_input_as_handled()
 

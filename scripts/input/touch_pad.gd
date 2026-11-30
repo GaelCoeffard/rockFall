@@ -2,12 +2,17 @@ class_name TouchPad
 extends Control
 ## Pavé directionnel tactile (bas gauche, CdC §15 ; style de la maquette) : directions absolues, pas de
 ## diagonale, multitouch (seul le doigt posé dans le pavé est suivi). Fonctionne aussi à la souris.
+## Pavé flottant (réglage, phase 7) : un doigt posé n'importe où dans `zone` y amène le pavé, qui suit ensuite
+## le pouce s'il s'éloigne trop, puis revient à sa place (`home`) au relâcher.
 
 signal direction_changed(dir: int)
 
 const DEAD_ZONE := 0.22   ## fraction du rayon sans direction
 
 var dir: int = Cell.Dir.NONE
+var floating := false
+var zone := Rect2()      ## zone (coordonnées globales) où un doigt peut amener le pavé flottant
+var home := Vector2()    ## position de repos du pavé
 var _touch_index := -1
 
 
@@ -18,17 +23,32 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
-		if t.pressed and _touch_index == -1 and _contains(t.position):
-			_touch_index = t.index
+		if t.pressed and _touch_index == -1 and is_visible_in_tree():
+			if _contains(t.position):
+				_touch_index = t.index
+			elif floating and zone.has_point(t.position):
+				_touch_index = t.index
+				position += t.position - get_global_rect().get_center()
+			else:
+				return
 			_update(t.position)
 			get_viewport().set_input_as_handled()
 		elif not t.pressed and t.index == _touch_index:
 			_touch_index = -1
 			_set_dir(Cell.Dir.NONE)
+			if floating:
+				position = home
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		if d.index == _touch_index:
+			if floating:
+				# le pavé suit le pouce qui s'éloigne, pour que la direction reste franche
+				var v := d.position - get_global_rect().get_center()
+				var limit := size.x * 0.6
+				if v.length() > limit:
+					position += v - v.normalized() * limit
 			_update(d.position)
+			get_viewport().set_input_as_handled()
 
 
 func _contains(p: Vector2) -> bool:
