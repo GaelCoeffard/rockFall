@@ -11,7 +11,7 @@ const DEFAULTS := {
 	"vibration": true,        ## retours haptiques (Haptics)
 	"controls_scale": 100,    ## %, taille du pavé et des boutons
 	"left_handed": false,     ## pavé à droite, boutons à gauche
-	"floating_pad": false,    ## le pavé se place là où le pouce se pose (moitié gauche de l'écran)
+	"floating_pad": false,    ## le pavé apparaît là où le pouce se pose (n'importe où)
 	"controls_opacity": 100,  ## %, transparence des commandes
 	"fps": 60,                ## 60 ou 30 (économie de batterie, petits téléphones)
 	"camera_cells": GameConfig.CAMERA_WIDTH_CELLS,   ## cases visibles en largeur : 9, 11 ou 13 (CdC §16)

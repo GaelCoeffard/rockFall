@@ -43,8 +43,9 @@ Noter pour chaque téléphone : modèle, version d'Android, taille d'écran, enc
 - [ ] Réglages > Taille à 70 %, 100 % et 140 % : les commandes ne se chevauchent pas (au-delà d'environ 105 %,
       les boutons passent en colonne).
 - [ ] Main : Gaucher ; le pavé passe à droite, les boutons à gauche.
-- [ ] Pavé : Flottant ; poser le pouce n'importe où dans la moitié de l'écran côté pavé y amène le pavé, il suit
-      le pouce et revient à sa place au relâcher.
+- [ ] Pavé : Sous le pouce ; le pavé est caché, poser le pouce n'importe où sous le bandeau (hors boutons) le fait
+      apparaître dessous ; il suit le pouce
+      et disparaît au relâcher. Un appui sur un bouton ne fait pas apparaître le pavé.
 - [ ] Opacité à 40 % : les commandes laissent voir la grotte, restent repérables.
 
 ### 3. Vibrations

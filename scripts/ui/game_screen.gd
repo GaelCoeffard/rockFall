@@ -247,11 +247,9 @@ func _layout() -> void:
 		for b: ActionButton in [sup, dyn, inter, special]:
 			b.position.x = inset.position.x + (vp.x - inset.size.x - b.position.x - b.size.x)
 	touch_pad.home = touch_pad.position
-	# Pavé flottant : toute la moitié de l'écran côté pavé, sous le bandeau et au-dessus des bords.
-	var half := Rect2(0, inset.position.y + HudBar.HEIGHT, vp.x * 0.5, bottom - inset.position.y - HudBar.HEIGHT)
-	if bool(Settings.get_value("left_handed")):
-		half.position.x = vp.x * 0.5
-	touch_pad.zone = half
+	# Pavé flottant : il apparaît sous le pouce n'importe où sous le bandeau (les boutons, servis avant lui,
+	# gardent leurs appuis).
+	touch_pad.zone = Rect2(0, inset.position.y + HudBar.HEIGHT, vp.x, bottom - inset.position.y - HudBar.HEIGHT)
 
 
 func _rebuild_ranking() -> void:

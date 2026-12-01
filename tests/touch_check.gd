@@ -83,11 +83,13 @@ func _process(_delta: float) -> bool:
 			_check(absf(pad.size.x - 390.0) < 0.5, "commandes à 130 %")
 			_check(g.hud_bar.position.y == 90.0, "bandeau sous l'encoche")
 			_check(pad.get_global_rect().end.y <= vp.y - 60.0, "pavé au-dessus de la barre de gestes")
-			# Pavé flottant : un doigt posé loin du pavé, côté pavé, l'y amène.
-			var p := Vector2(vp.x * 0.7, vp.y * 0.55)
+			# Pavé « sous le pouce » : caché au repos, il apparaît là où le doigt se pose, même loin de sa place.
+			_check(not pad.shown(), "pavé flottant caché au repos")
+			var p := Vector2(vp.x * 0.25, vp.y * 0.5)
 			Haptics.last_pulse = 0
 			_touch(2, p, true)
-			_check(pad.get_global_rect().get_center().distance_to(p) < 1.0, "pavé flottant amené sous le doigt")
+			_check(pad.shown(), "pavé flottant apparu")
+			_check(pad.get_global_rect().get_center().distance_to(p) < 1.0, "pavé flottant apparu sous le doigt")
 			_drag(2, p + Vector2(-400, 0))
 			_check(g.controller.touch_dir == Cell.Dir.LEFT, "pavé flottant : direction gauche")
 			_check(pad.get_global_rect().get_center().distance_to(p + Vector2(-400, 0)) <= pad.size.x * 0.6 + 1.0,
@@ -96,11 +98,20 @@ func _process(_delta: float) -> bool:
 			_shot("p7_game_lefthanded_notch.png")
 			var g: GameScreen = _main.current
 			_touch(2, Vector2.ZERO, false)
-			_check(g.touch_pad.position == g.touch_pad.home, "pavé flottant revenu à sa place")
+			_check(not g.touch_pad.shown(), "pavé flottant caché au relâcher")
+			# Vrai parcours des événements (Viewport) : un appui sur un bouton ne fait pas apparaître le pavé.
 			var inter: ActionButton = g.buttons[MinerInput.Action.INTERACT]
-			_touch(3, inter.get_global_rect().get_center(), true)
+			inter._flash = 0.0
+			_push(3, inter.get_global_rect().get_center(), true)
+			_check(inter._flash > 0.0 and not g.touch_pad.shown(), "bouton pressé sans faire apparaître le pavé")
 			_check(Haptics.last_pulse == 0, "vibrations coupées")
-			_touch(3, Vector2.ZERO, false)
+			_push(3, inter.get_global_rect().get_center(), false)
+			var q := Vector2(g.get_viewport().get_visible_rect().size.x * 0.8, 500)
+			_push(4, q, true)
+			_check(g.touch_pad.shown() and g.touch_pad.get_global_rect().get_center().distance_to(q) < 1.0,
+				"pavé flottant apparu à un autre endroit")
+			_push(4, q, false)
+			_check(not g.touch_pad.shown(), "pavé flottant caché")
 		80:
 			var g: GameScreen = _main.current
 			_check(g.perf_label.visible and g.perf_label.text.contains("img/s"), "compteur de performances")
@@ -126,6 +137,15 @@ func _touch(index: int, pos: Vector2, pressed: bool) -> void:
 	e.position = pos
 	e.pressed = pressed
 	_dispatch(e)
+
+
+## Appui envoyé au Viewport, qui le distribue aux contrôles dans l'ordre réel du jeu.
+func _push(index: int, pos: Vector2, pressed: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.position = pos
+	e.pressed = pressed
+	(_main.current as Node).get_viewport().push_input(e, true)
 
 
 func _drag(index: int, pos: Vector2) -> void:

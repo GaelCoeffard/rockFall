@@ -13,7 +13,7 @@ const SIZES := [["70 %", 70], ["80 %", 80], ["90 %", 90], ["100 %", 100], ["110 
 const OPACITIES := [["40 %", 40], ["60 %", 60], ["80 %", 80], ["100 %", 100]]
 const YES_NO := [["Oui", true], ["Non", false]]
 const HANDS := [["Droitier", false], ["Gaucher", true]]
-const PADS := [["Fixe", false], ["Flottant", true]]
+const PADS := [["Fixe", false], ["Sous le pouce", true]]
 const FPS := [["60 img/s", 60], ["30 img/s", 30]]
 const ZOOMS := [["Proche (9)", 9], ["Normal (11)", 11], ["Large (13)", 13]]
 

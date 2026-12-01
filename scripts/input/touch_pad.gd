@@ -2,8 +2,8 @@ class_name TouchPad
 extends Control
 ## Pavé directionnel tactile (bas gauche, CdC §15 ; style de la maquette) : directions absolues, pas de
 ## diagonale, multitouch (seul le doigt posé dans le pavé est suivi). Fonctionne aussi à la souris.
-## Pavé flottant (réglage, phase 7) : un doigt posé n'importe où dans `zone` y amène le pavé, qui suit ensuite
-## le pouce s'il s'éloigne trop, puis revient à sa place (`home`) au relâcher.
+## Pavé flottant (réglage) : invisible au repos ; il apparaît sous le pouce posé n'importe où dans `zone` (tout
+## l'écran sous le bandeau, hors boutons), suit le pouce s'il s'éloigne trop, et disparaît au relâcher.
 
 signal direction_changed(dir: int)
 
@@ -24,7 +24,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
 		if t.pressed and _touch_index == -1 and is_visible_in_tree():
-			if _contains(t.position):
+			if not floating and _contains(t.position):
 				_touch_index = t.index
 			elif floating and zone.has_point(t.position):
 				_touch_index = t.index
@@ -38,6 +38,7 @@ func _input(event: InputEvent) -> void:
 			_set_dir(Cell.Dir.NONE)
 			if floating:
 				position = home
+				queue_redraw()
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		if d.index == _touch_index:
@@ -75,7 +76,14 @@ func _set_dir(d: int) -> void:
 	queue_redraw()
 
 
+## Visible à l'écran : toujours pour le pavé fixe, seulement pendant un appui pour le pavé flottant.
+func shown() -> bool:
+	return not floating or _touch_index != -1
+
+
 func _draw() -> void:
+	if not shown():
+		return
 	var c := size * 0.5
 	var r := size.x * 0.5
 	var glow := Color(0.2, 0.75, 1.0)
