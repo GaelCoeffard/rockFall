@@ -30,10 +30,10 @@ static func draw_cell(ci: CanvasItem, ch: String, r: Rect2, cell := Vector2i.ZER
 	var s := r.size.x
 	match ch:
 		"#":
-			ci.draw_texture_rect(art.wall, r, false)
+			ci.draw_texture_rect_region(art.wall_16, r, ArtSet.region16(art.wall_16, cell, ArtSet.WALL_CELLS))
 			return
 		"%":
-			GadgetArt.cracked_wall(ci, art.wall_cracked, r)
+			GadgetArt.cracked_wall(ci, art, r, cell)
 			return
 		"~":
 			ci.draw_texture_rect_region(art.magma, r, ArtSet.region(0))

@@ -423,9 +423,9 @@ func _draw_art(sim: GameSimulation, rect: Rect2i, t: float) -> void:
 			var ter := w.terrain[y * w.width + x]
 			match ter:
 				Cell.Terrain.WALL:
-					draw_texture_rect(art.wall, r, false)
+					draw_texture_rect_region(art.wall_16, r, ArtSet.region16(art.wall_16, c, ArtSet.WALL_CELLS))
 				Cell.Terrain.CRACKED_WALL:
-					GadgetArt.cracked_wall(self, art.wall_cracked, r)
+					GadgetArt.cracked_wall(self, art, r, c)
 				Cell.Terrain.MAGMA:
 					draw_texture_rect_region(art.magma, r, ArtSet.region(int(now * 8.0 + h) % 16))
 				_:

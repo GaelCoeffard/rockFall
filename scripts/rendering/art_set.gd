@@ -31,6 +31,9 @@ var wall: Texture2D
 var wall_cracked: Texture2D
 var cave_bg: Texture2D
 var cave_bg_16: Texture2D     ## fond raccordable couvrant 16 x 16 cases (planche de Gaël)
+const WALL_CELLS := 8         ## les textures de murs couvrent 8 x 8 cases (2 à 3 rangées de briques par case)
+var wall_16: Texture2D        ## mur raccordable couvrant WALL_CELLS x WALL_CELLS cases (texture de Gaël)
+var wall_cracked_16: Texture2D   ## le même mur, fissuré (même découpe : les briques se raccordent)
 var crate_support: Texture2D
 var crate_dynamite: Texture2D
 
@@ -50,6 +53,8 @@ func _load() -> void:
 	beetle = load(DIR + "beetle.png")
 	golem = load(DIR + "golem.png")
 	cave_bg_16 = load(DIR + "cave_bg_16.png")
+	wall_16 = load(DIR + "wall_16.png")
+	wall_cracked_16 = load(DIR + "wall_cracked_16.png")
 	butterfly = load(DIR + "butterfly.png")
 	rock = load(DIR + "rock.png")
 	dirt = load(DIR + "dirt.png")
@@ -63,6 +68,12 @@ func _load() -> void:
 	cave_bg = load(DIR + "cave_bg.png")
 	crate_support = load(DIR + "crate_support.png")
 	crate_dynamite = load(DIR + "crate_dynamite.png")
+
+
+## Région de la case cell dans une texture raccordable couvrant n x n cases (fond de grotte : 16, murs : WALL_CELLS).
+static func region16(tex: Texture2D, cell: Vector2i, n := 16) -> Rect2:
+	var cs := tex.get_width() / float(n)
+	return Rect2(posmod(cell.x, n) * cs, posmod(cell.y, n) * cs, cs, cs)
 
 
 ## Région d'une vignette (colonne, ligne) dans une planche.
