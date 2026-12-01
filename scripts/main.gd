@@ -53,6 +53,7 @@ func show_main_menu() -> void:
 	menu.settings_requested.connect(show_settings)
 	menu.adventure_requested.connect(show_adventure)
 	menu.looks_requested.connect(show_looks)
+	menu.editor_requested.connect(show_editor_menu)
 	_swap(menu)
 
 
@@ -61,6 +62,31 @@ func show_adventure() -> void:
 	menu.play_requested.connect(start_game)
 	menu.back_requested.connect(show_main_menu)
 	_swap(menu)
+
+
+## Éditeur de niveaux : liste « Mes niveaux », puis l'éditeur lui-même (source : voir EditorScreen.source).
+func show_editor_menu() -> void:
+	var menu := EditorMenu.new()
+	menu.back_requested.connect(show_main_menu)
+	menu.edit_requested.connect(show_editor)
+	menu.play_requested.connect(start_game)
+	_swap(menu)
+
+
+func show_editor(source: Dictionary) -> void:
+	var editor := EditorScreen.new()
+	editor.source = source
+	editor.back_requested.connect(show_editor_menu)
+	editor.test_requested.connect(start_game)
+	_swap(editor)
+
+
+## Retour d'une partie lancée depuis l'éditeur (config.editor : « edit » ou « list »).
+func _back_to_editor(config: Dictionary) -> void:
+	if str(config.get("editor", "")) == "edit":
+		show_editor({"draft": true})
+	else:
+		show_editor_menu()
 
 
 func show_looks() -> void:
@@ -104,6 +130,7 @@ func start_game(config: Dictionary) -> void:
 	game.lobby_requested.connect(show_lobby)
 	game.quit_requested.connect(_leave_online)
 	game.adventure_requested.connect(show_adventure)
+	game.editor_requested.connect(func() -> void: _back_to_editor(game.config))
 	_swap(game)
 
 
@@ -164,6 +191,8 @@ func _notification(what: int) -> void:
 		var g := current as GameScreen
 		if g.online():
 			_leave_online()
+		elif g.from_editor():
+			_back_to_editor(g.config)
 		elif g.adventure():
 			show_adventure()
 		else:
@@ -172,5 +201,7 @@ func _notification(what: int) -> void:
 		_leave_online()
 	elif current is MainMenu:
 		get_tree().quit()
+	elif current is EditorScreen:
+		(current as EditorScreen).go_back()
 	else:
 		show_main_menu()

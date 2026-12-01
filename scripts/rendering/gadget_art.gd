@@ -114,3 +114,21 @@ static func mole(ci: CanvasItem, p: Vector2, s: float, dir: int) -> void:
 	ci.draw_circle(snout + face * 3 * k, 3 * k, Color(0.5, 0.15, 0.2))
 	for sx in [-1.0, 1.0]:
 		ci.draw_circle(p + face * 8 * k + face.orthogonal() * sx * 7 * k + Vector2(0, -3) * k, 2.2 * k, Color(0.05, 0.03, 0.03))
+
+
+## Mur fissuré (destructible à la dynamite), bien distinct des murs ordinaires sur un petit écran : pierre teintée
+## de rose-brun et grande fissure lumineuse orange qui pulse doucement (retour de Gaël, phase 8).
+static func cracked_wall(ci: CanvasItem, tex: Texture2D, r: Rect2) -> void:
+	ci.draw_texture_rect(tex, r, false, Color(0.9, 0.72, 0.68))
+	var s := r.size.x
+	var p := r.position
+	var crack := PackedVector2Array([p + Vector2(0.18, 0.04) * s, p + Vector2(0.36, 0.3) * s,
+		p + Vector2(0.28, 0.5) * s, p + Vector2(0.58, 0.62) * s, p + Vector2(0.66, 0.86) * s, p + Vector2(0.84, 0.97) * s])
+	var branch := PackedVector2Array([p + Vector2(0.36, 0.3) * s, p + Vector2(0.62, 0.22) * s, p + Vector2(0.88, 0.32) * s])
+	var pulse := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.004 + p.x * 0.01)
+	for line in [crack, branch]:
+		ci.draw_polyline(line, Color(0.08, 0.03, 0.02), s * 0.17, true)
+		ci.draw_polyline(line, Color(1.0, 0.45, 0.05, 0.75 * pulse), s * 0.12, true)
+		ci.draw_polyline(line, Color(1.0, 0.92, 0.45), s * 0.05, true)
+	# Cadre orange : on repère un mur cassable d'un coup d'œil, même en petit.
+	ci.draw_rect(r.grow(-s * 0.06), Color(1.0, 0.55, 0.1, 0.55 + 0.35 * pulse), false, s * 0.07)

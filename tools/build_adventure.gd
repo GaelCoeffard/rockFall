@@ -8,6 +8,8 @@ extends SceneTree
 ## grotte stable (rien ne tombe ni ne meurt pendant 5 s sans commande), sortie et cristaux du quota accessibles
 ## en creusant (un rocher compte comme franchissable : il se pousse, se fore ou saute à la dynamite).
 ## Le test tests/adventure_check.gd fait en plus jouer un bot sur chaque niveau.
+## Attention : ce script réécrit tous les fichiers. Un niveau retouché avec l'éditeur intégré (mode développeur,
+## docs/LEVEL_FORMAT.md) serait écrasé : recopier d'abord ses lignes dans LEVELS.
 
 const LEVELS := [
 	# ---------------------------------------------------------------- Chapitre 1
@@ -130,7 +132,8 @@ const LEVELS := [
 			"#S::::::::::::::::X#",
 			"####################"]},
 	{"chapter": "2 · Bêtes et bricoles", "name": "Boum !", "quota": 40, "time_s": 180,
-		"hint": "Les murs fissurés cèdent à la dynamite (F). Pose-la, puis éloigne-toi vite !",
+		"hint": "Les murs fissurés (fissure orange) cèdent à la dynamite (F). Compte tes charges : d'autres caisses t'attendent en route. Pose, puis éloigne-toi !",
+		"rules": {"start_dynamite": 2},
 		"rows": [
 			"####################",
 			"#1.D:::::::::::::D.#",
@@ -141,7 +144,7 @@ const LEVELS := [
 			"#:::::#:::::#::::::#",
 			"#::e::%:::::%::e:::#",
 			"#:::::#######::::::#",
-			"#::::::::::::::::::#",
+			"#::::::::::::::D:::#",
 			"#####%%%%%%%%%######",
 			"#X..:::::r::::::...#",
 			"####################"]},
@@ -295,83 +298,9 @@ func _init() -> void:
 
 ## Valeur des cristaux posés + papillons (qui se changent en cristaux).
 static func _value(world: GridWorld) -> int:
-	var total := 0
-	for o in world.obj:
-		total += Cell.crystal_value(o)
-	var drop := 0
-	for o in GameConfig.BUTTERFLY_DROP:
-		drop += Cell.crystal_value(o)
-	for c in world.creature_starts:
-		if c[0] == Cell.Creature.BUTTERFLY:
-			total += drop
-	return total
+	return LevelCheck.value(world)
 
 
-## Liste des défauts du niveau (vide : niveau valable).
+## Liste des défauts du niveau (vide : niveau valable). Contrôles dans LevelCheck (partagés avec l'éditeur).
 static func check(rows: PackedStringArray, quota: int, rules: Dictionary) -> Array:
-	var errors := []
-	for y in rows.size():
-		if rows[y].length() != rows[0].length():
-			errors.append("ligne %d : %d caractères au lieu de %d" % [y, rows[y].length(), rows[0].length()])
-	if not errors.is_empty():
-		return errors
-	var world := GridWorld.from_rows(rows)
-	if world == null:
-		return ["grille illisible"]
-	for y in world.height:
-		for x in world.width:
-			if (x == 0 or y == 0 or x == world.width - 1 or y == world.height - 1) \
-					and world.terrain_at(Vector2i(x, y)) != Cell.Terrain.WALL:
-				errors.append("pourtour ouvert en %s" % Vector2i(x, y))
-	if world.spawns.size() != 1:
-		errors.append("%d départs au lieu de 1" % world.spawns.size())
-		return errors
-	var exits := []
-	for i in world.terrain.size():
-		if world.terrain[i] == Cell.Terrain.EXIT:
-			exits.append(world.cell_of(i))
-	if exits.is_empty():
-		errors.append("pas de sortie")
-	if _value(world) < quota:
-		errors.append("quota %d supérieur au butin %d" % [quota, _value(world)])
-	# Accessibilité : tout sauf murs, magma et sortie fermée ; rochers franchissables, murs fissurés aussi.
-	var seen := {world.spawns[0]: true}
-	var queue: Array[Vector2i] = [world.spawns[0]]
-	var reach_value := 0
-	while not queue.is_empty():
-		var c: Vector2i = queue.pop_front()
-		reach_value += Cell.crystal_value(world.obj_at(c))
-		for d in range(1, 5):
-			var n: Vector2i = c + Cell.DIR_VECTORS[d]
-			if seen.has(n) or not world.in_bounds(n):
-				continue
-			var t := world.terrain_at(n)
-			if t == Cell.Terrain.WALL or t == Cell.Terrain.MAGMA:
-				continue
-			seen[n] = true
-			if t != Cell.Terrain.EXIT:
-				queue.append(n)
-	for e in exits:
-		if not seen.has(e):
-			errors.append("sortie %s inaccessible" % e)
-	var butterflies := 0
-	for c in world.creature_starts:
-		if c[0] == Cell.Creature.BUTTERFLY:
-			butterflies += 19
-	if reach_value + butterflies < quota:
-		errors.append("cristaux accessibles %d < quota %d" % [reach_value + butterflies, quota])
-	# Stabilité : 5 s sans commande, rien ne bouge (créatures à part) et personne ne meurt.
-	var opts: Dictionary = rules.duplicate()
-	opts["duration_ticks"] = 10000
-	opts["magma_check_ticks"] = 0
-	var sim := GameSimulation.new(world, [{"id": 1, "name": "test"}], 1, opts)
-	sim.miners[0].invulnerable = 0
-	for cr in sim.creatures:
-		cr.cooldown = 1 << 20   # créatures immobiles : on ne contrôle que les objets
-	for t in 100:
-		sim.step({})
-		for e in sim.events:
-			if e.type in ["obj_move", "death", "creature_death"]:
-				errors.append("instable au tick %d : %s en %s" % [t, e.type, e.get("from", e.get("cell"))])
-				return errors
-	return errors
+	return LevelCheck.adventure(rows, quota, rules)

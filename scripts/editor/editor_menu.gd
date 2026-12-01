@@ -1,0 +1,186 @@
+class_name EditorMenu
+extends Control
+## Écran « Éditeur de niveaux » : mes niveaux (modifier, jouer, supprimer), nouveau niveau, copie d'un niveau
+## du jeu, reprise du brouillon. Les niveaux sont dans user://levels (UserLevels).
+
+signal back_requested
+signal edit_requested(source: Dictionary)
+signal play_requested(config: Dictionary)
+
+var _type := true            ## nouveau niveau : Aventure (sortie X) ou multijoueur
+var _size := 0               ## index dans UserLevels.SIZES
+var _template := ""          ## niveau du jeu à copier
+var _chosen := ""
+var _info: Label
+var _actions: HBoxContainer
+var _delete: Button
+var _delete_armed := false
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_type = bool(Prefs.get_value("editor_adventure", true))
+	_size = clampi(int(Prefs.get_value("editor_size", 0)), 0, UserLevels.SIZES.size() - 1)
+	UiKit.background(self)
+	var box := UiKit.column(self, 12)
+	box.add_child(UiKit.title("Éditeur", 60))
+	var draft := UserLevels.load_draft()
+	if not draft.is_empty() and bool(draft.get("_dirty", false)):
+		var resume := UiKit.button("Reprendre : %s" % str(draft.get("name", "brouillon")), true)
+		resume.clip_text = true
+		resume.pressed.connect(func() -> void: edit_requested.emit({"draft": true}))
+		box.add_child(resume)
+	box.add_child(UiKit.label("Nouveau niveau", 30, Color(0.6, 0.85, 1.0)))
+	box.add_child(UiKit.selector("Type", [["Aventure", true], ["Multijoueur", false]], 0 if _type else 1,
+		func(v: Variant) -> void: _type = bool(v)))
+	box.add_child(UiKit.selector("Taille", UserLevels.SIZES.map(func(s: Array) -> Array: return [s[0], UserLevels.SIZES.find(s)]),
+		_size, func(v: Variant) -> void: _size = int(v)))
+	var templates := _templates()
+	_template = ""
+	box.add_child(UiKit.selector("Copier", [["(grotte vide)", ""]] + templates, 0,
+		func(v: Variant) -> void: _template = str(v)))
+	var create_row := HBoxContainer.new()
+	create_row.add_theme_constant_override("separation", 10)
+	box.add_child(create_row)
+	var create := UiKit.button("Créer", true)
+	create.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	create.pressed.connect(_create)
+	create_row.add_child(create)
+	if UserLevels.official_allowed():
+		# Lancé depuis l'éditeur Godot : on peut retoucher directement un niveau livré avec le jeu.
+		var original := UiKit.button("Modifier l'original")
+		original.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		original.pressed.connect(func() -> void:
+			if _template != "":
+				edit_requested.emit({"path": _template}))
+		create_row.add_child(original)
+	box.add_child(UiKit.label("Mes niveaux", 30, Color(0.6, 0.85, 1.0)))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 8)
+	scroll.add_child(list)
+	var files := UserLevels.files()
+	for f: String in files:
+		var data := LevelData.load_json(f)
+		if data.is_empty():
+			continue
+		var rows: PackedStringArray = data.rows
+		var b := UiKit.button("%s  ·  %s" % [data.name, "Aventure" if UserLevels.is_adventure(Array(rows)) else "Multi"])
+		b.custom_minimum_size = Vector2(0, 76)
+		b.add_theme_font_size_override("font_size", 28)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.clip_text = true
+		b.pressed.connect(_choose.bind(f))
+		list.add_child(b)
+	_info = UiKit.label("Aucun niveau pour l'instant : crée le premier !" if files.is_empty() else "Choisis un niveau.", 24)
+	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_info)
+	_actions = HBoxContainer.new()
+	_actions.add_theme_constant_override("separation", 10)
+	_actions.visible = false
+	box.add_child(_actions)
+	for spec: Array in [["Modifier", true, _edit], ["Jouer", false, _play]]:
+		var b := UiKit.button(spec[0], spec[1])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(spec[2])
+		_actions.add_child(b)
+	_delete = UiKit.button("Supprimer")
+	_delete.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_delete.pressed.connect(_remove)
+	_actions.add_child(_delete)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 10)
+	box.add_child(bottom)
+	if OS.has_feature("pc"):
+		var folder := UiKit.button("Dossier")
+		folder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		folder.pressed.connect(func() -> void:
+			DirAccess.make_dir_recursive_absolute(UserLevels.DIR)
+			OS.shell_open(ProjectSettings.globalize_path(UserLevels.DIR)))
+		bottom.add_child(folder)
+	var back := UiKit.button("Retour")
+	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	back.pressed.connect(func() -> void: back_requested.emit())
+	bottom.add_child(back)
+
+
+## Niveaux du jeu qu'on peut copier : Aventure puis séries (difficulté 1 à 5) et grottes de data/levels.
+func _templates() -> Array:
+	var out := []
+	var levels := Adventure.levels()
+	for i in levels.size():
+		out.append(["Aventure %d · %s" % [i + 1, LevelData.load_json(levels[i]).name], levels[i]])
+	for f: String in LevelData.series_files():
+		out.append([LevelData.load_json(f).name, f])
+	for entry: Array in LevelData.menu_entries():
+		var value := str(entry[1])
+		if value.ends_with(".json"):
+			out.append([entry[0], value])
+	return out
+
+
+func _create() -> void:
+	Prefs.set_value("editor_adventure", _type)
+	Prefs.set_value("editor_size", _size)
+	var data: Dictionary
+	if _template != "":
+		data = UserLevels.read(_template)
+		data["name"] = "Copie de %s" % str(data.get("name", "niveau"))
+		for k in ["series", "series_name", "series_index", "difficulty", "chapter", "generator"]:
+			data.erase(k)
+	else:
+		var s: Array = UserLevels.SIZES[_size]
+		data = UserLevels.blank(int(s[1]), int(s[2]), _type)
+	edit_requested.emit({"data": data, "path": ""})
+
+
+func _choose(path: String) -> void:
+	_chosen = path
+	_delete_armed = false
+	_delete.text = "Supprimer"
+	var data := LevelData.load_json(path)
+	var rows: PackedStringArray = data.rows
+	var world := GridWorld.from_rows(rows)
+	var info := "%s\n%d × %d" % [data.name, rows[0].length(), rows.size()]
+	if world != null:
+		info += "  ·  butin %d  ·  %d départ%s" % [LevelCheck.value(world), world.spawns.size(),
+			"s" if world.spawns.size() > 1 else ""]
+	if str(data.hint) != "":
+		info += "\n" + str(data.hint)
+	_info.text = info
+	_actions.visible = true
+
+
+func _edit() -> void:
+	if _chosen != "":
+		edit_requested.emit({"path": _chosen})
+
+
+func _play() -> void:
+	if _chosen == "":
+		return
+	var world := LevelData.load_world(_chosen)
+	if world == null or world.spawns.is_empty():
+		_info.text = "Ce niveau n'a pas de départ : ouvre-le dans l'éditeur."
+		return
+	play_requested.emit(UserLevels.play_config(_chosen, "list"))
+
+
+func _remove() -> void:
+	if _chosen == "":
+		return
+	if not _delete_armed:
+		_delete_armed = true
+		_delete.text = "Confirmer"
+		return
+	UserLevels.delete(_chosen)
+	_chosen = ""
+	# Recharge l'écran (liste à jour).
+	for c in get_children():
+		c.queue_free()
+	_ready()

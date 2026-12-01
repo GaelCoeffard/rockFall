@@ -49,7 +49,7 @@ func _ready() -> void:
 	_quota_row = UiKit.selector("Quota", quotas, maxi(0, GameConfig.RACE_QUOTAS.find(_quota)),
 		func(v: Variant) -> void: _quota = int(v))
 	box.add_child(_quota_row)
-	var levels := LevelData.menu_entries()
+	var levels := LevelData.menu_entries(true)
 	box.add_child(UiKit.selector("Grotte", levels, maxi(0, levels.map(func(o: Array) -> String: return o[1]).find(_level_entry)),
 		func(v: Variant) -> void:
 			_level_entry = str(v)

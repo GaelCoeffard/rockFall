@@ -5,8 +5,10 @@
  "quota": 40,
  "time_s": 180,
  "bonus": 71,
- "hint": "Les murs fissurés cèdent à la dynamite (F). Pose-la, puis éloigne-toi vite !",
- "rules": {},
+ "hint": "Les murs fissurés (fissure orange) cèdent à la dynamite (F). Compte tes charges : d'autres caisses t'attendent en route. Pose, puis éloigne-toi !",
+ "rules": {
+  "start_dynamite": 2
+ },
  "rows": [
   "####################",
   "#1.D:::::::::::::D.#",
@@ -17,7 +19,7 @@
   "#:::::#:::::#::::::#",
   "#::e::%:::::%::e:::#",
   "#:::::#######::::::#",
-  "#::::::::::::::::::#",
+  "#::::::::::::::D:::#",
   "#####%%%%%%%%%######",
   "#X..:::::r::::::...#",
   "####################"

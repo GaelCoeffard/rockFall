@@ -144,3 +144,37 @@ Contrôles : un départ, au moins une sortie, pourtour fermé, quota inférieur 
 accessibles en creusant (un rocher ou un mur fissuré compte comme franchissable), rien qui tombe pendant 5 s sans
 commande. `tests/adventure_check.gd` refait ces contrôles et fait jouer un bot Difficile (11 niveaux sur 15
 réussis : le bot ne pose ni étai ni dynamite et ne pousse pas exprès les rochers).
+
+## Éditeur de niveaux (intégré au jeu)
+
+Menu principal → **Éditeur**. Fonctionne à la souris (PC) et au doigt (Android).
+
+- **Mes niveaux** : niveaux enregistrés sur l'appareil, dans `user://levels/*.json` (sur PC, le bouton « Dossier »
+  l'ouvre). Modifier, Jouer, Supprimer (deux appuis). Nouveau niveau : type (Aventure ou multijoueur), taille, ou
+  copie d'un niveau du jeu (Aventure, séries, grottes de `data/levels`).
+- **Grille** : un doigt applique l'outil, deux doigts déplacent et zooment. Souris : clic gauche = outil,
+  clic droit = gomme (case vide), molette = zoom, clic molette = déplacer. Outils : crayon, rectangle, remplir
+  (zone de cases identiques), pipette, déplacer ; annuler / rétablir (Ctrl+Z, Ctrl+Y), cadrer.
+  Un départ (1 à 4) est unique : le poser ailleurs déplace l'ancien.
+- **Palette** : tous les caractères du tableau ci-dessus, dessinés avec les images du jeu.
+- **Réglages** : nom, conseil, quota (0 = tous les cristaux), vies (0 = 3), durée, étais et dynamite au départ
+  (`rules.start_supports`, `rules.start_dynamite`), taille (le coin haut-gauche est gardé), murs sur le pourtour,
+  vérification complète.
+- **Contrôles** (`LevelCheck.editor`, sous la grille) : erreurs (pas de départ, sortie inaccessible, quota trop
+  haut, ni sortie ni extraction) et avertissements (pourtour ouvert, départs ignorés, objets qui tombent au départ).
+- **Tester** (F5) : joue tout de suite le niveau en cours, sans l'enregistrer : Aventure s'il y a une sortie `X`
+  (aucune étoile enregistrée), sinon une Ruée avec un bot Normal sur chacun des autres départs. Le retour (bouton
+  de fin, Échap, retour Android) rouvre l'éditeur. Le niveau en cours est gardé dans `user://editor_draft.json`
+  à chaque modification : après une fermeture de l'application, « Reprendre » le rouvre.
+- **Enregistrer** (Ctrl+S) : même format que les niveaux du jeu (`bonus` est recalculé). Les grottes multijoueur
+  (sans `X`) apparaissent aussi dans le menu Hors ligne, précédées de « ★ » (pas en ligne : le serveur ne les a pas).
+
+### Niveaux officiels
+
+Quand le jeu est lancé depuis l'éditeur Godot (F5), l'éditeur passe en mode développeur
+(`UserLevels.official_allowed()`) : « Modifier l'original » ouvre directement le fichier de `data/levels` choisi
+dans « Copier », « Enregistrer » le réécrit, et les réglages ont en plus le chapitre et « Ajouter à l'Aventure »
+(prochain `data/levels/adventure/NN.json`). Attention : `tools/build_adventure.gd` réécrit les 15 niveaux de
+l'Aventure à partir des plans qu'il contient ; une fois un niveau retouché dans l'éditeur, ne relancez plus ce
+script (ou recopiez-y le niveau). `tests/adventure_check.gd` contrôle les fichiers eux-mêmes, quelle que soit leur
+origine. Test de l'éditeur : `godot --path . --script res://tests/editor_check.gd` (avec fenêtre).

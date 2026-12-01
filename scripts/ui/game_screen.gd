@@ -10,6 +10,7 @@ signal menu_requested
 signal lobby_requested
 signal quit_requested
 signal adventure_requested       ## Aventure : retour à la liste des niveaux
+signal editor_requested          ## partie lancée depuis l'éditeur de niveaux : y revenir
 
 const DEFAULT_CONFIG := {
 	"level": "res://data/levels/demo_01.json",
@@ -293,6 +294,11 @@ func _show_results() -> void:
 		sub.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if outcome.win else Color(1.0, 0.7, 0.6))
 		box.add_child(sub)
 	var level := str(config.get("level", DEFAULT_CONFIG.level))
+	if from_editor():
+		_editor_buttons(box)
+		results.visible = true
+		_center_results.call_deferred()
+		return
 	if adventure():
 		var path := level
 		if Adventure.record(path, int(outcome.stars)):
@@ -341,6 +347,20 @@ func _show_results() -> void:
 	box.add_child(menu)
 	results.visible = true
 	_center_results.call_deferred()
+
+
+## Partie lancée depuis l'éditeur (config.editor) : pas d'étoiles enregistrées, retour à l'éditeur.
+func from_editor() -> bool:
+	return str(config.get("editor", "")) != ""
+
+
+func _editor_buttons(box: VBoxContainer) -> void:
+	var again := UiKit.button("Rejouer", true)
+	again.pressed.connect(start)
+	box.add_child(again)
+	var back := UiKit.button("Retour à l'éditeur" if str(config.editor) == "edit" else "Mes niveaux")
+	back.pressed.connect(func() -> void: editor_requested.emit())
+	box.add_child(back)
 
 
 func adventure() -> bool:
@@ -411,6 +431,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_ESCAPE:
 		if online():
 			quit_requested.emit()
+		elif from_editor():
+			editor_requested.emit()
 		elif adventure():
 			adventure_requested.emit()
 		else:

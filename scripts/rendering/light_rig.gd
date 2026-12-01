@@ -95,6 +95,11 @@ func _process(_delta: float) -> void:
 				col = Color(1.0, 0.45, 0.12)
 				energy = 0.9
 				radius = 1.8
+			elif w.terrain[i] == Cell.Terrain.CRACKED_WALL:
+				# Mur cassable : faible lueur orange (lisibilité sur téléphone, phase 8).
+				col = Color(1.0, 0.55, 0.15)
+				energy = 0.45
+				radius = 0.9
 			elif w.terrain[i] == Cell.Terrain.EXTRACTION:
 				col = Color(0.35, 1.0, 0.4)
 				energy = 0.8 + 0.2 * sin(now * 5.0)

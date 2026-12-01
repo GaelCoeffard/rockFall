@@ -10,6 +10,7 @@ signal advanced_requested
 signal settings_requested
 signal adventure_requested
 signal looks_requested
+signal editor_requested
 
 var name_edit: LineEdit
 var code_edit: LineEdit
@@ -50,9 +51,17 @@ func _ready() -> void:
 	join.pressed.connect(_join)
 	join_row.add_child(join)
 	box.add_child(join_row)
+	var play_row := HBoxContainer.new()
+	play_row.add_theme_constant_override("separation", 14)
 	var offline := UiKit.button("Hors ligne")
+	offline.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	offline.pressed.connect(func() -> void: offline_requested.emit())
-	box.add_child(offline)
+	play_row.add_child(offline)
+	var editor := UiKit.button("Éditeur")
+	editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	editor.pressed.connect(func() -> void: editor_requested.emit())
+	play_row.add_child(editor)
+	box.add_child(play_row)
 	var adventure := UiKit.button("Aventure solo  ★ %d / %d" % [Adventure.total_stars(), Adventure.max_stars()])
 	adventure.pressed.connect(func() -> void: adventure_requested.emit())
 	box.add_child(adventure)

@@ -163,8 +163,9 @@ const DIFFICULTIES := [["1 · Facile", 1], ["2", 2], ["3", 3], ["4", 4], ["5 · 
 
 
 ## Choix « Grotte » des menus : [[texte, valeur]] ; valeur = « gen:… », « series:<id> » ou chemin d'un fichier
-## de data/levels (sauf ceux qui commencent par « _ », réservés aux tests).
-static func menu_entries() -> Array:
+## de data/levels (sauf ceux qui commencent par « _ », réservés aux tests). with_user : ajoute les grottes
+## multijoueur créées avec l'éditeur (user://levels, hors ligne seulement : le serveur ne les a pas).
+static func menu_entries(with_user := false) -> Array:
 	var out := generated_levels().map(func(l: String) -> Array: return [level_name(l), l])
 	for s: Dictionary in series_list():
 		out.append([s.name, "series:" + str(s.id)])
@@ -178,6 +179,11 @@ static func menu_entries() -> Array:
 	files.sort()
 	for path in files:
 		out.append([level_name(path), path])
+	if with_user:
+		for path: String in UserLevels.files():
+			var data := load_json(path)
+			if not data.is_empty() and not UserLevels.is_adventure(Array(data.rows)):
+				out.append(["★ " + str(data.name), path])
 	return out
 
 
