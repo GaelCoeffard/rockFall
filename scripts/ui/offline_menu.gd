@@ -15,6 +15,10 @@ var _p1_bot := false
 var _levels: Array = [1, 1, 1, 1]
 var _level_entry := "gen:standard"   ## valeur du menu Grotte (voir LevelData.menu_entries)
 var _difficulty := 1
+var _mode := "rush"
+var _quota := GameConfig.RACE_QUOTA
+var _quota_row: Control
+var _mode_hint: Label
 var _difficulty_row: Control
 var _level_rows: Array[Control] = []
 
@@ -26,10 +30,25 @@ func _ready() -> void:
 	_levels = Prefs.get_value("offline_levels", [1, 1, 1, 1])
 	_level_entry = str(Prefs.get_value("offline_level", _level_entry))
 	_difficulty = int(Prefs.get_value("offline_difficulty", 1))
+	_mode = str(Prefs.get_value("offline_mode", "rush"))
+	if not _mode in GameConfig.MODES:
+		_mode = "rush"
+	_quota = int(Prefs.get_value("offline_quota", GameConfig.RACE_QUOTA))
 	UiKit.background(self)
 	var box := UiKit.column(self, 18)
 	box.add_child(UiKit.title("Hors ligne", 64))
-	box.add_child(UiKit.selector("Mode", [["Ruée", "rush"]], 0, func(_v: Variant) -> void: pass))
+	var modes := GameConfig.MODES.map(func(m: String) -> Array: return [GameConfig.MODE_NAMES[m], m])
+	box.add_child(UiKit.selector("Mode", modes, maxi(0, GameConfig.MODES.find(_mode)), func(v: Variant) -> void:
+		_mode = str(v)
+		_refresh()))
+	_mode_hint = UiKit.label("", 22, Color(0.85, 0.8, 0.7))
+	_mode_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_mode_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(_mode_hint)
+	var quotas := GameConfig.RACE_QUOTAS.map(func(q: int) -> Array: return ["%d points" % q, q])
+	_quota_row = UiKit.selector("Quota", quotas, maxi(0, GameConfig.RACE_QUOTAS.find(_quota)),
+		func(v: Variant) -> void: _quota = int(v))
+	box.add_child(_quota_row)
 	var levels := LevelData.menu_entries()
 	box.add_child(UiKit.selector("Grotte", levels, maxi(0, levels.map(func(o: Array) -> String: return o[1]).find(_level_entry)),
 		func(v: Variant) -> void:
@@ -63,8 +82,19 @@ func _ready() -> void:
 	_refresh()
 
 
+## Une phrase par mode, sous le sélecteur.
+const MODE_HINTS := {
+	"rush": "Sécurise le plus de cristaux avant la fin du temps.",
+	"race": "Le premier qui sécurise le quota gagne.",
+	"survival": "La grotte s'effondre : 3 vies, le dernier debout gagne.",
+	"expedition": "Tous ensemble : sécurisez le quota de l'équipe à temps.",
+}
+
+
 func _refresh() -> void:
 	_difficulty_row.visible = _level_entry.begins_with("series:")
+	_quota_row.visible = _mode == "race"
+	_mode_hint.text = MODE_HINTS.get(_mode, "")
 	for i in 4:
 		_level_rows[i].visible = i < _players and (i > 0 or _p1_bot)
 
@@ -75,11 +105,13 @@ func _play() -> void:
 	Prefs.set_value("offline_levels", _levels)
 	Prefs.set_value("offline_level", _level_entry)
 	Prefs.set_value("offline_difficulty", _difficulty)
+	Prefs.set_value("offline_mode", _mode)
+	Prefs.set_value("offline_quota", _quota)
 	var players := []
 	var nick := str(Prefs.get_value("name", "Mineur"))
 	for i in _players:
 		if i == 0 and not _p1_bot:
-			players.append({"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1})
+			players.append({"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": Looks.selected()})
 		else:
 			var lv := int(_levels[i])
 			players.append({"id": -(i + 1), "name": "Bot %s" % BotController.LEVEL_NAMES[lv], "bot": lv})
@@ -88,4 +120,6 @@ func _play() -> void:
 		"duration_ticks": _duration * 60 * GameConfig.TICK_RATE,
 		"players": players,
 		"seed": int(Time.get_unix_time_from_system()) & 0x7FFFFFFF,
+		"mode": _mode,
+		"quota": _quota if _mode == "race" else 0,
 	})

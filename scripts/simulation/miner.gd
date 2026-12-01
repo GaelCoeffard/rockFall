@@ -24,11 +24,15 @@ var supports: int = GameConfig.START_SUPPORTS
 var dynamite: int = GameConfig.START_DYNAMITE
 var crystals_collected: int = 0
 var left := false           ## a quitté la partie en ligne : ne réapparaît plus, reste au classement
+var special: int = Cell.Gadget.NONE   ## gadget spécial porté (phase 8), un seul à la fois
+var shield: int = 0         ## ticks de Bouclier restants (le mineur est alors invulnérable)
+var out := false            ## éliminé : plus de vie (Survie, Aventure), ne réapparaît plus
+var out_tick: int = 0       ## tick de l'élimination (classement de la Survie)
 
 ## Champs copiés dans un instantané (GameSimulation.export_state).
 const SAVED := ["id", "slot", "name", "cell", "from_cell", "move_tick", "facing", "cooldown", "attempts", "alive",
 	"respawn_timer", "invulnerable", "spawn", "carried", "secured", "deaths", "secured_tick", "supports",
-	"dynamite", "crystals_collected", "left"]
+	"dynamite", "crystals_collected", "left", "special", "shield", "out", "out_tick"]
 
 
 func _init(p_id: int, p_slot: int, p_name: String, p_spawn: Vector2i) -> void:
@@ -44,6 +48,7 @@ func _init(p_id: int, p_slot: int, p_name: String, p_spawn: Vector2i) -> void:
 func encode_state() -> PackedByteArray:
 	var buf := StreamPeerBuffer.new()
 	for v in [id, cell.x, cell.y, move_tick, facing, cooldown, attempts, int(alive), respawn_timer,
-			invulnerable, carried, secured, deaths, secured_tick, supports, dynamite, crystals_collected, int(left)]:
+			invulnerable, carried, secured, deaths, secured_tick, supports, dynamite, crystals_collected, int(left),
+			special, shield, int(out), out_tick]:
 		buf.put_32(v)
 	return buf.data_array

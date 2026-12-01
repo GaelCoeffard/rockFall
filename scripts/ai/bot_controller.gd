@@ -62,14 +62,41 @@ func get_input(sim: GameSimulation, m: Miner) -> MinerInput:
 			path.clear()
 			_next_replan = sim.tick + 2
 			return MinerInput.new(flee)
+	var special := _special_action(sim, m)
 	if path.is_empty():
-		return MinerInput.new()
+		return MinerInput.new(Cell.Dir.NONE, special)
 	if int(params.hesitate) > 0 and rng.range_int(100) < int(params.hesitate):
 		return MinerInput.new()
 	var next := path[0]
 	if params.safety and _threatened(sim, next):
-		return MinerInput.new()   # on attend que le rocher soit passé
-	return MinerInput.new(_dir_to(m.cell, next))
+		return MinerInput.new(Cell.Dir.NONE, special)   # on attend que le rocher soit passé
+	return MinerInput.new(_dir_to(m.cell, next), special)
+
+
+## Gadget spécial (phase 8, bots Normal et Difficile) : bouclier face à un danger, aimant près de cristaux,
+## téléporteur pour sécuriser un gros butin loin d'une extraction, foreuse quand le bot est bloqué.
+func _special_action(sim: GameSimulation, m: Miner) -> int:
+	if m.special == Cell.Gadget.NONE or not params.safety:
+		return MinerInput.Action.NONE
+	var use := false
+	match m.special:
+		Cell.Gadget.SHIELD:
+			use = m.invulnerable == 0 and (_threatened(sim, m.cell) or sim.creatures.any(func(cr: Creature) -> bool:
+				return cr.kind != Cell.Creature.MOLE and absi(cr.cell.x - m.cell.x) + absi(cr.cell.y - m.cell.y) <= 2))
+		Cell.Gadget.MAGNET:
+			var value := 0
+			var r := GameConfig.MAGNET_RADIUS
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					value += Cell.crystal_value(sim.world.obj_at(m.cell + Vector2i(dx, dy)))
+			use = value >= 6
+		Cell.Gadget.TELEPORT:
+			use = m.carried >= int(params.secure) and sim.world.terrain.has(Cell.Terrain.EXTRACTION) \
+					and sim.world.terrain_at(m.cell) != Cell.Terrain.EXTRACTION and goal != Vector2i(-1, -1) \
+					and absi(goal.x - m.cell.x) + absi(goal.y - m.cell.y) > 8
+		Cell.Gadget.DRILL:
+			use = _still_ticks > sim.move_ticks * 4
+	return MinerInput.Action.SPECIAL if use else MinerInput.Action.NONE
 
 
 # --- Choix de la cible ------------------------------------------------------------
@@ -103,6 +130,17 @@ func _replan(sim: GameSimulation, m: Miner) -> void:
 	if must_secure:
 		_set_goal(ext)
 		return
+	# Aventure : la sortie est ouverte, on y va.
+	if sim.exit_open:
+		var best_exit := Vector2i(-1, -1)
+		for i in w.terrain.size():
+			if w.terrain[i] == Cell.Terrain.EXIT:
+				var c := w.cell_of(i)
+				if _pf.reachable(c) and (best_exit.x < 0 or _pf.distance(c) < _pf.distance(best_exit)):
+					best_exit = c
+		if best_exit.x >= 0:
+			_set_goal(best_exit)
+			return
 	for i in w.obj.size():
 		var o := w.obj[i]
 		if not (Cell.is_crystal(o) or Cell.is_item(o)):
@@ -110,7 +148,7 @@ func _replan(sim: GameSimulation, m: Miner) -> void:
 		var c := w.cell_of(i)
 		if not _pf.reachable(c) or w.state[i] == Cell.State.FALLING:
 			continue
-		var value := Cell.crystal_value(o) if Cell.is_crystal(o) else 2
+		var value := Cell.crystal_value(o) if Cell.is_crystal(o) else (4 if o == Cell.Obj.GADGET_ITEM else 2)
 		var d := _pf.distance(c)
 		@warning_ignore("integer_division")
 		var score := (100 + value * 100 * int(params.value_weight)) * 100 / (d + 4)
@@ -151,7 +189,8 @@ func _build_costs(sim: GameSimulation, m: Miner) -> void:
 	for i in n:
 		var ter := w.terrain[i]
 		var o := w.obj[i]
-		if ter == Cell.Terrain.WALL or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA or o == Cell.Obj.ROCK:
+		if ter == Cell.Terrain.WALL or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA or o == Cell.Obj.ROCK \
+				or (ter == Cell.Terrain.EXIT and not sim.exit_open):
 			_costs[i] = -1
 			continue
 		var cost := 1

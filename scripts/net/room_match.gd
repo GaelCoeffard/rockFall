@@ -8,7 +8,7 @@ const HISTORY := 600           ## ticks gardés (30 s)
 const LINGER_TICKS := 100      ## après la fin : 5 s pour que les téléphones reçoivent les derniers ticks
 
 var id := 0                    ## numéro de partie (0..255), pour ignorer les paquets d'une partie précédente
-var settings: Dictionary       ## {level, duration_ticks, seed}
+var settings: Dictionary       ## {level, duration_ticks, seed, mode, quota}
 var sim: GameSimulation
 var players: Array             ## [{id, name, bot, slot}] dans l'ordre des places
 var ctrls := {}                ## id -> MinerController
@@ -27,7 +27,8 @@ func _init(p_id: int, p_settings: Dictionary, p_players: Array) -> void:
 	if world == null:
 		return   # sim reste null : Net refuse de lancer la partie
 	sim = GameSimulation.new(world, players, int(settings.seed),
-		LevelData.sim_options(str(settings.level), int(settings.seed), int(settings.duration_ticks)))
+		LevelData.sim_options(str(settings.level), int(settings.seed), int(settings.duration_ticks),
+			str(settings.get("mode", "rush")), int(settings.get("quota", 0))))
 	for i in players.size():
 		var p: Dictionary = players[i]
 		if int(p.bot) < 0:

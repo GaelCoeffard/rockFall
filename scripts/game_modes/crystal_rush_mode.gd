@@ -5,24 +5,16 @@ extends GameMode
 
 
 func step(sim: GameSimulation) -> void:
-	if sim.tick >= sim.duration_ticks and not sim.finished:
-		sim.finished = true
-		var order: Array = []
-		for m in ranking(sim):
-			order.append(m.id)
-		sim.emit("game_over", {"ranking": order})
-
-
-func remaining_ticks(sim: GameSimulation) -> int:
-	return maxi(0, sim.duration_ticks - sim.tick)
+	if sim.tick >= sim.duration_ticks:
+		finish(sim)
 
 
 func ranking(sim: GameSimulation) -> Array[Miner]:
 	var list := sim.miners.duplicate()
-	list.sort_custom(func(a: Miner, b: Miner) -> bool:
-		if a.secured != b.secured:
-			return a.secured > b.secured
-		if a.secured_tick != b.secured_tick:
-			return a.secured_tick < b.secured_tick
-		return a.slot < b.slot)
+	list.sort_custom(GameMode.by_secured)
 	return list
+
+
+func result(sim: GameSimulation, focus: Miner) -> Dictionary:
+	var first: Miner = ranking(sim)[0]
+	return {"title": "Fin de la Ruée !", "subtitle": "", "win": first == focus, "stars": 0}

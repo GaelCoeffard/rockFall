@@ -22,7 +22,10 @@ static func load_json(path: String) -> Dictionary:
 	return {"name": str(data.get("name", path.get_file())), "rows": PackedStringArray(data["rows"]), "rules": rules,
 		"series": str(data.get("series", "")), "series_name": str(data.get("series_name", "")),
 		"series_index": int(data.get("series_index", 0)), "difficulty": int(data.get("difficulty", 0)),
-		"description": str(data.get("description", ""))}
+		"description": str(data.get("description", "")),
+		# Aventure (phase 8) : quota, durée en secondes, butin des 3 étoiles, vies, conseil affiché.
+		"quota": int(data.get("quota", 0)), "time_s": int(data.get("time_s", 0)), "bonus": int(data.get("bonus", 0)),
+		"lives": int(data.get("lives", 0)), "hint": str(data.get("hint", "")), "chapter": str(data.get("chapter", ""))}
 
 
 ## Réglages de simulation qu'un niveau peut changer (champ « rules » du JSON, voir docs/LEVEL_FORMAT.md).
@@ -73,10 +76,36 @@ static func load_level(level: String, seed_value: int = 1) -> Dictionary:
 	return load_json(level)
 
 
-## Réglages de GameSimulation pour une partie sur ce niveau : ceux du niveau (« rules ») et la durée.
-static func sim_options(level: String, seed_value: int, duration_ticks: int) -> Dictionary:
-	var out: Dictionary = load_level(level, seed_value).get("rules", {}).duplicate()
+## Réglages de GameSimulation pour une partie sur ce niveau : ceux du niveau (« rules »), la durée et le mode
+## (phase 8 : mode_id, quota ; en Aventure, quota, butin des étoiles et vies viennent du niveau).
+static func sim_options(level: String, seed_value: int, duration_ticks: int, mode := "rush", quota := 0) -> Dictionary:
+	var data := load_level(level, seed_value)
+	var out: Dictionary = data.get("rules", {}).duplicate()
 	out["duration_ticks"] = duration_ticks
+	out["mode_id"] = mode
+	out["quota"] = quota
+	if mode == "adventure":
+		out["quota"] = int(data.get("quota", 0))
+		out["bonus"] = int(data.get("bonus", 0))
+		out["lives"] = int(data.get("lives", 0))
+	return out
+
+
+# --- Aventure solo (phase 8) ----------------------------------------------------------------------
+
+## Niveaux de l'Aventure : data/levels/adventure/NN.json (tools/build_adventure.gd), dans l'ordre.
+const ADVENTURE_DIR := "res://data/levels/adventure"
+
+
+static func adventure_files() -> Array:
+	var out := []
+	var dir := DirAccess.open(ADVENTURE_DIR)
+	if dir != null:
+		for f in dir.get_files():
+			var file := f.trim_suffix(".remap")
+			if file.ends_with(".json"):
+				out.append(ADVENTURE_DIR.path_join(file))
+	out.sort()
 	return out
 
 

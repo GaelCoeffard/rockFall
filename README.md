@@ -2,15 +2,16 @@
 
 Mineurs, rochers et cristaux dans une grotte en coupe : 1 à 4 joueurs, humains ou bots, hors ligne ou en ligne.
 Godot 4.7.2, GDScript typé, Android (portrait, renderer Mobile) et Windows.
-**État : phase 5 (génération procédurale).** Ruée vers les cristaux hors ligne contre des bots, ou en ligne à 4
-(humains et bots) dans un salon à code, sur un serveur dédié, dans des grottes générées à l'infini (3 tailles) ou
-dessinées à la main. Rendu provisoire.
+**État : phase 8 (extensions), version 0.8.0.** Ruée vers les cristaux, Course à l'extraction, Survie et Expédition
+coopérative, hors ligne contre des bots ou en ligne à 4 dans un salon à code ; Aventure solo en 15 niveaux ;
+gadgets spéciaux, chasseur et taupe ; chapeaux à débloquer.
 Voir `docs/ROADMAP.md`.
 
 ## Jouer
 
 - Clavier : flèches ou ZQSD / WASD. Appui court = une case, maintien = déplacement continu.
-  **Espace** : creuser devant / retirer un support, **E** : poser un support, **F** : poser une dynamite, **R** : recommencer, **Échap** : retour au menu.
+  **Espace** : creuser devant / retirer un support, **E** : poser un support, **F** : poser une dynamite,
+  **G** : gadget spécial, **R** : recommencer, **Échap** : retour au menu.
 - Téléphone : pavé directionnel en bas à gauche ; boutons Creuser, Étai et TNT en bas à droite.
 - Creuser la terre, ramasser les cristaux, pousser les rochers sur le côté, ramener le butin sur un point
   d'extraction (carré vert) avant la fin du chrono. Un rocher qui tombe, une explosion ou une créature tue :
@@ -27,7 +28,7 @@ Voir `docs/ROADMAP.md`.
 Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/sim_check.gd
 ```
-Résultat attendu : `RESULT OK — 150 vérifications` (code de sortie 0, environ 20 s).
+Résultat attendu : `RESULT OK — 189 vérifications` (code de sortie 0, environ 20 s).
 
 Parties entre bots sans affichage (scores moyens par niveau, temps de calcul par tick) :
 ```
@@ -49,6 +50,13 @@ Regénérer les niveaux prédéfinis : `--script res://tools/build_series.gd` (v
 
 Scène test de la direction artistique (phase 6) : ouvrir `scenes/tests/art_slice.tscn` dans l'éditeur et
 lancer la scène (F6). Captures : `--path . --script res://tests/art_shot.gd -- <dossier>`.
+
+Aventure (contrôle des 15 niveaux, puis un bot Difficile sur chacun ; `RESULT OK` attendu) :
+```
+Godot_v4.7.2-stable_win64_console.exe --headless --path . --script res://tests/adventure_check.gd
+```
+Regénérer les niveaux de l'Aventure : `--script res://tools/build_adventure.gd`. Captures de la phase 8 (avec
+fenêtre) : `--path . --script res://tests/phase8_shots.gd -- <dossier>`.
 
 Captures du menu, de l'écran Hors ligne et d'une partie contre 3 bots (avec fenêtre) :
 ```

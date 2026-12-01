@@ -36,7 +36,7 @@ const DURATIONS := [1, 2, 3, 5, 8]   ## minutes acceptées par le serveur (1 : t
 ## Version du protocole réseau : À INCRÉMENTER à chaque modification des RPC ou des règles partagées
 ## (net.gd, net_frame.gd, simulation, game_config.gd…). Client et serveur doivent avoir la même.
 ## La vérification passe par des paquets bruts (send_bytes), indépendants des RPC.
-const PROTOCOL_VERSION := 5
+const PROTOCOL_VERSION := 6   # 6 : phase 8 (modes, gadgets spéciaux, créatures, chapeaux)
 const HANDSHAKE_PREFIX := "ROCKFALL "
 const HANDSHAKE_TIMEOUT := 4.0
 
@@ -255,12 +255,13 @@ func is_host() -> bool:
 	return room_host != 0 and room_host == my_id()
 
 
-func create_room(player_name: String) -> void:
-	_srv_create_room.rpc_id(1, player_name)
+## look : chapeau choisi (Looks), montré aux autres joueurs.
+func create_room(player_name: String, look := 0) -> void:
+	_srv_create_room.rpc_id(1, player_name, look)
 
 
-func join_room(code: String, player_name: String) -> void:
-	_srv_join_room.rpc_id(1, code, player_name)
+func join_room(code: String, player_name: String, look := 0) -> void:
+	_srv_join_room.rpc_id(1, code, player_name, look)
 
 
 func leave_room() -> void:
@@ -269,7 +270,7 @@ func leave_room() -> void:
 	_clear_room()
 
 
-## Réglages du salon (hôte) : {level, duration_min}
+## Réglages du salon (hôte) : {level, duration_min, mode, quota}
 func set_settings(settings: Dictionary) -> void:
 	_srv_set_settings.rpc_id(1, settings)
 
@@ -387,6 +388,7 @@ func _cl_match_started(id: int, settings: Dictionary, players: Array) -> void:
 	match_started.emit({
 		"online": true, "level": settings.level, "duration_ticks": settings.duration_ticks,
 		"seed": settings.seed, "players": players, "local_id": my_id(),
+		"mode": settings.get("mode", "rush"), "quota": settings.get("quota", 0),
 	})
 
 
@@ -542,7 +544,7 @@ func _humans(room: Dictionary) -> Array:
 func _players_info(room: Dictionary) -> Array:
 	var info := []
 	for p in room.players:
-		info.append({"id": p, "name": room.names[p], "bot": room.bots.get(p, -1)})
+		info.append({"id": p, "name": room.names[p], "bot": room.bots.get(p, -1), "look": room.looks.get(p, 0)})
 	return info
 
 
@@ -574,7 +576,7 @@ func level_paths(include_hidden := false) -> Array:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _srv_create_room(player_name: String) -> void:
+func _srv_create_room(player_name: String, look: int) -> void:
 	if not is_server:
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -588,9 +590,11 @@ func _srv_create_room(player_name: String) -> void:
 		"host": id,
 		"players": [id],     # ordre des places P1..P4
 		"names": {id: _clean_name(player_name, {})},
+		"looks": {id: clampi(look, 0, Looks.COUNT - 1)},
 		"bots": {},          # bot_id -> niveau
 		"next_bot": -1,
-		"settings": {"level": levels[0] if not levels.is_empty() else "", "duration_min": 5},
+		"settings": {"level": levels[0] if not levels.is_empty() else "", "duration_min": 5, "mode": "rush",
+			"quota": GameConfig.RACE_QUOTA},
 		"match": null,       # RoomMatch pendant une partie
 	}
 	_rooms[code] = room
@@ -601,7 +605,7 @@ func _srv_create_room(player_name: String) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _srv_join_room(code: String, player_name: String) -> void:
+func _srv_join_room(code: String, player_name: String, look: int) -> void:
 	if not is_server:
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -620,6 +624,7 @@ func _srv_join_room(code: String, player_name: String) -> void:
 		return
 	_leave_room(id)
 	room.names[id] = _clean_name(player_name, room)
+	room.looks[id] = clampi(look, 0, Looks.COUNT - 1)
 	room.players.append(id)
 	_peer_room[id] = code
 	_cl_room_joined.rpc_id(id, code)
@@ -645,6 +650,12 @@ func _srv_set_settings(settings: Dictionary) -> void:
 		room.settings.level = level
 	if minutes in DURATIONS:
 		room.settings.duration_min = minutes
+	var mode := str(settings.get("mode", room.settings.mode))
+	if mode in GameConfig.MODES:
+		room.settings.mode = mode
+	var quota := int(settings.get("quota", room.settings.quota))
+	if quota in GameConfig.RACE_QUOTAS:
+		room.settings.quota = quota
 	_broadcast_state(room)
 
 
@@ -695,10 +706,14 @@ func _srv_start_match() -> void:
 	var players := []
 	for i in room.players.size():
 		var p: int = room.players[i]
-		players.append({"id": p, "name": room.names[p], "bot": room.bots.get(p, -1), "slot": i})
+		players.append({"id": p, "name": room.names[p], "bot": room.bots.get(p, -1), "slot": i,
+			"look": room.looks.get(p, 0)})
 	var settings := {
 		"level": room.settings.level,
 		"duration_ticks": int(room.settings.duration_min) * 60 * GameConfig.TICK_RATE,
+		"mode": room.settings.mode,
+		# Course : quota choisi ; autres modes : valeur par défaut du mode (0).
+		"quota": int(room.settings.quota) if room.settings.mode == "race" else 0,
 		"seed": randi() & 0x7FFFFFFF,
 	}
 	_next_match = (_next_match + 1) % 256

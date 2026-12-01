@@ -7,7 +7,7 @@ extends MinerController
 ##   (la direction est gardée jusqu'à ce que la simulation l'ait traitée, voir Miner.attempts).
 ## - Relâcher : le déplacement en cours se termine, puis le mineur s'arrête.
 ## Clavier : flèches, ou ZQSD (AZERTY) / WASD (QWERTY) via les touches physiques ;
-## Espace : interaction, E : support, F : dynamite.
+## Espace : interaction, E : support, F : dynamite, G : gadget spécial (phase 8).
 
 const KEY_DIRS := {
 	KEY_UP: Cell.Dir.UP, KEY_RIGHT: Cell.Dir.RIGHT, KEY_DOWN: Cell.Dir.DOWN, KEY_LEFT: Cell.Dir.LEFT,
@@ -17,6 +17,7 @@ const PHYSICAL_KEY_DIRS := {
 }
 const KEY_ACTIONS := {
 	KEY_SPACE: MinerInput.Action.INTERACT, KEY_E: MinerInput.Action.SUPPORT, KEY_F: MinerInput.Action.DYNAMITE,
+	KEY_G: MinerInput.Action.SPECIAL,
 }
 
 var miner: Miner

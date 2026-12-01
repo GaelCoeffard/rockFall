@@ -37,7 +37,11 @@ Contrôleurs (local, bot, réseau) --MinerInput--> GameSimulation (tick fixe 20 
 | `scripts/gadgets/gadget_system.gd` | Interaction, supports, dynamite, explosions en chaîne, caisses |
 | `scripts/entities/creature_system.gd` | Scarabée et papillon : déplacement, contact, écrasement |
 | `scripts/simulation/magma_system.gd` | Magma : propagation (tirage DetRng), victimes, refroidissement en émeraudes, durcissement en rochers |
-| `scripts/game_modes/game_mode.gd`, `crystal_rush_mode.gd` | Règles du mode : chronomètre, fin, classement |
+| `scripts/game_modes/game_mode.gd`, `crystal_rush_mode.gd` | Règles du mode : chronomètre, fin, classement ; `GameMode.create(id)` |
+| `scripts/game_modes/extraction_race_mode.gd`, `survival_mode.gd`, `expedition_mode.gd`, `adventure_mode.gd` | Phase 8 : Course, Survie (secousses), Expédition, Aventure (sortie, étoiles) |
+| `scripts/core/adventure.gd` | Progression de l'Aventure (étoiles par niveau, dans `user://prefs.cfg`) |
+| `scripts/rendering/looks.gd`, `gadget_art.gd` | Chapeaux (personnalisation) ; dessins en code des gadgets, de la caisse mystère, de la sortie, de la taupe |
+| `scripts/ui/adventure_menu.gd`, `looks_menu.gd`, `star_row.gd` | Écrans Aventure et « Mon mineur », étoiles |
 | `scripts/input/miner_controller.gd`, `local_controller.gd` | Contrôleurs ; joueur local (clavier, pression courte / maintien) |
 | `scripts/input/touch_pad.gd`, `action_button.gd` | Pavé directionnel et boutons d'action tactiles |
 | `scripts/rendering/world_renderer.gd` | Rendu provisoire, interpolation, petits effets |
@@ -59,7 +63,22 @@ Contrôleurs (local, bot, réseau) --MinerInput--> GameSimulation (tick fixe 20 
 4. `CreatureSystem` : déplacements, contact avec les mineurs
 5. `MagmaSystem` : tous les `magma_check_ticks`, propagation, victimes, refroidissement ou durcissement
 6. `SpawnSystem` : réapparition, fin d'invulnérabilité
-7. `GameMode.step` : chronomètre et fin de partie (`CrystalRushMode`)
+7. `GameMode.step` : règles du mode (secousses de la Survie, ouverture de la sortie de l'Aventure), fin de partie
+
+## Modes de jeu (phase 8)
+
+Le mode vient des options de la simulation (`mode_id`, `quota`, `lives`, `bonus`, remplies par
+`LevelData.sim_options`) : `GameMode.create(mode_id)` puis `mode.setup(sim)` (valeurs par défaut du mode). Un mode
+ne garde aucun état propre : tout ce qu'il décide se lit dans la simulation (mineurs `out`/`out_tick`, `exit_open`,
+tick), qui est déjà dans le hash et les instantanés. Le rejeu en ligne marche donc sans changement pour tous les
+modes. Vies limitées (`lives` > 0) : `SpawnSystem.kill` élimine le mineur à sa dernière vie.
+L'écran lit `mode.objective_text()` (ligne sous le bandeau) et `mode.result()` (titre, sous-titre, étoiles).
+
+## Gadgets spéciaux (phase 8)
+
+Action `MinerInput.Action.SPECIAL` (= 4) : le bit 6 de l'octet de commande porte le bit fort de l'action. La caisse
+mystère tire le gadget avec `sim.rng` au moment du ramassage (même tirage partout). `Miner.special` (porté),
+`Miner.shield` (ticks de bouclier, qui fixe aussi `invulnerable`).
 
 Cycle d'un objet soumis à la gravité : `IDLE` → `PENDING_FALL` / `PENDING_ROLL_*` (délai de grâce) → `FALLING` → `IDLE`.
 

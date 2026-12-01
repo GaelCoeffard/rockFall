@@ -117,3 +117,65 @@ Normal 100 points et 1,8 mort, Difficile 125 points et 0 mort. À 4, les écarts
 se disputent 164 points de cristaux.
 
 **(défaut)** Les bots ne posent ni support ni dynamite (prévu plus tard si utile).
+
+## Autres modes de jeu (phase 8, CdC §10)
+
+Choisis dans *Hors ligne* et dans le salon en ligne (hôte). Règles choisies sans validation préalable **(défaut)**.
+
+| Mode | But | Fin |
+|---|---|---|
+| Ruée | score sécurisé le plus haut | chronomètre |
+| Course à l'extraction | premier à sécuriser le quota (30, 50 **(défaut)**, 80 ou 120 points) | dès qu'un mineur l'atteint, sinon chronomètre (classement de la Ruée) |
+| Survie | dernier mineur debout ; 3 vies **(défaut)** | un seul mineur encore en jeu, ou chronomètre (survivants classés par score) |
+| Expédition coopérative | l'équipe (bots compris) sécurise ensemble un quota | quota atteint (victoire de tous) ou chronomètre (défaite) |
+
+- Survie : toutes les 6 s **(défaut)**, une secousse change 2 cases de terre en rochers, plus 2 par minute écoulée,
+  tirées au sort (générateur de la partie). Les rochers suivent les règles habituelles (délai de grâce). Un mineur
+  sans vie est éliminé : il ne réapparaît plus, son butin retombe.
+- Expédition : quota d'équipe = 45 % des cristaux de la grotte à 4 mineurs **(défaut)**, proportionnellement moins à
+  moins de mineurs (× (mineurs + 2) / 6). Classement par contribution.
+
+## Aventure solo (phase 8)
+
+15 niveaux dessinés à la main, en 3 chapitres (`data/levels/adventure`, `tools/build_adventure.gd`). Chaque niveau :
+un départ, une sortie fermée (porte en planches), un quota de cristaux, une durée.
+- Butin compté : transporté + sécurisé (pas besoin de point d'extraction).
+- Quota atteint : la sortie s'ouvre (portail lumineux) ; y entrer termine le niveau.
+- 3 vies par niveau **(défaut)** : à la mort, le butin retombe et le mineur repart de son départ. Sans vie, ou à la fin
+  du temps, le niveau est perdu.
+- Étoiles : 1 pour la sortie, +1 sans mourir, +1 en sortant avec tout le butin du niveau (papillons compris).
+- Un niveau s'ouvre quand le précédent est réussi ; meilleures étoiles gardées sur l'appareil.
+
+## Gadgets spéciaux (phase 8, CdC §11 « gadgets futurs »)
+
+Caisse mystère `?` (une par quart dans les grottes générées, quelques-unes dans l'Aventure) : un gadget tiré au sort
+(bouclier, foreuse et aimant 3 chances sur 11 chacun, téléporteur 2 **(défaut)**). Un seul à la fois : une nouvelle
+caisse remplace le gadget porté. Bouton **Gadget** (apparaît quand on en porte un) ou touche **G**.
+
+| Gadget | Effet **(défaut)** |
+|---|---|
+| Bouclier | invulnérable 6 s (rochers, explosions, créatures, magma), bulle autour du mineur |
+| Foreuse | galerie droite de 5 cases devant le mineur : terre, murs fissurés, magma et rochers détruits ; s'arrête sur un mur, une extraction ou une sortie ; cristaux et caisses restent |
+| Aimant | ramasse tous les cristaux à 3 cases ou moins (carré 7 × 7), même à travers la terre |
+| Téléporteur | sur l'extraction la plus proche (butin sécurisé aussitôt), ou au départ s'il n'y en a pas |
+
+Les bots Normal et Difficile s'en servent : bouclier face à un danger, aimant près de cristaux, téléporteur avec un
+gros butin loin d'une extraction, foreuse quand ils sont bloqués.
+
+## Créatures supplémentaires (phase 8, CdC §12 « futurs »)
+
+- **Chasseur** (`h`, golem de pierre bleuté) : 2,5 cases/s. S'il voit un mineur à 10 cases ou moins (distance de
+  Manhattan), il fait le pas qui l'en rapproche le plus, sans demi-tour sauf s'il n'a pas le choix ; sinon il longe
+  les parois comme le scarabée. Galeries vides seulement : la terre protège. Tue au contact, écrasé comme les autres.
+- **Taupe** (`m`, posée dans la terre) : 2 cases/s, creuse la terre en ligne droite, tourne quand elle est bloquée et
+  parfois au hasard (12 %). Inoffensive, mais ses galeries libèrent les rochers. Ne traverse ni objet, ni mur, ni
+  magma, ni support. Retient un objet posé au-dessus d'elle, comme un mineur.
+
+Aucune nouvelle créature dans les grottes générées ni dans les séries : seulement dans l'Aventure (et les niveaux
+JSON qui les utilisent).
+
+## Personnalisation (phase 8)
+
+« Mon mineur » (menu principal) : un chapeau sur le casque, dessiné en code. Les couleurs P1–P4 ne changent pas.
+Hélice (3 étoiles), plume (8), chapeau d'explorateur (15), antennes (24), couronne (34), auréole de cristaux (45,
+toutes les étoiles). Visible par les autres joueurs en ligne.

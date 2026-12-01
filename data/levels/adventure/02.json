@@ -1,0 +1,26 @@
+{
+ "name": "Gare aux rochers",
+ "version": 1,
+ "chapter": "1 · Premiers coups de pioche",
+ "quota": 25,
+ "time_s": 150,
+ "bonus": 36,
+ "hint": "Un rocher tombe quand tu creuses dessous : écarte-toi vite, il ne tue qu'en tombant.",
+ "rules": {},
+ "rows": [
+  "####################",
+  "#1.::O:::O::O:::O::#",
+  "#::::::::::::::::::#",
+  "#:O::s::O:::e::O:::#",
+  "#::::::::::::::::::#",
+  "#::e::O:::s:::O::e:#",
+  "#::::::::::::::::::#",
+  "#O::::O:::O::r::::O#",
+  "#::s::::::::::::s::#",
+  "#:::O:::e:::O::::::#",
+  "#::::::::::::::::::#",
+  "#::a:::O:::::O::a::#",
+  "#:::::::::::::::::X#",
+  "####################"
+ ]
+}

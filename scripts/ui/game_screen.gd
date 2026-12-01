@@ -9,6 +9,7 @@ extends Node
 signal menu_requested
 signal lobby_requested
 signal quit_requested
+signal adventure_requested       ## Aventure : retour à la liste des niveaux
 
 const DEFAULT_CONFIG := {
 	"level": "res://data/levels/demo_01.json",
@@ -17,7 +18,8 @@ const DEFAULT_CONFIG := {
 	"players": [{"id": 1, "name": "Joueur", "bot": -1}],
 }
 
-## {level, duration_ticks, seed, players: [{id, name, bot}], online, local_id, art} ;
+## {level, duration_ticks, seed, players: [{id, name, bot, look}], online, local_id, art, mode, quota,
+##  adventure_index} ; mode : GameConfig.MODE_NAMES (Ruée par défaut) ; adventure_index : niveau de l'Aventure ;
 ## art = false : rendu provisoire en formes simples au lieu de la direction artistique (sprites, éclairage 2D) ;
 ## bot = -1 pour un humain, sinon BotController.Level.
 var config: Dictionary = DEFAULT_CONFIG
@@ -78,7 +80,8 @@ func start() -> void:
 	var seed_value := int(config.get("seed", 1)) + _round * 7919
 	_round += 1
 	var options := LevelData.sim_options(str(config.get("level", DEFAULT_CONFIG.level)), int(config.get("seed", 1)),
-		int(config.get("duration_ticks", GameConfig.RUSH_DURATION_TICKS)))
+		int(config.get("duration_ticks", GameConfig.RUSH_DURATION_TICKS)), str(config.get("mode", "rush")),
+		int(config.get("quota", 0)))
 	var sim := GameSimulation.new(world, players, seed_value, options)
 	for b in bots:
 		b.queue_free()
@@ -122,6 +125,9 @@ func start() -> void:
 	session.paused = false
 	session.stepped.connect(_on_stepped)
 	renderer.setup(session, focus.id)
+	renderer.looks.clear()
+	for p: Dictionary in players:
+		renderer.looks[int(p.get("id", 0))] = int(p.get("look", 0))
 	if lights != null:
 		lights.setup(renderer)
 	var s := GameConfig.CELL_PIXELS
@@ -178,7 +184,8 @@ func _build_ui() -> void:
 	var art := ArtSet.get_set()
 	for spec: Array in [[MinerInput.Action.INTERACT, "Creuser", Color(0.5, 0.8, 1.0), 116.0, art.dirt],
 			[MinerInput.Action.SUPPORT, "Étai", Color(1.0, 0.7, 0.2), 150.0, art.support],
-			[MinerInput.Action.DYNAMITE, "TNT", Color(1.0, 0.3, 0.35), 150.0, art.dynamite]]:
+			[MinerInput.Action.DYNAMITE, "TNT", Color(1.0, 0.3, 0.35), 150.0, art.dynamite],
+			[MinerInput.Action.SPECIAL, "Gadget", Color(0.75, 0.5, 1.0), 116.0, null]]:
 		var b := ActionButton.new()
 		b.label = spec[1]
 		b.color = spec[2]
@@ -220,6 +227,7 @@ func _layout() -> void:
 	var sup: ActionButton = buttons[MinerInput.Action.SUPPORT]
 	var dyn: ActionButton = buttons[MinerInput.Action.DYNAMITE]
 	var inter: ActionButton = buttons[MinerInput.Action.INTERACT]
+	var special: ActionButton = buttons[MinerInput.Action.SPECIAL]
 	dyn.position = Vector2(right - dyn.size.x, bottom - dyn.size.y - 50 * k)
 	sup.position = Vector2(dyn.position.x - sup.size.x - 20 * k, bottom - sup.size.y - 50 * k)
 	inter.position = Vector2(right - inter.size.x - 16 * k, dyn.position.y - inter.size.y - 30 * k)
@@ -228,10 +236,15 @@ func _layout() -> void:
 		var cx := right - dyn.size.x * 0.5
 		inter.position = Vector2(cx - inter.size.x * 0.5, dyn.position.y - inter.size.y - 24 * k)
 		sup.position = Vector2(cx - sup.size.x * 0.5, inter.position.y - sup.size.y - 24 * k)
+		special.position = Vector2(sup.position.x - special.size.x - 16 * k, sup.position.y + (sup.size.y - special.size.y) * 0.5)
+	else:
+		# Gadget spécial (phase 8) : au-dessus de l'Étai, à gauche de Creuser.
+		special.position = Vector2(sup.position.x + (sup.size.x - special.size.x) * 0.5 - 30 * k,
+			sup.position.y - special.size.y - 30 * k)
 	if bool(Settings.get_value("left_handed")):
 		# miroir horizontal : chaque commande garde sa distance au bord opposé
 		touch_pad.position.x = vp.x - inset.size.x - (touch_pad.position.x - inset.position.x) - touch_pad.size.x
-		for b: ActionButton in [sup, dyn, inter]:
+		for b: ActionButton in [sup, dyn, inter, special]:
 			b.position.x = inset.position.x + (vp.x - inset.size.x - b.position.x - b.size.x)
 	touch_pad.home = touch_pad.position
 	# Pavé flottant : toute la moitié de l'écran côté pavé, sous le bandeau et au-dessus des bords.
@@ -269,17 +282,40 @@ func _show_results() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	results.add_child(box)
-	box.add_child(UiKit.title("Fin de la Ruée !", 48))
+	var sim := session.sim
+	var outcome := sim.mode.result(sim, focus)
+	box.add_child(UiKit.title(str(outcome.title), 48))
+	if int(outcome.stars) > 0 or adventure():
+		box.add_child(StarRow.new(int(outcome.stars), 64.0))
+	if str(outcome.subtitle) != "":
+		var sub := _label(26)
+		sub.text = str(outcome.subtitle)
+		sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if outcome.win else Color(1.0, 0.7, 0.6))
+		box.add_child(sub)
 	var level := str(config.get("level", DEFAULT_CONFIG.level))
+	if adventure():
+		var path := level
+		if Adventure.record(path, int(outcome.stars)):
+			var rec := _label(24)
+			rec.text = "Nouveau record ! %d étoile%s au total." % [Adventure.total_stars(), "s" if Adventure.total_stars() > 1 else ""]
+			rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			rec.add_theme_color_override("font_color", UiKit.ACCENT)
+			box.add_child(rec)
+		_adventure_buttons(box, bool(outcome.win))
+		results.visible = true
+		_center_results.call_deferred()
+		return
 	var cave := _label(24)
 	cave.text = str(LevelData.load_level(level, int(config.get("seed", 1))).get("name", ""))
 	cave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(cave)
 	var rank := 1
-	for m in session.sim.mode.ranking(session.sim):
+	for m in sim.mode.ranking(sim):
 		var line := _label(28)
-		line.text = "%d. %s   %d pts   (%d cristaux, %d morts)" % [rank, m.name, m.secured,
-			m.crystals_collected, m.deaths]
+		line.text = "%d. %s   %d pts   (%d cristaux, %d morts%s)" % [rank, m.name, m.secured,
+			m.crystals_collected, m.deaths, ", éliminé" if m.out else ""]
 		line.add_theme_color_override("font_color", GameConfig.PLAYER_COLORS[m.slot])
 		box.add_child(line)
 		rank += 1
@@ -307,6 +343,29 @@ func _show_results() -> void:
 	box.add_child(menu)
 	results.visible = true
 	_center_results.call_deferred()
+
+
+func adventure() -> bool:
+	return str(config.get("mode", "rush")) == "adventure"
+
+
+## Fin d'un niveau de l'Aventure : niveau suivant (s'il est ouvert), rejouer, liste des niveaux.
+func _adventure_buttons(box: VBoxContainer, win: bool) -> void:
+	var index := int(config.get("adventure_index", 0))
+	var list := Adventure.levels()
+	if win and index + 1 < list.size():
+		var next := UiKit.button("Niveau suivant", true)
+		next.pressed.connect(func() -> void:
+			config = AdventureMenu.level_config(index + 1)
+			_round = 0
+			start())
+		box.add_child(next)
+	var again := UiKit.button("Rejouer", not win)
+	again.pressed.connect(start)
+	box.add_child(again)
+	var menu := UiKit.button("Niveaux")
+	menu.pressed.connect(func() -> void: adventure_requested.emit())
+	box.add_child(menu)
 
 
 func _center_results() -> void:
@@ -337,6 +396,8 @@ func _vibrate(e: Dictionary, me: Miner) -> void:
 		"death":
 			if int(e.miner) == me.id:
 				Haptics.pulse(Haptics.DEATH)
+		"quake":
+			Haptics.pulse(Haptics.EXPLOSION)
 		"explosion":
 			var d: Vector2i = (e.cell as Vector2i) - me.cell
 			if maxi(absi(d.x), absi(d.y)) <= int(e.get("radius", 1)) + 3:
@@ -352,6 +413,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key.keycode == KEY_ESCAPE:
 		if online():
 			quit_requested.emit()
+		elif adventure():
+			adventure_requested.emit()
 		else:
 			menu_requested.emit()
 
@@ -371,6 +434,7 @@ func _process(delta: float) -> void:
 	# Le mineur un peu sous le centre : on voit mieux ce qui peut tomber d'en haut (CdC §16).
 	var target := renderer.miner_pos(m) - Vector2(0, s * 1.5)
 	camera.position = camera.position.lerp(target, clampf(delta * 8.0, 0.0, 1.0))
+	camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * renderer.shake
 	@warning_ignore("integer_division")
 	var seconds := (sim.mode.remaining_ticks(sim) + GameConfig.TICK_RATE - 1) / GameConfig.TICK_RATE
 	@warning_ignore("integer_division")
@@ -388,6 +452,9 @@ func _process(delta: float) -> void:
 			card.text = "%d. %s %d (+%d)" % [i + 1, _short(ranking[i]), ranking[i].secured, ranking[i].carried]
 	(buttons[MinerInput.Action.SUPPORT] as ActionButton).set_count(m.supports)
 	(buttons[MinerInput.Action.DYNAMITE] as ActionButton).set_count(m.dynamite)
+	var special := buttons[MinerInput.Action.SPECIAL] as ActionButton
+	special.visible = touch_pad.visible and m.special != Cell.Gadget.NONE and m.alive
+	special.set_gadget(m.special)
 
 
 ## Profilage sur téléphone : images/s, temps d'une image et appels de dessin, deux fois par seconde.

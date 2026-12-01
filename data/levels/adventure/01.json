@@ -1,0 +1,22 @@
+{
+ "name": "Premiers pas",
+ "version": 1,
+ "chapter": "1 · Premiers coups de pioche",
+ "quota": 12,
+ "time_s": 120,
+ "bonus": 19,
+ "hint": "Creuse la terre, ramasse les cristaux, puis rejoins la sortie quand elle s'ouvre.",
+ "rules": {},
+ "rows": [
+  "####################",
+  "#1..::::s:::::e::::#",
+  "#::::::::::::::::::#",
+  "#::s::::::e:::::::X#",
+  "#:::::####:::::::..#",
+  "#::e::#ss#:::s:::..#",
+  "#:::::#::#:::::::::#",
+  "#:s:::::::::::e::::#",
+  "#::::::::s:::::::::#",
+  "####################"
+ ]
+}

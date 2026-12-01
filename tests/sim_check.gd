@@ -57,6 +57,19 @@ func _init() -> void:
 	_check_bot_levels()
 	# Magma
 	_check_magma()
+	# Phase 8 : modes, gadgets spéciaux, créatures
+	_check_adventure_exit()
+	_check_race_mode()
+	_check_survival_mode()
+	_check_expedition_mode()
+	_check_gadget_crate()
+	_check_shield()
+	_check_drill()
+	_check_magnet()
+	_check_teleport()
+	_check_hunter()
+	_check_mole()
+	_check_phase8_determinism()
 	print("RESULT ", "OK" if _failures == 0 else "FAIL (%d)" % _failures, " — %d vérifications" % _checks)
 	quit(0 if _failures == 0 else 1)
 
@@ -131,9 +144,14 @@ func _check_config() -> void:
 
 func _check_input_codec() -> void:
 	for dir in 5:
-		for action in 4:
+		for action in 5:
 			var back := MinerInput.decode(MinerInput.new(dir, action).encode())
 			_expect(back.dir == dir and back.action == action, "codage de MinerInput %d/%d" % [dir, action])
+	var pressed := MinerInput.new(Cell.Dir.LEFT, MinerInput.Action.SPECIAL)
+	pressed.press = true
+	var back2 := MinerInput.decode(pressed.encode())
+	_expect(back2.press and back2.action == MinerInput.Action.SPECIAL and pressed.encode() < 128,
+		"codage : action Gadget avec le bit « nouvel appui », sur un octet")
 
 
 func _check_rng() -> void:
@@ -879,3 +897,259 @@ func _check_magma() -> void:
 	_run(a, 40)
 	_run(b, 40)
 	_expect(a.state_hash() == b.state_hash(), "magma : propagation déterministe")
+
+
+# --- Phase 8 ---------------------------------------------------------------------------------
+
+func _check_adventure_exit() -> void:
+	var sim := _sim([
+		"#######",
+		"#1e.X.#",
+		"#######"], 1, {"mode_id": "adventure", "quota": 3})
+	_expect(sim.mode is AdventureMode and sim.lives == GameConfig.ADVENTURE_LIVES and sim.bonus == 3,
+		"Aventure : mode, vies et bonus par défaut")
+	var blocked := _sim([
+		"#######",
+		"#1.X..#",
+		"#######"], 1, {"mode_id": "adventure", "quota": 5})
+	_move(blocked, 1, R)
+	_move(blocked, 1, R)
+	_expect(blocked.miners[0].cell == Vector2i(2, 1) and not blocked.exit_open, "Aventure : sortie fermée avant le quota")
+	_move(sim, 1, R)
+	_expect(sim.exit_open, "Aventure : le quota ouvre la sortie")
+	_move(sim, 1, R)
+	_move(sim, 1, R)
+	_expect(sim.finished and AdventureMode.escaped(sim) == sim.miners[0], "Aventure : entrer dans la sortie termine le niveau")
+	_expect(AdventureMode.stars(sim, sim.miners[0]) == 3, "Aventure : 3 étoiles (sortie, sans mourir, tout le butin)")
+	var lost := _sim([
+		"#######",
+		"#1..O.#",
+		"#...X.#",
+		"#######"], 1, {"mode_id": "adventure", "quota": 1, "lives": 1, "bonus": 1})
+	SpawnSystem.kill(lost, lost.miners[0], "test")
+	_run(lost, 1)
+	_expect(lost.miners[0].out and lost.finished and not lost.mode.result(lost, lost.miners[0]).win,
+		"Aventure : sans vie, le niveau est perdu")
+
+
+func _check_race_mode() -> void:
+	var sim := _sim([
+		"#######",
+		"#1E.E2#",
+		"#######"], 2, {"mode_id": "race", "quota": 20, "duration_ticks": 1000})
+	sim.miners[1].carried = 25
+	_run(sim, 1, {2: L})
+	_expect(sim.finished and sim.mode.ranking(sim)[0].id == 2, "Course : le premier à sécuriser le quota gagne aussitôt")
+	var none := _sim([
+		"#######",
+		"#1E.E2#",
+		"#######"], 2, {"mode_id": "race", "duration_ticks": 10})
+	_expect(none.quota == GameConfig.RACE_QUOTA, "Course : quota par défaut")
+	_run(none, 12)
+	_expect(none.finished, "Course : fin au chronomètre si personne n'atteint le quota")
+
+
+func _check_survival_mode() -> void:
+	var sim := _sim([
+		"########",
+		"#1....2#",
+		"#::::::#",
+		"########"], 2, {"mode_id": "survival", "lives": 2, "duration_ticks": 100000})
+	SpawnSystem.kill(sim, sim.miners[0], "test")
+	_run(sim, 5)
+	_expect(sim.miners[0].alive and not sim.miners[0].out, "Survie : réapparition tant qu'il reste une vie")
+	SpawnSystem.kill(sim, sim.miners[0], "test")
+	_run(sim, 5)
+	_expect(sim.miners[0].out and not sim.miners[0].alive, "Survie : éliminé après sa dernière vie")
+	_expect(sim.finished and sim.mode.ranking(sim)[0].id == 2, "Survie : le dernier debout gagne")
+	var q := _sim([
+		"##########",
+		"#1.......#",
+		"#::::::::#",
+		"#::::::::#",
+		"##########"], 1, {"mode_id": "survival", "duration_ticks": 100000})
+	_run(q, GameConfig.QUAKE_TICKS)
+	var rocks := 0
+	for o in q.world.obj:
+		rocks += int(o == Cell.Obj.ROCK)
+	_expect(rocks == SurvivalMode.quake_rocks(GameConfig.QUAKE_TICKS) and _has_event(q, "quake"),
+		"Survie : la secousse change de la terre en rochers (%d)" % rocks)
+	_expect(SurvivalMode.quake_rocks(5 * 60 * GameConfig.TICK_RATE) > SurvivalMode.quake_rocks(GameConfig.QUAKE_TICKS),
+		"Survie : les secousses s'aggravent")
+
+
+func _check_expedition_mode() -> void:
+	var sim := _sim([
+		"########",
+		"#1E.E2.#",
+		"#gg....#",
+		"########"], 2, {"mode_id": "expedition", "duration_ticks": 1000})
+	_expect(sim.quota > 0 and sim.quota <= 50, "Expédition : quota d'équipe calculé (%d)" % sim.quota)
+	sim.miners[0].carried = sim.quota - 5
+	sim.miners[1].carried = 5
+	_run(sim, 1, {1: R, 2: L})
+	_expect(sim.finished and sim.mode.result(sim, sim.miners[0]).win and sim.mode.result(sim, sim.miners[1]).win,
+		"Expédition : l'équipe gagne ensemble")
+
+
+func _check_gadget_crate() -> void:
+	var sim := _sim([
+		"#####",
+		"#1?.#",
+		"#####"])
+	_move(sim, 1, R)
+	_expect(sim.miners[0].special != Cell.Gadget.NONE, "caisse mystère : donne un gadget spécial")
+	var counts := [0, 0, 0, 0, 0]
+	var rng_sim := _sim(["###", "#1#", "###"])
+	for i in 400:
+		counts[GadgetSystem.draw_gadget(rng_sim)] += 1
+	_expect(counts[0] == 0 and counts[1] > 0 and counts[2] > 0 and counts[3] > 0 and counts[4] > 0,
+		"caisse mystère : les 4 gadgets sortent (%s)" % [counts])
+
+
+func _check_shield() -> void:
+	var sim := _sim([
+		"#####",
+		"#.O.#",
+		"#...#",
+		"#.1.#",
+		"#####"])
+	sim.miners[0].special = Cell.Gadget.SHIELD
+	_act(sim, 1, MinerInput.Action.SPECIAL)
+	_expect(sim.miners[0].shield > 0 and sim.miners[0].invulnerable > 0 and sim.miners[0].special == Cell.Gadget.NONE,
+		"Bouclier : invulnérable, gadget consommé")
+	_move(sim, 1, U)
+	_run(sim, 10)
+	_expect(sim.miners[0].alive, "Bouclier : un rocher ne tue pas")
+	_run(sim, GameConfig.SHIELD_TICKS)
+	_expect(sim.miners[0].shield == 0 and sim.miners[0].invulnerable == 0, "Bouclier : effet limité dans le temps")
+
+
+func _check_drill() -> void:
+	var sim := _sim([
+		"##########",
+		"#1:%O:#::#",
+		"##########"])
+	sim.miners[0].special = Cell.Gadget.DRILL
+	sim.miners[0].facing = R
+	_act(sim, 1, MinerInput.Action.SPECIAL)
+	var w := sim.world
+	_expect(w.terrain_at(Vector2i(2, 1)) == Cell.Terrain.EMPTY and w.terrain_at(Vector2i(3, 1)) == Cell.Terrain.EMPTY
+		and _obj(sim, 4, 1) == Cell.Obj.NONE and w.terrain_at(Vector2i(5, 1)) == Cell.Terrain.EMPTY,
+		"Foreuse : terre, mur fissuré et rocher détruits")
+	_expect(w.terrain_at(Vector2i(6, 1)) == Cell.Terrain.WALL and w.terrain_at(Vector2i(7, 1)) == Cell.Terrain.DIRT,
+		"Foreuse : s'arrête sur un mur")
+	_expect(sim.miners[0].cell == Vector2i(1, 1), "Foreuse : le mineur ne bouge pas")
+
+
+func _check_magnet() -> void:
+	var sim := _sim([
+		"#########",
+		"#s:a....#",
+		"#:1:....#",
+		"#...:..r#",
+		"#########"])
+	sim.miners[0].special = Cell.Gadget.MAGNET
+	_act(sim, 1, MinerInput.Action.SPECIAL)
+	_expect(sim.miners[0].carried == 6 and _obj(sim, 7, 3) == Cell.Obj.RUBY, "Aimant : ramasse les cristaux proches seulement")
+
+
+func _check_teleport() -> void:
+	var sim := _sim([
+		"##########",
+		"#E......1#",
+		"##########"])
+	sim.miners[0].special = Cell.Gadget.TELEPORT
+	sim.miners[0].carried = 12
+	_act(sim, 1, MinerInput.Action.SPECIAL)
+	_expect(sim.miners[0].cell == Vector2i(1, 1) and sim.miners[0].secured == 12, "Téléporteur : vers l'extraction, butin sécurisé")
+
+
+func _check_hunter() -> void:
+	var sim := _sim([
+		"##########",
+		"#h.......#",
+		"#.######.#",
+		"#.....1..#",
+		"##########"], 1, {"hunter_move_ticks": 1})
+	sim.miners[0].invulnerable = 0
+	var cells: Array[Vector2i] = []
+	for t in 8:
+		_run(sim, 1)
+		if not sim.creatures.is_empty():
+			cells.append(sim.creatures[0].cell)
+	_expect(cells.size() > 1 and cells[0] == Vector2i(1, 2) and cells[1] == Vector2i(1, 3), "chasseur : prend le chemin vers le mineur %s" % [cells.slice(0, 2)])
+	_expect(not sim.miners[0].alive, "chasseur : tue au contact")
+	var far := _sim([
+		"#################",
+		"#h.............1#",
+		"#################"], 1, {"hunter_move_ticks": 1})
+	_run(far, 1)
+	_expect(far.creatures[0].cell == Vector2i(2, 1), "chasseur : avance le long des parois quand personne n'est à portée")
+
+
+func _check_mole() -> void:
+	var sim := _sim([
+		"#######",
+		"#m::::#",
+		"#.1...#",
+		"#######"], 1, {"mole_move_ticks": 1})
+	sim.miners[0].invulnerable = 0
+	sim.creatures[0].dir = R
+	_run(sim, 4)
+	var dug := 0
+	for x in range(1, 6):
+		dug += int(sim.world.terrain_at(Vector2i(x, 1)) == Cell.Terrain.EMPTY)
+	_expect(dug >= 3, "taupe : creuse la terre (%d cases)" % dug)
+	var harmless := _sim([
+		"######",
+		"#1m..#",
+		"######"], 1, {"mole_move_ticks": 1000})
+	harmless.miners[0].invulnerable = 0
+	_move(harmless, 1, R)
+	_run(harmless, 3)
+	_expect(harmless.miners[0].alive, "taupe : inoffensive au contact")
+	var crush := _sim([
+		"#####",
+		"#.O.#",
+		"#...#",
+		"#.m.#",
+		"#####"], 0, {"mole_move_ticks": 1000})
+	crush.creatures[0].cooldown = 1000
+	crush.world.set_terrain(Vector2i(2, 3), Cell.Terrain.EMPTY)
+	_run(crush, 6)
+	_expect(crush.creatures.is_empty(), "taupe : écrasée par un rocher")
+
+
+func _check_phase8_determinism() -> void:
+	var rows := PackedStringArray([
+		"####################",
+		"#1.::::O::::::::::2#",
+		"#..::?:a::h:::O:::.#",
+		"#::::O:::::::::::::#",
+		"#::m::::r::::O::::E#",
+		"#:::::::::::::::::.#",
+		"#3:::::::E::::::::4#",
+		"####################"])
+	var hashes := []
+	for run in 2:
+		var players := []
+		for i in 4:
+			players.append({"id": -(i + 1), "name": "Bot"})
+		var sim := GameSimulation.new(GridWorld.from_rows(rows), players, 11,
+			{"mode_id": "survival", "duration_ticks": 1200})
+		var bots := []
+		for i in 4:
+			bots.append(BotController.new(i % 3, 100 + i))
+		var trace := ""
+		for t in 1200:
+			var inputs := {}
+			for i in 4:
+				inputs[sim.miners[i].id] = (bots[i] as BotController).get_input(sim, sim.miners[i])
+			sim.step(inputs)
+			if t % 100 == 0:
+				trace += sim.state_hash()
+		hashes.append(trace)
+		for b in bots:
+			(b as Node).free()
+	_expect(hashes[0] == hashes[1], "phase 8 : Survie entre bots, chasseur, taupe, caisse mystère : déterministe")

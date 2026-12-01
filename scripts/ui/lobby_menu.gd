@@ -35,10 +35,15 @@ func _ready() -> void:
 	var hint := UiKit.label("Donne ce code aux autres joueurs.", 24)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
+	# Défilement : avec le mode et le quota (phase 8), les réglages peuvent dépasser l'écran.
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
 	_dynamic = VBoxContainer.new()
 	_dynamic.add_theme_constant_override("separation", 14)
-	_dynamic.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(_dynamic)
+	_dynamic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_dynamic)
 	_status = UiKit.label("", 26, UiKit.ACCENT)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -96,7 +101,16 @@ func _refresh() -> void:
 	var series := LevelData.split_series(level)
 	var difficulty: int = series[1] if not series.is_empty() else 1
 	var dur_index := maxi(0, DURATIONS.map(func(o: Array) -> int: return o[1]).find(int(settings.get("duration_min", 5))))
+	var mode := str(settings.get("mode", "rush"))
+	var quota := int(settings.get("quota", GameConfig.RACE_QUOTA))
 	if host and not Net.room_playing:
+		var modes := GameConfig.MODES.map(func(m: String) -> Array: return [GameConfig.MODE_NAMES[m], m])
+		_dynamic.add_child(UiKit.selector("Mode", modes, maxi(0, GameConfig.MODES.find(mode)),
+			func(v: Variant) -> void: Net.set_settings({"mode": str(v)})))
+		if mode == "race":
+			var quotas := GameConfig.RACE_QUOTAS.map(func(q: int) -> Array: return ["%d points" % q, q])
+			_dynamic.add_child(UiKit.selector("Quota", quotas, maxi(0, GameConfig.RACE_QUOTAS.find(quota)),
+				func(v: Variant) -> void: Net.set_settings({"quota": int(v)})))
 		_dynamic.add_child(UiKit.selector("Grotte", levels, level_index,
 			func(v: Variant) -> void: Net.set_settings({"level": LevelData.resolve(str(v), difficulty)})))
 		if not series.is_empty():
@@ -105,7 +119,11 @@ func _refresh() -> void:
 		_dynamic.add_child(UiKit.selector("Durée", DURATIONS, dur_index,
 			func(v: Variant) -> void: Net.set_settings({"duration_min": int(v)})))
 	else:
-		_dynamic.add_child(UiKit.label("Grotte : %s" % LevelData.level_name(level), 30))
+		var mode_text: String = GameConfig.MODE_NAMES.get(mode, "Ruée")
+		if mode == "race":
+			mode_text += " (%d points)" % quota
+		_dynamic.add_child(UiKit.label("Mode : %s" % mode_text, 30))
+		_dynamic.add_child(UiKit.label("Grotte : %s" % (LevelData.level_name(level) if level != "" else "…"), 30))
 		_dynamic.add_child(UiKit.label("Durée : %s" % DURATIONS[dur_index][0], 30))
 	var filler := Control.new()
 	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL

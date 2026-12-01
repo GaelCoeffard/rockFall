@@ -41,6 +41,8 @@ static func _try_move(sim: GameSimulation, m: Miner, dir: int) -> void:
 	var ter := w.terrain_at(target)
 	if ter == Cell.Terrain.WALL or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA:
 		return
+	if ter == Cell.Terrain.EXIT and not sim.exit_open:
+		return   # sortie de l'Aventure fermée tant que le quota n'est pas atteint
 	var o := w.obj_at(target)
 	if o == Cell.Obj.ROCK:
 		if not _push_rock(sim, target, dir):

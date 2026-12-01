@@ -1,6 +1,7 @@
 class_name SpawnSystem
 extends RefCounted
 ## Mort, réapparition et invulnérabilité des mineurs (CdC §9).
+## Vies limitées (sim.lives > 0 : Survie, Aventure) : après sa dernière vie, le mineur est éliminé (out).
 
 
 static func step(sim: GameSimulation) -> void:
@@ -8,8 +9,10 @@ static func step(sim: GameSimulation) -> void:
 		if m.alive:
 			if m.invulnerable > 0:
 				m.invulnerable -= 1
+			if m.shield > 0:
+				m.shield -= 1
 			continue
-		if m.left:
+		if m.left or m.out:
 			continue
 		m.respawn_timer -= 1
 		if m.respawn_timer <= 0:
@@ -23,8 +26,13 @@ static func kill(sim: GameSimulation, m: Miner, cause: String, killer: int = 0) 
 	m.alive = false
 	m.respawn_timer = sim.respawn_ticks
 	m.deaths += 1
+	m.shield = 0
 	sim.emit("death", {"miner": m.id, "cell": m.cell, "cause": cause, "killer": killer, "lost": m.carried})
 	LootSystem.drop(sim, m, m.cell)
+	if sim.lives > 0 and m.deaths >= sim.lives:
+		m.out = true
+		m.out_tick = sim.tick
+		sim.emit("eliminated", {"miner": m.id, "cell": m.cell})
 
 
 static func _respawn(sim: GameSimulation, m: Miner) -> void:

@@ -1,0 +1,30 @@
+{
+ "name": "La coulée",
+ "version": 1,
+ "chapter": "3 · Les profondeurs",
+ "quota": 50,
+ "time_s": 180,
+ "bonus": 56,
+ "hint": "Le magma gagne du terrain. Prends les cristaux près de la coulée en premier.",
+ "rules": {
+  "magma_grow_percent": 6,
+  "magma_fast_ticks": 1200,
+  "magma_fast_percent": 10,
+  "magma_max_cells": 200
+ },
+ "rows": [
+  "####################",
+  "#1.:::::::::::::::.#",
+  "#::::::::::::::::::#",
+  "#::a::::::::::::r::#",
+  "#::::::::~~::::::::#",
+  "#:::r::::~~::::a:::#",
+  "#::::::::::::::::::#",
+  "#:e:::::::::::::::e#",
+  "#::::::::::::::::::#",
+  "#::a:::::r::::::a::#",
+  "#::::::::::::::::::#",
+  "#:::::::::::::::::X#",
+  "####################"
+ ]
+}

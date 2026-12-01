@@ -23,8 +23,13 @@ const CHARS := {
 	"D": [Cell.Terrain.EMPTY, Cell.Obj.DYNAMITE_ITEM],
 	"b": [Cell.Terrain.EMPTY, Cell.Obj.NONE],   # scarabée (créature)
 	"f": [Cell.Terrain.EMPTY, Cell.Obj.NONE],   # papillon de cristal (créature)
+	"h": [Cell.Terrain.EMPTY, Cell.Obj.NONE],   # chasseur (créature, phase 8)
+	"m": [Cell.Terrain.DIRT, Cell.Obj.NONE],    # taupe (créature, phase 8), dans la terre
+	"X": [Cell.Terrain.EXIT, Cell.Obj.NONE],    # sortie de l'Aventure (phase 8)
+	"?": [Cell.Terrain.EMPTY, Cell.Obj.GADGET_ITEM],   # caisse mystère (phase 8)
 }
-const CREATURE_CHARS := {"b": Cell.Creature.BEETLE, "f": Cell.Creature.BUTTERFLY}
+const CREATURE_CHARS := {"b": Cell.Creature.BEETLE, "f": Cell.Creature.BUTTERFLY, "h": Cell.Creature.HUNTER,
+	"m": Cell.Creature.MOLE}
 const SPAWN_CHARS := "1234"
 
 var width: int

@@ -3,16 +3,22 @@ extends RefCounted
 ## Codes des couches de la grille (CdC §5) et petites règles associées.
 
 ## MAGMA : se propage dans la terre et le vide, tue ce qu'il recouvre (MagmaSystem).
-enum Terrain { EMPTY, DIRT, WALL, CRACKED_WALL, EXTRACTION, MAGMA }
+## EXIT : sortie de l'Aventure (phase 8), fermée comme un mur tant que le quota n'est pas atteint.
+enum Terrain { EMPTY, DIRT, WALL, CRACKED_WALL, EXTRACTION, MAGMA, EXIT }
 ## SUPPORT_ITEM et DYNAMITE_ITEM : caisses de gadgets à ramasser (ne tombent pas).
-enum Obj { NONE, ROCK, SAPPHIRE, EMERALD, AMETHYST, RUBY, SUN_CRYSTAL, SUPPORT_ITEM, DYNAMITE_ITEM }
+## GADGET_ITEM : caisse mystère (phase 8), donne un gadget spécial tiré au sort (Cell.Gadget).
+enum Obj { NONE, ROCK, SAPPHIRE, EMERALD, AMETHYST, RUBY, SUN_CRYSTAL, SUPPORT_ITEM, DYNAMITE_ITEM, GADGET_ITEM }
 enum Struct { NONE, SUPPORT }
 ## État d'un objet soumis à la gravité. Les états PENDING_* attendent le délai de grâce (CdC §7).
 enum State { IDLE, PENDING_FALL, PENDING_ROLL_LEFT, PENDING_ROLL_RIGHT, FALLING }
 
 ## Directions : index utilisés par MinerInput et Miner.facing.
 enum Dir { NONE, UP, RIGHT, DOWN, LEFT }
-enum Creature { BEETLE, BUTTERFLY }
+## HUNTER (chasseur) et MOLE (taupe) : créatures de la phase 8 (CreatureSystem).
+enum Creature { BEETLE, BUTTERFLY, HUNTER, MOLE }
+## Gadgets spéciaux (phase 8) : un seul à la fois, trouvé dans une caisse mystère (GadgetSystem).
+enum Gadget { NONE, SHIELD, DRILL, MAGNET, TELEPORT }
+const GADGET_NAMES := ["", "Bouclier", "Foreuse", "Aimant", "Téléporteur"]
 const DIR_VECTORS: Array[Vector2i] = [Vector2i(0, 0), Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
 const CRYSTAL_KEYS := {
@@ -38,7 +44,7 @@ static func is_rounded(o: int) -> bool:
 
 
 static func is_item(o: int) -> bool:
-	return o == Obj.SUPPORT_ITEM or o == Obj.DYNAMITE_ITEM
+	return o == Obj.SUPPORT_ITEM or o == Obj.DYNAMITE_ITEM or o == Obj.GADGET_ITEM
 
 
 ## Tourne une direction d'un quart de tour (sens horaire si clockwise).

@@ -34,11 +34,20 @@ var magma_grow_percent: int = GameConfig.MAGMA_GROW_PERCENT
 var magma_fast_ticks: int = GameConfig.MAGMA_FAST_TICKS
 var magma_fast_percent: int = GameConfig.MAGMA_FAST_PERCENT
 var magma_max_cells: int = GameConfig.MAGMA_MAX_CELLS
+var hunter_move_ticks: int = GameConfig.HUNTER_MOVE_TICKS
+var mole_move_ticks: int = GameConfig.MOLE_MOVE_TICKS
+# Mode de jeu (phase 8) : voir GameMode.create. quota : butin visé (Course, Expédition, Aventure ; 0 = valeur
+# par défaut du mode) ; lives : vies par mineur (0 = illimitées) ; bonus : butin des 3 étoiles (Aventure).
+var mode_id := "rush"
+var quota: int = 0
+var lives: int = 0
+var bonus: int = 0
+var exit_open := false      ## Aventure : la sortie s'est ouverte (quota atteint)
 
 
 ## players : [{id, name}], dans l'ordre des places P1..P4 ; il faut un départ par joueur.
-## options : surcharge des réglages ci-dessus ({"fall_grace_ticks": 2, ...}).
-## p_mode : règles du mode ; Ruée vers les cristaux par défaut.
+## options : surcharge des réglages ci-dessus ({"fall_grace_ticks": 2, "mode_id": "survival", ...}).
+## p_mode : règles du mode ; sinon celui de mode_id (Ruée vers les cristaux par défaut).
 func _init(p_world: GridWorld, players: Array, seed_value: int = 1, options: Dictionary = {}, p_mode: GameMode = null) -> void:
 	world = p_world
 	rng = DetRng.new(seed_value)
@@ -53,7 +62,8 @@ func _init(p_world: GridWorld, players: Array, seed_value: int = 1, options: Dic
 		miners.append(m)
 	for start in world.creature_starts:
 		creatures.append(Creature.new(start[0], start[1]))
-	mode = p_mode if p_mode != null else CrystalRushMode.new()
+	mode = p_mode if p_mode != null else GameMode.create(mode_id)
+	mode.setup(self)
 
 
 ## Avance d'un tick. inputs : {id du mineur: MinerInput} ; un mineur absent ne fait rien.
@@ -95,7 +105,7 @@ func leave(id: int) -> void:
 ## État complet de la partie (sans le niveau d'origine ni les réglages, identiques partout).
 func export_state() -> Dictionary:
 	var d := {
-		"tick": tick, "finished": finished, "rng": rng.state,
+		"tick": tick, "finished": finished, "rng": rng.state, "exit_open": exit_open,
 		# Copies : les tableaux « Packed » sont partagés entre variables, pas recopiés à l'affectation.
 		"terrain": world.terrain.duplicate(), "obj": world.obj.duplicate(), "state": world.state.duplicate(),
 		"timer": world.timer.duplicate(), "structure": world.structure.duplicate(),
@@ -112,6 +122,7 @@ func import_state(d: Dictionary) -> void:
 	tick = int(d.tick)
 	finished = bool(d.finished)
 	rng.state = int(d.rng)
+	exit_open = bool(d.get("exit_open", false))
 	world.terrain = d.terrain
 	world.obj = d.obj
 	world.state = d.state
@@ -211,6 +222,7 @@ func state_hash() -> String:
 	head.put_32(tick)
 	head.put_32(rng.state)
 	head.put_32(int(finished))
+	head.put_32(int(exit_open))
 	ctx.update(head.data_array)
 	ctx.update(world.encode_state())
 	for m in miners:

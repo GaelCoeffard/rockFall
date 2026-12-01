@@ -8,6 +8,16 @@ extends RefCounted
 ## Dynamite : posée sur la case du mineur, explose après la mèche sur une zone carrée ; détruit terre,
 ## murs fissurés, supports, rochers et créatures, élimine les mineurs ; cristaux, murs et extractions
 ## résistent ; une charge prise dans une explosion explose aussitôt (réaction en chaîne).
+##
+## Gadgets spéciaux (phase 8) : la caisse mystère donne un gadget tiré au sort (générateur de la partie) ;
+## le mineur n'en porte qu'un, une nouvelle caisse le remplace. Bouton Gadget / G pour l'utiliser :
+## - Bouclier : invulnérable SHIELD_TICKS (rochers, explosions, créatures, magma) ;
+## - Foreuse : creuse devant le mineur une galerie droite de DRILL_LENGTH cases (terre, murs fissurés et
+##   rochers réduits en poussière ; s'arrête sur un mur, une extraction ou une sortie ; cristaux et caisses
+##   restent en place) ;
+## - Aimant : ramasse tous les cristaux à MAGNET_RADIUS cases ou moins ;
+## - Téléporteur : transporte le mineur sur l'extraction la plus proche (le butin est aussitôt sécurisé), ou à
+##   son départ s'il n'y en a pas.
 
 
 static func use(sim: GameSimulation, m: Miner, action: int) -> void:
@@ -18,6 +28,8 @@ static func use(sim: GameSimulation, m: Miner, action: int) -> void:
 			_place_support(sim, m)
 		MinerInput.Action.DYNAMITE:
 			_place_dynamite(sim, m)
+		MinerInput.Action.SPECIAL:
+			use_special(sim, m)
 
 
 ## Retire un support (case regardée, sinon sa propre case) ou creuse la case regardée sans avancer.
@@ -72,9 +84,102 @@ static func _place_dynamite(sim: GameSimulation, m: Miner) -> void:
 static func pick_up(sim: GameSimulation, m: Miner, cell: Vector2i, o: int) -> void:
 	if o == Cell.Obj.SUPPORT_ITEM:
 		m.supports += GameConfig.SUPPORT_PICKUP_AMOUNT
-	else:
+	elif o == Cell.Obj.DYNAMITE_ITEM:
 		m.dynamite += GameConfig.DYNAMITE_PICKUP_AMOUNT
-	sim.emit("pickup", {"miner": m.id, "cell": cell, "obj": o})
+	else:
+		m.special = draw_gadget(sim)
+	sim.emit("pickup", {"miner": m.id, "cell": cell, "obj": o, "gadget": m.special if o == Cell.Obj.GADGET_ITEM else 0})
+
+
+## Gadget tiré au sort selon GADGET_WEIGHTS.
+static func draw_gadget(sim: GameSimulation) -> int:
+	var total := 0
+	for wgt in GameConfig.GADGET_WEIGHTS:
+		total += wgt
+	var r := sim.rng.range_int(total)
+	for g in GameConfig.GADGET_WEIGHTS.size():
+		r -= GameConfig.GADGET_WEIGHTS[g]
+		if r < 0:
+			return g
+	return Cell.Gadget.SHIELD
+
+
+# --- Gadgets spéciaux (phase 8) -------------------------------------------------------
+
+static func use_special(sim: GameSimulation, m: Miner) -> void:
+	var g := m.special
+	if g == Cell.Gadget.NONE:
+		return
+	m.special = Cell.Gadget.NONE
+	match g:
+		Cell.Gadget.SHIELD:
+			m.shield = GameConfig.SHIELD_TICKS
+			m.invulnerable = maxi(m.invulnerable, GameConfig.SHIELD_TICKS)
+			sim.emit("shield", {"miner": m.id, "cell": m.cell})
+		Cell.Gadget.DRILL:
+			_drill(sim, m)
+		Cell.Gadget.MAGNET:
+			_magnet(sim, m)
+		Cell.Gadget.TELEPORT:
+			_teleport(sim, m)
+
+
+static func _drill(sim: GameSimulation, m: Miner) -> void:
+	var w := sim.world
+	var step := Cell.DIR_VECTORS[m.facing]
+	var cells: Array[Vector2i] = []
+	var c := m.cell
+	for k in GameConfig.DRILL_LENGTH:
+		c += step
+		if not w.in_bounds(c):
+			break
+		var ter := w.terrain_at(c)
+		if ter == Cell.Terrain.WALL or ter == Cell.Terrain.EXTRACTION or ter == Cell.Terrain.EXIT:
+			break
+		if ter == Cell.Terrain.DIRT or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA:
+			w.set_terrain(c, Cell.Terrain.EMPTY)
+		if w.obj_at(c) == Cell.Obj.ROCK:
+			w.clear_object(c)
+		cells.append(c)
+	sim.emit("drill", {"miner": m.id, "cell": m.cell, "dir": m.facing, "cells": cells})
+
+
+static func _magnet(sim: GameSimulation, m: Miner) -> void:
+	var w := sim.world
+	var r := GameConfig.MAGNET_RADIUS
+	var count := 0
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var c := m.cell + Vector2i(dx, dy)
+			var o := w.obj_at(c)
+			if Cell.is_crystal(o):
+				w.clear_object(c)
+				LootSystem.collect(sim, m, c, o)
+				count += 1
+	sim.emit("magnet", {"miner": m.id, "cell": m.cell, "count": count})
+
+
+static func _teleport(sim: GameSimulation, m: Miner) -> void:
+	var w := sim.world
+	var best := Vector2i(-1, -1)
+	var best_d := 1 << 30
+	for i in w.terrain.size():
+		if w.terrain[i] == Cell.Terrain.EXTRACTION:
+			var c := w.cell_of(i)
+			var d := absi(c.x - m.cell.x) + absi(c.y - m.cell.y)
+			if d < best_d:
+				best_d = d
+				best = c
+	if best.x < 0:
+		best = SpawnSystem.find_spawn_cell(sim, m.spawn)
+	var from := m.cell
+	m.cell = best
+	m.from_cell = best
+	m.move_tick = sim.tick
+	m.cooldown = sim.move_ticks
+	sim.emit("teleport", {"miner": m.id, "from": from, "cell": best})
+	if w.terrain_at(best) == Cell.Terrain.EXTRACTION and m.carried > 0:
+		LootSystem.secure(sim, m)
 
 
 ## Comptes à rebours et explosions (dans l'ordre de pose).
@@ -133,7 +238,7 @@ static func _blast_cell(sim: GameSimulation, c: Vector2i) -> void:
 	var w := sim.world
 	var i := w.idx(c)
 	var ter := w.terrain[i]
-	if ter == Cell.Terrain.WALL or ter == Cell.Terrain.EXTRACTION:
+	if ter == Cell.Terrain.WALL or ter == Cell.Terrain.EXTRACTION or ter == Cell.Terrain.EXIT:
 		return
 	if ter == Cell.Terrain.DIRT or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA:
 		w.terrain[i] = Cell.Terrain.EMPTY

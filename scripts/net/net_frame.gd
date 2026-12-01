@@ -23,7 +23,7 @@ static func encode(sim: GameSimulation, inputs: Dictionary, leaves: Array, with_
 	buf.put_u8((HAS_LEAVES if not leaves.is_empty() else 0) | (HAS_HASH if with_hash else 0))
 	for m in sim.miners:
 		var inp: MinerInput = inputs.get(m.id)
-		buf.put_u8(inp.encode() & 31 if inp != null else 0)
+		buf.put_u8(inp.encode() & ~32 & 0xFF if inp != null else 0)   # sans le bit « nouvel appui »
 	if not leaves.is_empty():
 		var mask := 0
 		for m in sim.miners:

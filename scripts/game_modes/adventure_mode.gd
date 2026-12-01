@@ -1,0 +1,78 @@
+class_name AdventureMode
+extends GameMode
+## Aventure solo (CdC §10) : niveaux dessinés à la main, quota de cristaux puis sortie.
+##
+## - Butin compté : transporté + sécurisé (un niveau d'aventure n'a pas besoin de point d'extraction).
+## - Quota atteint : la sortie (X) s'ouvre (sim.exit_open) ; y entrer termine le niveau.
+## - sim.lives vies (3 par défaut) : à la mort, le butin retombe comme d'habitude et le mineur repart de son
+##   départ ; sans vie, ou à la fin du chronomètre, le niveau est perdu.
+## - Étoiles : 1 pour la sortie, +1 sans mourir, +1 avec au moins sim.bonus de butin (par défaut : tous les
+##   cristaux du niveau).
+
+
+func setup(sim: GameSimulation) -> void:
+	if sim.lives <= 0:
+		sim.lives = GameConfig.ADVENTURE_LIVES
+	if sim.bonus <= 0:
+		sim.bonus = GameMode.crystal_total(sim)
+	if sim.quota <= 0:
+		sim.quota = sim.bonus
+
+
+static func collected(m: Miner) -> int:
+	return m.carried + m.secured
+
+
+func step(sim: GameSimulation) -> void:
+	if not sim.exit_open:
+		for m in sim.miners:
+			if collected(m) >= sim.quota:
+				sim.exit_open = true
+				sim.emit("exit_open", {"miner": m.id})
+				break
+	if escaped(sim) != null or sim.miners.all(func(m: Miner) -> bool: return m.out or m.left) \
+			or sim.tick >= sim.duration_ticks:
+		finish(sim)
+
+
+## Mineur arrivé sur la sortie ouverte, ou null.
+static func escaped(sim: GameSimulation) -> Miner:
+	if not sim.exit_open:
+		return null
+	for m in sim.miners:
+		if m.alive and sim.world.terrain_at(m.cell) == Cell.Terrain.EXIT:
+			return m
+	return null
+
+
+func ranking(sim: GameSimulation) -> Array[Miner]:
+	var list := sim.miners.duplicate()
+	list.sort_custom(func(a: Miner, b: Miner) -> bool:
+		if collected(a) != collected(b):
+			return collected(a) > collected(b)
+		return a.slot < b.slot)
+	return list
+
+
+func objective_text(sim: GameSimulation, focus: Miner) -> String:
+	var left := maxi(0, sim.lives - focus.deaths)
+	var lives := "  ·  %d vie%s" % [left, "s" if left > 1 else ""]
+	if sim.exit_open:
+		return "Sortie ouverte : rejoins-la !" + lives
+	return "Cristaux : %d / %d" % [collected(focus), sim.quota] + lives
+
+
+## Étoiles gagnées (0 si le niveau est perdu).
+static func stars(sim: GameSimulation, m: Miner) -> int:
+	if escaped(sim) != m:
+		return 0
+	return 1 + int(m.deaths == 0) + int(collected(m) >= sim.bonus)
+
+
+func result(sim: GameSimulation, focus: Miner) -> Dictionary:
+	var n := stars(sim, focus)
+	if n > 0:
+		return {"title": "Niveau réussi !", "subtitle": "%d cristaux, %d mort%s" % [collected(focus), focus.deaths,
+			"s" if focus.deaths > 1 else ""], "win": true, "stars": n}
+	var why := "Plus de vie." if focus.out else "Le temps est écoulé."
+	return {"title": "Niveau perdu", "subtitle": why, "win": false, "stars": 0}

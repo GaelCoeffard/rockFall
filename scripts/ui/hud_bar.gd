@@ -111,7 +111,7 @@ func _draw() -> void:
 		draw_texture_rect_region(_art.miners[m.slot % _art.miners.size()], face, Rect2(26, 6, 76, 76),
 			Color(1, 1, 1, 1.0 if m.alive and not m.left else 0.4))
 		_text(r.position + Vector2(64, 34), ORDINALS[mini(i, 3)], 26, Color.WHITE)
-		_text(r.position + Vector2(r.size.x - 10, 34), "P%d" % (m.slot + 1), 26, col, HORIZONTAL_ALIGNMENT_RIGHT,
+		_text(r.position + Vector2(64, 34), "P%d" % (m.slot + 1), 26, col, HORIZONTAL_ALIGNMENT_RIGHT,
 			r.size.x - 74)
 		var y := r.position.y + 84
 		_gem(Vector2(r.position.x + 20, y - 10), 26)
@@ -120,6 +120,16 @@ func _draw() -> void:
 		_text(Vector2(r.position.x + r.size.x * 0.56 + 16, y), str(m.secured), 26, Color.WHITE)
 		if i == 0 and m.secured > 0:
 			_crown(Vector2(r.end.x - 26, r.position.y + 4))
+		if m.out:
+			_text(r.position + Vector2(0, 64), "ÉLIMINÉ", 22, Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	# Ligne 3 (phase 8) : objectif du mode (quota, vies, sortie…)
+	var goal := sim.mode.objective_text(sim, focus)
+	if goal != "":
+		var font := UiKit.bold()
+		var tw := font.get_string_size(goal, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
+		var gr := Rect2((w - tw) * 0.5 - 20, HEIGHT - 16, tw + 40, 38)
+		_pill(gr, Color(0.55, 0.85, 0.3) if sim.exit_open else UiKit.ACCENT)
+		_text(Vector2(gr.position.x + 20, gr.position.y + 28), goal, 24, Color.WHITE)
 
 
 func _crown(c: Vector2) -> void:

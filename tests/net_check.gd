@@ -9,6 +9,7 @@ extends SceneTree
 ##
 ##   godot --headless --path . -- --server --port=7790
 ##   godot --headless --path . --script res://tests/net_check.gd -- <rôle> 127.0.0.1:7790 <fichier code> [perte]
+## Variables d'environnement facultatives (côté host) : RF_LEVEL (grotte), RF_MODE (mode de jeu, phase 8).
 ##
 ## host et guest écrivent l'état final (empreinte, classement) dans <fichier code>.<rôle>.log :
 ## les deux fichiers doivent être identiques. [perte] : part des paquets de ticks jetés (0.1 = 10 %).
@@ -81,6 +82,8 @@ func _process(delta: float) -> bool:
 				var settings := {"duration_min": 1}
 				if OS.get_environment("RF_LEVEL") != "":   # grotte imposée, par exemple un niveau avec du magma
 					settings["level"] = OS.get_environment("RF_LEVEL")
+				if OS.get_environment("RF_MODE") != "":    # mode imposé (phase 8), par exemple survival
+					settings["mode"] = OS.get_environment("RF_MODE")
 				net.set_settings(settings)
 				state = "starting"
 			elif role != "host" and _is("GameScreen"):

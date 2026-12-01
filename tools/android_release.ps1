@@ -68,7 +68,13 @@ if (-not $NoInstall -and (Test-Path $adb)) {
     foreach ($d in $devices) {
         $serial = ($d.Line -split "\t")[0]
         Write-Host "Installation sur $serial..."
-        & $adb -s $serial install -r $out
+        $result = & $adb -s $serial install -r $out 2>&1 | Out-String
+        Write-Host $result.Trim()
+        if ($result -match "INSTALL_FAILED_UPDATE_INCOMPATIBLE|signatures do not match") {
+            Write-Host "La version installée est signée par une autre clé (APK de débogage ?)."
+            Write-Host "Désinstalle RockFall du téléphone (ses réglages seront perdus), puis relance le script :"
+            Write-Host "  & `"$adb`" -s $serial uninstall com.coeffard.rockfall"
+        }
     }
     if (-not $devices) { Write-Host "Aucun téléphone branché (adb) : APK non installé." }
 }

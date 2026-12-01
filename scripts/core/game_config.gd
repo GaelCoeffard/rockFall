@@ -53,6 +53,31 @@ const MAGMA_FAST_PERCENT := 10                     ## … et s'étend plus vite
 const MAGMA_MAX_CELLS := 160                       ## au-delà, il durcit d'un coup en rochers
 const MAGMA_COOL_OBJ := 3                          ## enfermé (plus rien à envahir), il refroidit en émeraudes (Cell.Obj)
 
+# --- Phase 8 : gadgets spéciaux (caisse mystère « ? », un seul à la fois) ------------
+const SHIELD_TICKS := 6 * TICK_RATE                ## Bouclier : invulnérable 6 s
+const DRILL_LENGTH := 5                            ## Foreuse : galerie droite de 5 cases devant le mineur
+const MAGNET_RADIUS := 3                           ## Aimant : ramasse les cristaux à 3 cases ou moins (carré 7 × 7)
+const GADGET_WEIGHTS: Array[int] = [0, 3, 3, 3, 2] ## chances de tirage par Cell.Gadget (téléporteur plus rare)
+
+# --- Phase 8 : créatures supplémentaires ------------------------------------------
+const HUNTER_MOVE_TICKS := 8                       ## chasseur : 2,5 cases/s, plus lent qu'un mineur
+const HUNTER_RANGE := 10                           ## il poursuit un mineur à 10 cases ou moins (Manhattan)
+const MOLE_MOVE_TICKS := 10                        ## taupe : 2 cases/s, creuse la terre, inoffensive
+const MOLE_TURN_PERCENT := 12                      ## chance de changer de direction à chaque pas
+
+# --- Phase 8 : autres modes de jeu (CdC §10) ------------------------------------------
+const MODES := ["rush", "race", "survival", "expedition"]   ## modes multijoueurs, dans l'ordre des menus
+const MODE_NAMES := {"rush": "Ruée", "race": "Course", "survival": "Survie", "expedition": "Expédition",
+	"adventure": "Aventure"}
+const RACE_QUOTAS: Array[int] = [30, 50, 80, 120]  ## Course à l'extraction : butin à sécuriser
+const RACE_QUOTA := 50
+const SURVIVAL_LIVES := 3                          ## Survie : vies par mineur
+const QUAKE_TICKS := 6 * TICK_RATE                 ## Survie : une secousse toutes les 6 s…
+const QUAKE_ROCKS := 2                             ## … qui change 2 cases de terre en rochers…
+const QUAKE_ROCKS_PER_MINUTE := 2                  ## … plus 2 par minute écoulée
+const EXPEDITION_PERCENT := 45                     ## Expédition : quota d'équipe = 45 % des cristaux de la grotte
+const ADVENTURE_LIVES := 3                         ## Aventure : vies par niveau
+
 # --- Affichage -----------------------------------------------------------------
 const CELL_PIXELS := 64                            ## taille d'une case à l'écran (avant mise à l'échelle)
 const CAMERA_WIDTH_CELLS := 11                     ## cases visibles en largeur (réglable, CdC §16)

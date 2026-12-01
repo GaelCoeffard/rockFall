@@ -31,6 +31,7 @@ const DEFAULTS := {
 	"rich_crystals": 5,          ## cristaux précieux par zone riche
 	"support_crates": 1,         ## caisses de supports par quart
 	"dynamite_crates": 1,        ## caisses de dynamite par quart
+	"gadget_crates": 1,          ## caisses mystère (gadget spécial, phase 8) par quart
 	"beetles": 2,
 	"butterflies": 1,
 	"max_attempts": 40,
@@ -389,6 +390,8 @@ func _place_crates() -> void:
 		_place_mirrored("S".unicode_at(0), 4, [DIRT, EMPTY])
 	for i in int(p.dynamite_crates):
 		_place_mirrored("D".unicode_at(0), 4, [DIRT, EMPTY])
+	for i in int(p.get("gadget_crates", 0)):
+		_place_mirrored("?".unicode_at(0), 4, [DIRT, EMPTY])
 
 
 func _place_mirrored(ch: int, min_start: int, on: Array) -> void:

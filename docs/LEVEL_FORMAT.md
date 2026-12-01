@@ -33,6 +33,10 @@ Fichiers dans `data/levels/`. Chargés par `LevelData.load_json()` puis `GridWor
 | `b` | scarabée (part vers la gauche) |
 | `f` | papillon de cristal (part vers la gauche) |
 | `1` `2` `3` `4` | départ de P1 à P4 (case vide) |
+| `?` | caisse mystère : gadget spécial (phase 8) |
+| `h` | chasseur (phase 8, sur une case vide) |
+| `m` | taupe (phase 8, posée dans la terre) |
+| `X` | sortie de l'Aventure (phase 8), fermée jusqu'au quota |
 
 Règles de conception : un objet posé au départ doit être stable (rien de vide dessous, pas de roulement possible),
 sinon il tombe dès le début. Le test `sim_check.gd` vérifie que la grotte de démonstration est stable.
@@ -121,3 +125,22 @@ godot --headless --path . --script res://tools/build_series.gd
 Mode `handmade` du validateur : les murs fissurés comptent comme passables (dynamite), 50 % du butin
 accessible suffit, la règle de danger au départ est ignorée, et le second chemin vers une extraction peut
 être jusqu'à 3 fois plus long. Le magma doit être à plus de 7 cases (Manhattan) de tout départ.
+
+## Niveaux de l'Aventure (phase 8)
+
+Fichiers `data/levels/adventure/NN.json`, produits et contrôlés par `tools/build_adventure.gd` (les plans sont dans
+ce script). Champs en plus de `rows` et `rules` :
+
+| Champ | Rôle |
+|---|---|
+| `chapter` | titre du chapitre (regroupement dans le menu) |
+| `quota` | butin qui ouvre la sortie `X` |
+| `time_s` | durée en secondes |
+| `bonus` | butin de la 3e étoile (calculé : tous les cristaux, papillons compris) |
+| `lives` | vies (facultatif, 3 par défaut) |
+| `hint` | conseil affiché dans le menu |
+
+Contrôles : un départ, au moins une sortie, pourtour fermé, quota inférieur au butin, sortie et cristaux du quota
+accessibles en creusant (un rocher ou un mur fissuré compte comme franchissable), rien qui tombe pendant 5 s sans
+commande. `tests/adventure_check.gd` refait ces contrôles et fait jouer un bot Difficile (11 niveaux sur 15
+réussis : le bot ne pose ni étai ni dynamite et ne pousse pas exprès les rochers).

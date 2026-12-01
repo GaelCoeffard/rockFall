@@ -1,0 +1,25 @@
+{
+ "name": "Les étais",
+ "version": 1,
+ "chapter": "2 · Bêtes et bricoles",
+ "quota": 35,
+ "time_s": 180,
+ "bonus": 57,
+ "hint": "Pose un étai (E) sous un rocher : il le retient pendant que tu passes dessous.",
+ "rules": {},
+ "rows": [
+  "####################",
+  "#1.S::::::::::::S::#",
+  "#::::::::::::::::::#",
+  "#OO:OO:OO:OO:OO:OO:#",
+  "#::::::::::::::::::#",
+  "#:r::a::r::a::r::a:#",
+  "#::::::::::::::::::#",
+  "#OO:OO:OO:OO:OO:OO:#",
+  "#::::::::::::::::::#",
+  "#:e::s::e::s::e::s:#",
+  "#::::::::::::::::::#",
+  "#S::::::::::::::::X#",
+  "####################"
+ ]
+}

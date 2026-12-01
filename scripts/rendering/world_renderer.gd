@@ -22,10 +22,18 @@ const CRYSTAL_COLORS := {
 	Cell.Obj.SUN_CRYSTAL: Color(1.0, 0.82, 0.15),
 }
 
+## Effets de la phase 8 : couleur et durée (secondes).
+const FX_COLORS := {"shield": Color(0.5, 0.85, 1.0), "magnet": Color(1.0, 0.4, 0.4), "teleport": Color(0.8, 0.5, 1.0),
+	"exit_open": Color(0.5, 1.0, 0.7)}
+const LONG_FX := {"death": 1.0, "eliminated": 1.0, "exit_open": 1.0, "explosion": 0.6, "drill": 0.6, "magnet": 0.6,
+	"teleport": 0.6, "shield": 0.6}
+
 var session: GameSession
 var local_id := 1
 var art: ArtSet = null       ## direction artistique (phase 6) ; null : rendu provisoire en formes simples
 var golems := false          ## grotte avec du magma : les scarabées prennent l'apparence du golem de lave
+var looks := {}              ## id du mineur -> chapeau (Looks), phase 8
+var shake := 0.0             ## secousse de la Survie : amplitude en pixels, lue par la caméra (GameScreen)
 var _motions := {}          ## index de case d'arrivée -> {from: Vector2i, start: int, ticks: int}
 var _flashes: Array[Dictionary] = []   ## effets temporaires : {cell, kind, start}
 
@@ -50,12 +58,26 @@ func _on_stepped(events: Array[Dictionary]) -> void:
 				_motions.erase(w.idx(from))
 				_motions[w.idx(to)] = {"from": from, "start": session.sim.tick, "ticks": int(e.ticks)}
 			"dig", "collect", "death", "secure", "respawn", "explosion", "crystal_spawn", "creature_death", \
-					"pickup", "support_placed", "support_removed", "support_destroyed", "land", "magma_grow":
+					"pickup", "support_placed", "support_removed", "support_destroyed", "land", "magma_grow", \
+					"shield", "magnet", "teleport", "eliminated":
 				_flashes.append({"cell": e.cell, "kind": e.type, "start": session.sim.tick, "obj": e.get("obj", 0),
 					"radius": e.get("radius", 1)})
+				if e.type == "teleport":
+					_flashes.append({"cell": e.from, "kind": "teleport", "start": session.sim.tick, "obj": 0, "radius": 1})
+			"drill", "quake":
+				for c: Vector2i in e.cells:
+					_flashes.append({"cell": c, "kind": "drill", "start": session.sim.tick, "obj": 0, "radius": 1})
+				if e.type == "quake":
+					shake = 14.0
+			"exit_open":
+				for i in w.terrain.size():
+					if w.terrain[i] == Cell.Terrain.EXIT:
+						_flashes.append({"cell": w.cell_of(i), "kind": "exit_open", "start": session.sim.tick, "obj": 0,
+							"radius": 1})
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	shake = maxf(0.0, shake - delta * 30.0)
 	queue_redraw()
 
 
@@ -105,13 +127,15 @@ func _draw() -> void:
 			var p := _object_pos(w, i, t)
 			if o == Cell.Obj.ROCK:
 				_draw_rock(p)
+			elif o == Cell.Obj.GADGET_ITEM:
+				GadgetArt.crate(self, p, S)
 			elif Cell.is_item(o):
 				_draw_item(p, o)
 			else:
 				_draw_crystal(p, o)
 	# Créatures
 	for cr in sim.creatures:
-		var k := clampf((t - cr.move_tick + 1.0) / float(sim.creature_move_ticks), 0.0, 1.0)
+		var k := clampf((t - cr.move_tick + 1.0) / float(CreatureSystem.move_ticks(sim, cr.kind)), 0.0, 1.0)
 		_draw_creature(cr, _center(cr.from_cell).lerp(_center(cr.cell), k))
 	# Mineurs
 	for m in sim.miners:
@@ -176,6 +200,8 @@ func _draw_terrain(c: Vector2i, ter: int) -> void:
 				draw_circle(r.position + Vector2(10 + px * (S - 20), 10 + py * (S - 20)), 9.0 - k * 2.0,
 					Color(1.0, 0.45 + 0.15 * k, 0.05))
 			draw_rect(r.grow(-2), Color(1.0, 0.3, 0.0), false, 2)
+		Cell.Terrain.EXIT:
+			GadgetArt.exit_door(self, r, session.sim.exit_open)
 		Cell.Terrain.EXTRACTION:
 			draw_rect(r.grow(-3), Color(0.1, 0.5, 0.2))
 			draw_rect(r.grow(-3), Color(0.3, 1.0, 0.4), false, 4)
@@ -259,6 +285,16 @@ func _draw_item(p: Vector2, o: int) -> void:
 
 
 func _draw_creature(cr: Creature, p: Vector2) -> void:
+	if cr.kind == Cell.Creature.MOLE:
+		GadgetArt.mole(self, p, S, cr.dir)
+		return
+	if cr.kind == Cell.Creature.HUNTER:
+		draw_circle(p, S * 0.36, Color(0.25, 0.35, 0.6))
+		draw_circle(p, S * 0.3, Color(0.4, 0.55, 0.85))
+		var f := Vector2(Cell.DIR_VECTORS[cr.dir])
+		draw_circle(p + f * 10 + Vector2(-6, -4), 5, Color(1, 0.2, 0.15))
+		draw_circle(p + f * 10 + Vector2(6, -4), 5, Color(1, 0.2, 0.15))
+		return
 	var wobble := sin(Time.get_ticks_msec() * 0.012) * 3.0
 	if cr.kind == Cell.Creature.BEETLE:
 		var body := Color(0.55, 0.15, 0.6)
@@ -293,13 +329,27 @@ func _draw_miner(m: Miner, p: Vector2) -> void:
 	draw_line(p + Vector2(0, -16), p + Vector2(0, -16) + face * 34, Color(1, 1, 0.6, 0.25), 10)
 	var label := "P%d" % (m.slot + 1)
 	draw_string(ThemeDB.fallback_font, p + Vector2(-14, -S * 0.55), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, col)
+	_draw_extras(m, p)
+
+
+## Phase 8 : chapeau et bulle du Bouclier, communs aux deux rendus.
+func _draw_extras(m: Miner, p: Vector2) -> void:
+	var look := int(looks.get(m.id, 0))
+	if look > 0:
+		Looks.draw(self, look, p + Vector2(0, -S * 0.6), S, m.facing)
+	if m.shield > 0:
+		var blink := m.shield > GameConfig.TICK_RATE or (Time.get_ticks_msec() % 200) < 120
+		if blink:
+			var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.01)
+			draw_circle(p, S * 0.62, Color(0.4, 0.8, 1.0, 0.15 + 0.08 * pulse))
+			draw_arc(p, S * 0.62, 0, TAU, 40, Color(0.6, 0.9, 1.0, 0.8), 4)
 
 
 func _draw_flashes(t: float) -> void:
 	var keep: Array[Dictionary] = []
 	for f in _flashes:
 		var age := (t - float(f.start)) / GameConfig.TICK_RATE   # secondes
-		var life := 1.0 if f.kind == "death" else (0.6 if f.kind == "explosion" else 0.4)
+		var life: float = LONG_FX.get(f.kind, 0.4)
 		if age > life:
 			continue
 		keep.append(f)
@@ -327,6 +377,17 @@ func _draw_flashes(t: float) -> void:
 					draw_circle(p + Vector2(cos(a), sin(a)) * (8 + 26 * k), 5 * (1 - k), Color(0.8, 0.5, 1.0, 1 - k))
 			"support_placed", "support_removed":
 				draw_rect(Rect2(p - Vector2(S, S) * 0.5, Vector2(S, S)), Color(1, 0.8, 0.4, 0.8 * (1 - k)), false, 4)
+			"drill":
+				for n in 6:
+					var a := TAU * n / 6.0 + float(f.cell.x)
+					draw_circle(p + Vector2(cos(a), sin(a)) * (6 + 30 * k), 7 * (1 - k) + 1, Color(0.75, 0.62, 0.5, 0.8 * (1 - k)))
+			"shield", "magnet", "teleport", "exit_open":
+				var col: Color = FX_COLORS[f.kind]
+				var rad := S * (2.0 if f.kind == "magnet" else 1.0)
+				draw_arc(p, rad * (1.0 - k) if f.kind == "magnet" else rad * k, 0, TAU, 32, Color(col, 1 - k), 6)
+				draw_circle(p, S * 0.4 * (1 - k), Color(col, 0.4 * (1 - k)))
+			"eliminated":
+				draw_arc(p, 20 + 40 * k, 0, TAU, 24, Color(1, 0.3, 0.3, 1 - k), 5)
 			"death":
 				draw_line(p + Vector2(-16, -16), p + Vector2(16, 16), Color(1, 0.2, 0.2, 1 - k), 6)
 				draw_line(p + Vector2(16, -16), p + Vector2(-16, 16), Color(1, 0.2, 0.2, 1 - k), 6)
@@ -373,6 +434,8 @@ func _draw_art(sim: GameSimulation, rect: Rect2i, t: float) -> void:
 						_sprite(art.dirt, ArtSet.region(h % 2), _center(c), S * 1.12)
 					elif ter == Cell.Terrain.EXTRACTION:
 						_sprite(art.extraction, ArtSet.region(int(now * 5.0) % 4), _center(c), S * 1.04)
+					elif ter == Cell.Terrain.EXIT:
+						GadgetArt.exit_door(self, r, sim.exit_open)
 	# Terre qui s'effrite (sous le mineur qui creuse)
 	for f in _flashes:
 		var age := (t - float(f.start)) / GameConfig.TICK_RATE
@@ -408,14 +471,23 @@ func _draw_art(sim: GameSimulation, rect: Rect2i, t: float) -> void:
 					_sprite(art.crate_support, ArtSet.region(0), p, S * 1.05)
 				Cell.Obj.DYNAMITE_ITEM:
 					_sprite(art.crate_dynamite, ArtSet.region(0), p, S * 1.05)
+				Cell.Obj.GADGET_ITEM:
+					GadgetArt.crate(self, p, S * 1.05)
 				_:
 					var tex: Texture2D = art.crystals.get(o)
 					if tex != null:
 						_sprite(tex, ArtSet.region(int(now * 5.0 + h) % 4), p, S * 0.92)
 	# Créatures
 	for cr in sim.creatures:
-		var k := clampf((t - cr.move_tick + 1.0) / float(sim.creature_move_ticks), 0.0, 1.0)
+		var k := clampf((t - cr.move_tick + 1.0) / float(CreatureSystem.move_ticks(sim, cr.kind)), 0.0, 1.0)
 		var p := _center(cr.from_cell).lerp(_center(cr.cell), k)
+		if cr.kind == Cell.Creature.MOLE:
+			GadgetArt.mole(self, p, S, cr.dir)
+			continue
+		if cr.kind == Cell.Creature.HUNTER:
+			# Chasseur : le golem, teinté de bleu froid (le golem de lave reste le scarabée des grottes à magma).
+			_sprite(art.golem, ArtSet.region(int(now * 6.0) % 4, ArtSet.dir_row(cr.dir)), p, S * 1.2, Color(0.55, 0.75, 1.25))
+			continue
 		var tex := art.beetle if cr.kind == Cell.Creature.BEETLE else art.butterfly
 		var size := S * 1.05
 		if cr.kind == Cell.Creature.BEETLE and golems:
@@ -438,8 +510,9 @@ func _draw_art_miner(m: Miner, p: Vector2, t: float) -> void:
 		col.a = 0.4
 	var face := m.facing if m.facing != Cell.Dir.NONE else Cell.Dir.DOWN
 	_sprite(tex, ArtSet.region(frame, ArtSet.dir_row(face)), p + Vector2(0, -S * 0.08), S * 1.2, col)
+	_draw_extras(m, p)
 	if session.sim.miners.size() > 1:
-		_player_tag(m, p + Vector2(0, -S * 0.78))
+		_player_tag(m, p + Vector2(0, -S * (1.02 if int(looks.get(m.id, 0)) > 0 else 0.78)))
 
 
 ## Étiquette « P2 » à la couleur du joueur, avec une pointe vers le mineur (maquette).

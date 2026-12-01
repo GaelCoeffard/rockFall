@@ -8,6 +8,8 @@ signal create_requested
 signal join_requested(code: String)
 signal advanced_requested
 signal settings_requested
+signal adventure_requested
+signal looks_requested
 
 var name_edit: LineEdit
 var code_edit: LineEdit
@@ -51,12 +53,20 @@ func _ready() -> void:
 	var offline := UiKit.button("Hors ligne")
 	offline.pressed.connect(func() -> void: offline_requested.emit())
 	box.add_child(offline)
-	var adventure := UiKit.button("Aventure solo")
-	adventure.disabled = true
+	var adventure := UiKit.button("Aventure solo  ★ %d / %d" % [Adventure.total_stars(), Adventure.max_stars()])
+	adventure.pressed.connect(func() -> void: adventure_requested.emit())
 	box.add_child(adventure)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	var looks := UiKit.button("Mon mineur")
+	looks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	looks.pressed.connect(func() -> void: looks_requested.emit())
+	row.add_child(looks)
 	var settings := UiKit.button("Réglages")
+	settings.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	settings.pressed.connect(func() -> void: settings_requested.emit())
-	box.add_child(settings)
+	row.add_child(settings)
+	box.add_child(row)
 	_status = UiKit.label("", 26, UiKit.ACCENT)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

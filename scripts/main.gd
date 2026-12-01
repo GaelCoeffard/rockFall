@@ -45,12 +45,27 @@ func show_main_menu() -> void:
 	menu.offline_requested.connect(show_offline_menu)
 	menu.create_requested.connect(func() -> void:
 		var n := menu.player_name()
-		_with_connection(func() -> void: Net.create_room(n)))
+		_with_connection(func() -> void: Net.create_room(n, Looks.selected())))
 	menu.join_requested.connect(func(code: String) -> void:
 		var n := menu.player_name()
-		_with_connection(func() -> void: Net.join_room(code, n)))
+		_with_connection(func() -> void: Net.join_room(code, n, Looks.selected())))
 	menu.advanced_requested.connect(show_advanced)
 	menu.settings_requested.connect(show_settings)
+	menu.adventure_requested.connect(show_adventure)
+	menu.looks_requested.connect(show_looks)
+	_swap(menu)
+
+
+func show_adventure() -> void:
+	var menu := AdventureMenu.new()
+	menu.play_requested.connect(start_game)
+	menu.back_requested.connect(show_main_menu)
+	_swap(menu)
+
+
+func show_looks() -> void:
+	var menu := LooksMenu.new()
+	menu.back_requested.connect(show_main_menu)
 	_swap(menu)
 
 
@@ -88,6 +103,7 @@ func start_game(config: Dictionary) -> void:
 	game.menu_requested.connect(show_offline_menu)
 	game.lobby_requested.connect(show_lobby)
 	game.quit_requested.connect(_leave_online)
+	game.adventure_requested.connect(show_adventure)
 	_swap(game)
 
 
@@ -148,6 +164,8 @@ func _notification(what: int) -> void:
 		var g := current as GameScreen
 		if g.online():
 			_leave_online()
+		elif g.adventure():
+			show_adventure()
 		else:
 			show_offline_menu()
 	elif current is LobbyMenu:

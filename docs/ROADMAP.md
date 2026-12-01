@@ -12,7 +12,7 @@ Détail : `docs/PLAN_DE_DEVELOPPEMENT.md` §4 et §8.
 | 5 | Génération procédurale | J5 « Grottes infinies » | **Fait** (reste l'essai), voir `docs/rapports/phase_5.md` |
 | 6 | Direction artistique | J6 « Ressemble à la maquette » | **Fait** (reste les effets sonores) |
 | 7 | Finalisation Android | J7 « Release candidate » | **Fait** (reste le keystore et les essais sur 2 téléphones) |
-| 8 | Extensions | Après validation du jeu principal | Plus tard |
+| 8 | Extensions | Modes, Aventure, gadgets, créatures, personnalisation | **Fait** (reste l'essai), voir `docs/rapports/phase_8.md` |
 
 ## Phase 0
 
@@ -126,3 +126,16 @@ Choix de Gaël (29/11) : 2D peinte cartoon, planches de sprites fournies par Ga�
 - [x] `tests/touch_check.gd` (20 vérifications) ; fiche d'essai `docs/TESTS_ANDROID.md`
 - [ ] Keystore de publication (Gaël)
 - [ ] Essais sur deux téléphones de gamme différente (Gaël, voir `docs/TESTS_ANDROID.md`)
+
+## Phase 8 — Extensions
+
+- [x] Modes Course à l'extraction, Survie (secousses, vies), Expédition coopérative : hors ligne et en ligne (protocole 6)
+- [x] Aventure solo : 15 niveaux en 3 chapitres, quota puis sortie, 3 vies, étoiles, progression enregistrée
+- [x] Gadgets spéciaux (caisse mystère) : bouclier, foreuse, aimant, téléporteur ; bouton Gadget, touche G ; bots
+- [x] Créatures : chasseur, taupe
+- [x] Personnalisation : 6 chapeaux débloqués par les étoiles, vus en ligne
+- [x] `tests/sim_check.gd` (189 vérifications), `tests/adventure_check.gd`, `tests/phase8_shots.gd`, `net_check` en Survie
+- [x] Version 0.8.0 (code 8)
+- [ ] Déployer le serveur en protocole 6 (Gaël)
+- [ ] Essai par Gaël : modes, Aventure (niveaux 3, 7, 8, 9, 12 non réussis par le bot), chapeaux
+- [ ] Graphismes définitifs des nouveautés (dessinées en code pour l'instant), effets sonores
