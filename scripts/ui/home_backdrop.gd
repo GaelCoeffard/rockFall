@@ -1,0 +1,101 @@
+class_name HomeBackdrop
+extends Control
+## Fond de la page d'accueil : la paroi rocheuse répétée verticalement sur toute la hauteur, le décor de
+## la mine (header) en haut et le sol aux cristaux (footer) en bas, tous deux fondus dans la roche.
+## Les images couvrent la largeur ; sur un écran très large, elles sont rognées au lieu de déborder.
+
+const DIR := "res://assets/ui/home/"
+const HEADER_MAX := 0.46   ## part maximale de la hauteur de l'écran pour le header
+const FOOTER_MAX := 0.24
+
+const FADE_SHADER := """
+shader_type canvas_item;
+uniform float rect_h = 1.0;
+uniform float fade_in_end = 0.0;    // fondu en haut : transparent en 0, opaque à partir de fade_in_end
+uniform float fade_out_start = 1.0; // fondu en bas : opaque jusqu'à fade_out_start, transparent en 1
+varying float ly;
+void vertex() { ly = VERTEX.y / rect_h; }
+void fragment() {
+	float a = fade_in_end > 0.0 ? smoothstep(0.0, fade_in_end, ly) : 1.0;
+	a *= fade_out_start < 1.0 ? 1.0 - smoothstep(fade_out_start, 1.0, ly) : 1.0;
+	COLOR.a *= a;
+}
+"""
+
+var rock: Texture2D = load(DIR + "rock_texture.png")
+var header: Texture2D = load(DIR + "header.png")
+var footer: Texture2D = load(DIR + "footer.png")
+var _header_layer := _Layer.new()
+var _footer_layer := _Layer.new()
+var header_height := 0.0   ## hauteur affichée du header (pour placer le logo)
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	var shader := Shader.new()
+	shader.code = FADE_SHADER
+	for layer: _Layer in [_header_layer, _footer_layer]:
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		layer.material = mat
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(layer)
+	_header_layer.tex = header
+	_footer_layer.tex = footer
+	# Header : fondu sur son dernier quart ; footer : fondu sur son premier tiers (de haut en bas, inversé).
+	_set_fade(_header_layer, 0.0, 0.72)
+	_set_fade(_footer_layer, 0.38, 1.0)
+	resized.connect(_layout)
+	_layout()
+
+
+func _set_fade(layer: _Layer, in_end: float, out_start: float) -> void:
+	var mat := layer.material as ShaderMaterial
+	mat.set_shader_parameter("fade_in_end", in_end)
+	mat.set_shader_parameter("fade_out_start", out_start)
+
+
+func _layout() -> void:
+	header_height = _place(_header_layer, HEADER_MAX, 0.3)
+	var fh := _place(_footer_layer, FOOTER_MAX, 0.7)
+	_footer_layer.position.y = size.y - fh
+	queue_redraw()
+
+
+## Couvre la largeur ; si l'image devient trop haute, on n'en garde qu'une bande (ancrée par anchor_y).
+## Retourne la hauteur affichée.
+func _place(layer: _Layer, max_part: float, anchor_y: float) -> float:
+	var ts := layer.tex.get_size()
+	var k := size.x / ts.x
+	var h := ts.y * k
+	var src := Rect2(Vector2.ZERO, ts)
+	var cap := maxf(size.y * max_part, 1.0)
+	if h > cap:
+		var keep := cap / k
+		src = Rect2(0, (ts.y - keep) * anchor_y, ts.x, keep)
+		h = cap
+	layer.position = Vector2.ZERO
+	layer.size = Vector2(size.x, h)
+	layer.src = src
+	(layer.material as ShaderMaterial).set_shader_parameter("rect_h", h)
+	layer.queue_redraw()
+	return h
+
+
+func _draw() -> void:
+	# Roche répétée : mise à l'échelle sur la largeur, puis carrelée verticalement.
+	var k := size.x / rock.get_width()
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(k, k))
+	draw_texture_rect(rock, Rect2(Vector2.ZERO, size / k), true)
+	draw_set_transform(Vector2.ZERO)
+
+
+class _Layer:
+	extends Control
+	var tex: Texture2D
+	var src := Rect2()
+
+	func _draw() -> void:
+		draw_texture_rect_region(tex, Rect2(Vector2.ZERO, size), src)
