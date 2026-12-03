@@ -1,6 +1,7 @@
 class_name OfflineMenu
 extends Control
-## Écran « Hors ligne » (CdC §18) : mode, grotte, nombre et niveau des bots, durée, lancer, retour.
+## Écran « Solo » (hors ligne, CdC §18 ; refait le 03/12 au style de l'accueil) : mode, grotte, durée, nombre
+## de joueurs et niveau des bots, jouer, retour.
 ## Le joueur P1 peut aussi être un bot, pour regarder les bots jouer entre eux.
 
 signal play_requested(config: Dictionary)
@@ -21,6 +22,7 @@ var _quota_row: Control
 var _mode_hint: Label
 var _difficulty_row: Control
 var _level_rows: Array[Control] = []
+var _faces: Array[Control] = []
 
 
 func _ready() -> void:
@@ -34,52 +36,102 @@ func _ready() -> void:
 	if not _mode in GameConfig.MODES:
 		_mode = "rush"
 	_quota = int(Prefs.get_value("offline_quota", GameConfig.RACE_QUOTA))
-	UiKit.background(self)
-	var box := UiKit.column(self, 18)
-	box.add_child(UiKit.title("Hors ligne", 64))
+	var box := HomeKit.page(self, 10)
+	box.add_child(HomeKit.title_plate("Solo", "gamepad"))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	var pad := MarginContainer.new()   # place pour les ombres des panneaux
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["top", "left", "right", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 6)
+	scroll.add_child(pad)
+	var panels := VBoxContainer.new()
+	panels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panels.add_theme_constant_override("separation", 14)
+	pad.add_child(panels)
+
+	# --- Configuration de partie.
+	var game := _rows()
 	var modes := GameConfig.MODES.map(func(m: String) -> Array: return [GameConfig.MODE_NAMES[m], m])
-	box.add_child(UiKit.selector("Mode", modes, maxi(0, GameConfig.MODES.find(_mode)), func(v: Variant) -> void:
+	game.add_child(_selector("Mode", "flag", modes, maxi(0, GameConfig.MODES.find(_mode)), func(v: Variant) -> void:
 		_mode = str(v)
 		_refresh()))
-	_mode_hint = UiKit.label("", 22, Color(0.85, 0.8, 0.7))
+	_mode_hint = HomeKit.text("", 22, Color(0.88, 0.85, 0.92))
+	_mode_hint.add_theme_constant_override("outline_size", 6)
 	_mode_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mode_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(_mode_hint)
+	game.add_child(_mode_hint)
 	var quotas := GameConfig.RACE_QUOTAS.map(func(q: int) -> Array: return ["%d points" % q, q])
-	_quota_row = UiKit.selector("Quota", quotas, maxi(0, GameConfig.RACE_QUOTAS.find(_quota)),
+	_quota_row = _selector("Quota", "", quotas, maxi(0, GameConfig.RACE_QUOTAS.find(_quota)),
 		func(v: Variant) -> void: _quota = int(v))
-	box.add_child(_quota_row)
+	game.add_child(_quota_row)
 	var levels := LevelData.menu_entries(true)
-	box.add_child(UiKit.selector("Grotte", levels, maxi(0, levels.map(func(o: Array) -> String: return o[1]).find(_level_entry)),
+	game.add_child(_selector("Grotte", "cave", levels,
+		maxi(0, levels.map(func(o: Array) -> String: return o[1]).find(_level_entry)),
 		func(v: Variant) -> void:
 			_level_entry = str(v)
 			_refresh()))
-	_difficulty_row = UiKit.selector("Difficulté", LevelData.DIFFICULTIES, clampi(_difficulty - 1, 0, 4),
+	_difficulty_row = _selector("Difficulté", "difficulty", LevelData.DIFFICULTIES, clampi(_difficulty - 1, 0, 4),
 		func(v: Variant) -> void: _difficulty = int(v))
-	box.add_child(_difficulty_row)
-	box.add_child(UiKit.selector("Durée", DURATIONS, maxi(0, DURATIONS.map(func(o: Array) -> int: return o[1]).find(_duration)),
+	game.add_child(_difficulty_row)
+	game.add_child(_selector("Durée", "stopwatch", DURATIONS,
+		maxi(0, DURATIONS.map(func(o: Array) -> int: return o[1]).find(_duration)),
 		func(v: Variant) -> void: _duration = int(v)))
-	box.add_child(UiKit.selector("Joueurs", [["1", 1], ["2", 2], ["3", 3], ["4", 4]], _players - 1,
+	panels.add_child(TabbedPanel.new(HomeKit.tab("Configuration de partie", "pickaxes"), HomeKit.stone_panel(game, 40)))
+
+	# --- Joueurs : leur nombre, P1 (toi ou un bot), puis le niveau de chaque bot.
+	var team := _rows()
+	team.add_child(_selector("Nombre", "players", [["1", 1], ["2", 2], ["3", 3], ["4", 4]], _players - 1,
 		func(v: Variant) -> void:
 			_players = int(v)
 			_refresh()))
-	box.add_child(UiKit.selector("P1 (toi)", [["Humain", false], ["Bot", true]], 0, func(v: Variant) -> void:
+	team.add_child(_selector("P1 (toi)", "", [["Humain", false], ["Bot", true]], 0, func(v: Variant) -> void:
 		_p1_bot = bool(v)
-		_refresh()))
+		_refresh(), 0))
 	for i in 4:
-		var row := UiKit.selector("P%d bot" % (i + 1), LEVEL_OPTIONS, int(_levels[i]), func(v: Variant) -> void: _levels[i] = int(v))
+		var row := _selector("P%d bot" % (i + 1), "", LEVEL_OPTIONS, int(_levels[i]),
+			func(v: Variant) -> void: _levels[i] = int(v), i)
 		_level_rows.append(row)
-		box.add_child(row)
-	var filler := Control.new()
-	filler.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	box.add_child(filler)
-	var play := UiKit.button("Jouer", true)
+		team.add_child(row)
+	panels.add_child(TabbedPanel.new(HomeKit.tab("Joueurs", "group"), HomeKit.stone_panel(team, 40)))
+
+	var play := HomeKit.button("Jouer", BevelStyle.Kind.GOLD, 96)
+	play.add_theme_font_size_override("font_size", 54)
 	play.pressed.connect(_play)
 	box.add_child(play)
-	var back := UiKit.button("Retour")
+	var back := HomeKit.button("Retour", BevelStyle.Kind.STONE, 70)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.custom_minimum_size.x = 400
 	back.pressed.connect(func() -> void: back_requested.emit())
 	box.add_child(back)
 	_refresh()
+
+
+func _rows() -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	return v
+
+
+## Ligne de réglage compacte ; avatar >= 0 : portrait du mineur de cette place devant le libellé.
+func _selector(caption: String, icon_name: String, options: Array, index: int, on_change: Callable,
+		avatar := -1) -> PanelContainer:
+	var row := HomeKit.selector(caption, icon_name, options, index, on_change, true,
+		132.0 if icon_name != "" or avatar >= 0 else 198.0, 44.0)
+	if avatar >= 0:
+		var face := Control.new()
+		face.custom_minimum_size = Vector2(56, 56)
+		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		face.draw.connect(func() -> void:
+			HomeKit.draw_avatar(face, avatar, Looks.selected() if avatar == 0 and not _p1_bot else 0))
+		_faces.append(face)
+		var line := row.get_child(0)
+		line.add_child(face)
+		line.move_child(face, 0)
+		var cap := line.get_child(1) as Control
+	return row
 
 
 ## Une phrase par mode, sous le sélecteur.
@@ -97,6 +149,8 @@ func _refresh() -> void:
 	_mode_hint.text = MODE_HINTS.get(_mode, "")
 	for i in 4:
 		_level_rows[i].visible = i < _players and (i > 0 or _p1_bot)
+	for f in _faces:
+		f.queue_redraw()   # P1 : chapeau du joueur, ou mineur nu s'il est remplacé par un bot
 
 
 func _play() -> void:

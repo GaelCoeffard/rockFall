@@ -2,15 +2,14 @@ class_name MainMenu
 extends Control
 ## Page d'accueil (CdC §18, refaite d'après la maquette du 03/12) : décor de mine en haut, paroi rocheuse
 ## répétée au milieu, sol aux cristaux en bas (HomeBackdrop) ; logo, pseudo avec portrait du mineur,
-## panneau « Multijoueur » (créer, rejoindre, hors ligne, éditeur), Aventure solo, Mon mineur, Réglages,
+## panneau « Multijoueur » (créer, rejoindre, Mon mineur, éditeur), Solo (Aventure ou partie libre), Réglages,
 ## version et options avancées. Boutons en relief dessinés en StyleBox (BevelStyle) : doré, pierre, vert.
 
-signal offline_requested
 signal create_requested
 signal join_requested(code: String)
 signal advanced_requested
 signal settings_requested
-signal adventure_requested
+signal solo_requested
 signal looks_requested
 signal editor_requested
 
@@ -83,23 +82,18 @@ func _ready() -> void:
 	join_row.add_child(join)
 	inner.add_child(join_row)
 	var play_row := HomeKit.row()
-	var offline := HomeKit.button("Hors ligne", BevelStyle.Kind.STONE, 84, 84, HomeKit.icon("gamepad", 0.95))
-	offline.pressed.connect(func() -> void: offline_requested.emit())
-	play_row.add_child(offline)
+	var looks := HomeKit.button("Mon mineur", BevelStyle.Kind.STONE, 84, 92, _draw_my_miner)
+	looks.pressed.connect(func() -> void: looks_requested.emit())
+	play_row.add_child(looks)
 	var editor := HomeKit.button("Éditeur", BevelStyle.Kind.STONE, 84, 84, HomeKit.icon("editor", 1.0))
 	editor.pressed.connect(func() -> void: editor_requested.emit())
 	play_row.add_child(editor)
 	inner.add_child(play_row)
 	inner.add_child(HomeKit.separator())
-	inner.add_child(_adventure_button())
-	var row := HomeKit.row()
-	var looks := HomeKit.button("Mon mineur", BevelStyle.Kind.STONE, 84, 92, _draw_my_miner)
-	looks.pressed.connect(func() -> void: looks_requested.emit())
-	row.add_child(looks)
-	var settings := HomeKit.button("Réglages", BevelStyle.Kind.STONE, 84, 70, HomeKit.icon("gear", 0.9))
+	inner.add_child(_solo_button())
+	var settings := HomeKit.button("Réglages", BevelStyle.Kind.STONE, 80, 70, HomeKit.icon("gear", 0.9))
 	settings.pressed.connect(func() -> void: settings_requested.emit())
-	row.add_child(settings)
-	inner.add_child(row)
+	inner.add_child(settings)
 	box.add_child(TabbedPanel.new(HomeKit.tab("Multijoueur"), HomeKit.stone_panel(inner)))
 
 	_status = HomeKit.text("", 26, UiKit.ACCENT)
@@ -171,8 +165,9 @@ func _flex(ratio: float) -> Control:
 
 
 
-func _adventure_button() -> Button:
-	var b := HomeKit.button("", BevelStyle.Kind.GREEN, 104, 120, HomeKit.icon("scroll", 1.2, 0.04))
+## « Solo » : un seul bouton pour l'Aventure et les parties libres contre les bots (écran SoloMenu).
+func _solo_button() -> Button:
+	var b := HomeKit.button("", BevelStyle.Kind.GREEN, 108, 120, HomeKit.icon("gamepad", 1.05))
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -180,7 +175,7 @@ func _adventure_button() -> Button:
 	line.offset_bottom = -8
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 14)
-	var title := HomeKit.text("Aventure solo", 42, CREAM)
+	var title := HomeKit.text("Solo", 48, CREAM)
 	title.add_theme_color_override("font_outline_color", BevelStyle.PALETTES[BevelStyle.Kind.GREEN].outline)
 	title.add_theme_constant_override("outline_size", 10)
 	line.add_child(title)
@@ -197,7 +192,7 @@ func _adventure_button() -> Button:
 	b.add_child(line)
 	b.button_down.connect(func() -> void: line.position.y = 4)
 	b.button_up.connect(func() -> void: line.position.y = 0)
-	b.pressed.connect(func() -> void: adventure_requested.emit())
+	b.pressed.connect(func() -> void: solo_requested.emit())
 	return b
 
 

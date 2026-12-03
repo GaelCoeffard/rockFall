@@ -23,11 +23,16 @@ void fragment() {
 """
 
 var rock: Texture2D = load(DIR + "rock_texture.png")
-var header: Texture2D = load(DIR + "header.png")
+var header: Texture2D
 var footer: Texture2D = load(DIR + "footer.png")
 var _header_layer := _Layer.new()
 var _footer_layer := _Layer.new()
 var header_height := 0.0   ## hauteur affichée du header (pour placer le logo)
+
+
+## header_file : image du haut, dans assets/ui/home/ (chaque page peut avoir la sienne).
+func _init(header_file := "header.png") -> void:
+	header = load(DIR + header_file)
 
 
 func _ready() -> void:

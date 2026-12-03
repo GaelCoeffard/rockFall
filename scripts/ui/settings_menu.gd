@@ -1,6 +1,7 @@
 class_name SettingsMenu
 extends Control
-## Écran « Réglages » (phase 7) : son, commandes tactiles, vibrations, affichage et performances.
+## Écran « Réglages » (phase 7, refait le 03/12 au style de l'accueil) : son, commandes tactiles, vibrations,
+## affichage et performances.
 ## Chaque changement est enregistré et appliqué tout de suite (Settings) ; les commandes et l'affichage
 ## valent à partir de la prochaine partie.
 
@@ -18,36 +19,39 @@ const FPS := [["60 img/s", 60], ["30 img/s", 30]]
 const ZOOMS := [["Proche (9)", 9], ["Normal (11)", 11], ["Large (13)", 13]]
 
 var _box: VBoxContainer
+var _rows: VBoxContainer
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	UiKit.background(self)
 	_build()
 
 
 func _build() -> void:
-	for c in get_children().slice(3):   # garde le fond (3 calques), reconstruit le reste
+	for c in get_children():
+		remove_child(c)
 		c.queue_free()
-	var margin := UiKit.safe_margin(self, 40, 50, 40)
-	add_child(margin)
-	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 16)
-	margin.add_child(outer)
-	outer.add_child(UiKit.title("Réglages", 64))
+	var outer := HomeKit.page(self, 10, "header_settings.png")
+	outer.add_child(HomeKit.title_plate("Réglages", "gear"))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	outer.add_child(scroll)
+	var pad := MarginContainer.new()   # place pour les ombres des panneaux
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_theme_constant_override("margin_top", 4)
+	pad.add_theme_constant_override("margin_left", 4)
+	pad.add_theme_constant_override("margin_right", 4)
+	pad.add_theme_constant_override("margin_bottom", 8)
+	scroll.add_child(pad)
 	_box = VBoxContainer.new()
 	_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_box.add_theme_constant_override("separation", 12)
-	scroll.add_child(_box)
+	_box.add_theme_constant_override("separation", 10)
+	pad.add_child(_box)
 
-	_section("Son")
+	_section("Son", "sound")
 	_row("Musique", "music_volume", PERCENTS)
 	_row("Effets", "sfx_volume", PERCENTS)
-	_section("Commandes")
+	_section("Commandes", "gamepad")
 	_row("Taille", "controls_scale", SIZES)
 	_row("Opacité", "controls_opacity", OPACITIES)
 	_row("Main", "left_handed", HANDS)
@@ -55,35 +59,35 @@ func _build() -> void:
 	_row("Vibrer", "vibration", YES_NO, func(v: Variant) -> void:
 		if v:
 			Haptics.pulse(Haptics.SECURE))
-	_section("Affichage")
+	_section("Affichage", "screen")
 	_row("Vue", "camera_cells", ZOOMS)
 	_row("Fluidité", "fps", FPS)
 	_row("Lumières", "lights", YES_NO)
 	_row("Compteur", "show_fps", YES_NO)
-	var hint := UiKit.label("30 img/s et « Lumières : Non » économisent la batterie sur les petits téléphones. "
-		+ "Le compteur affiche les performances en partie.", 22, Color(0.8, 0.75, 0.7))
+	var hint := HomeKit.text("30 img/s et « Lumières : Non » économisent la batterie sur les petits téléphones. "
+		+ "Le compteur affiche les performances en partie.", 22, Color(0.85, 0.82, 0.9))
+	hint.add_theme_constant_override("outline_size", 6)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box.add_child(hint)
 
-	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 14)
-	var reset := UiKit.button("Par défaut")
-	reset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bottom := HomeKit.row()
+	var reset := HomeKit.button("Par défaut", BevelStyle.Kind.STONE, 80)
 	reset.pressed.connect(func() -> void:
 		Settings.reset()
-		_build())
+		_build.call_deferred())
 	bottom.add_child(reset)
-	var back := UiKit.button("Retour", true)
-	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var back := HomeKit.button("Retour", BevelStyle.Kind.GOLD, 80)
 	back.pressed.connect(func() -> void: back_requested.emit())
 	bottom.add_child(back)
 	outer.add_child(bottom)
 
 
-func _section(text: String) -> void:
-	var l := UiKit.label(text, 34, UiKit.ACCENT)
-	l.add_theme_font_override("font", UiKit.bold())
-	_box.add_child(l)
+## Nouveau panneau de pierre, avec son onglet (icône + titre) en haut à gauche.
+func _section(text: String, icon_name: String) -> void:
+	_rows = VBoxContainer.new()
+	_rows.add_theme_constant_override("separation", 4)
+	_box.add_child(TabbedPanel.new(HomeKit.tab(text, icon_name), HomeKit.stone_panel(_rows, 36), 28.0))
 
 
 ## Une ligne « < valeur > » liée à un réglage ; la valeur enregistrée est retrouvée dans les options.
@@ -93,7 +97,7 @@ func _row(caption: String, key: String, options: Array, extra := Callable()) -> 
 	for i in options.size():
 		if options[i][1] == current:
 			index = i
-	_box.add_child(UiKit.selector(caption, options, index, func(v: Variant) -> void:
+	_rows.add_child(HomeKit.selector(caption, "", options, index, func(v: Variant) -> void:
 		Settings.set_value(key, v)
 		if extra.is_valid():
-			extra.call(v)))
+			extra.call(v), true, 170.0, 44.0))

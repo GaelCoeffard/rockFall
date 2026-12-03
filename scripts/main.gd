@@ -42,7 +42,7 @@ func _status(text: String) -> void:
 func show_main_menu() -> void:
 	_pending = Callable()
 	var menu := MainMenu.new()
-	menu.offline_requested.connect(show_offline_menu)
+	menu.solo_requested.connect(show_solo)
 	menu.create_requested.connect(func() -> void:
 		var n := menu.player_name()
 		_with_connection(func() -> void: Net.create_room(n, Looks.selected())))
@@ -51,16 +51,24 @@ func show_main_menu() -> void:
 		_with_connection(func() -> void: Net.join_room(code, n, Looks.selected())))
 	menu.advanced_requested.connect(show_advanced)
 	menu.settings_requested.connect(show_settings)
-	menu.adventure_requested.connect(show_adventure)
 	menu.looks_requested.connect(show_looks)
 	menu.editor_requested.connect(show_editor_menu)
+	_swap(menu)
+
+
+## Choix du jeu en solo : Aventure (niveaux et étoiles) ou partie libre (écran OfflineMenu, avec des bots).
+func show_solo() -> void:
+	var menu := SoloMenu.new()
+	menu.adventure_requested.connect(show_adventure)
+	menu.free_requested.connect(show_offline_menu)
+	menu.back_requested.connect(show_main_menu)
 	_swap(menu)
 
 
 func show_adventure() -> void:
 	var menu := AdventureMenu.new()
 	menu.play_requested.connect(start_game)
-	menu.back_requested.connect(show_main_menu)
+	menu.back_requested.connect(show_solo)
 	_swap(menu)
 
 
@@ -98,7 +106,7 @@ func show_looks() -> void:
 func show_offline_menu() -> void:
 	var menu := OfflineMenu.new()
 	menu.play_requested.connect(start_game)
-	menu.back_requested.connect(show_main_menu)
+	menu.back_requested.connect(show_solo)
 	_swap(menu)
 
 
@@ -203,5 +211,7 @@ func _notification(what: int) -> void:
 		get_tree().quit()
 	elif current is EditorScreen:
 		(current as EditorScreen).go_back()
+	elif current is AdventureMenu or current is OfflineMenu:
+		show_solo()
 	else:
 		show_main_menu()
