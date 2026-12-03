@@ -4,7 +4,8 @@ extends RefCounted
 
 ## MAGMA : se propage dans la terre et le vide, tue ce qu'il recouvre (MagmaSystem).
 ## EXIT : sortie de l'Aventure (phase 8), fermée comme un mur tant que le quota n'est pas atteint.
-enum Terrain { EMPTY, DIRT, WALL, CRACKED_WALL, EXTRACTION, MAGMA, EXIT }
+## MAGIC_WALL : mur magique (MagicWallSystem) ; un objet qui tombe le traverse et change de nature.
+enum Terrain { EMPTY, DIRT, WALL, CRACKED_WALL, EXTRACTION, MAGMA, EXIT, MAGIC_WALL }
 ## SUPPORT_ITEM et DYNAMITE_ITEM : caisses de gadgets à ramasser (ne tombent pas).
 ## GADGET_ITEM : caisse mystère (phase 8), donne un gadget spécial tiré au sort (Cell.Gadget).
 enum Obj { NONE, ROCK, SAPPHIRE, EMERALD, AMETHYST, RUBY, SUN_CRYSTAL, SUPPORT_ITEM, DYNAMITE_ITEM, GADGET_ITEM }
@@ -54,6 +55,11 @@ static func turn(dir: int, clockwise: bool) -> int:
 
 static func opposite(dir: int) -> int:
 	return ((dir + 1) % 4) + 1
+
+
+## Mur qu'aucun outil ne détruit (dynamite, foreuse) : mur standard ou mur magique.
+static func is_hard_wall(t: int) -> bool:
+	return t == Terrain.WALL or t == Terrain.MAGIC_WALL
 
 
 static func falls(o: int) -> bool:

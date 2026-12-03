@@ -123,3 +123,64 @@ static func cracked_wall(ci: CanvasItem, art: ArtSet, r: Rect2, cell: Vector2i) 
 	var s := r.size.x
 	var pulse := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.004 + r.position.x * 0.01)
 	ci.draw_rect(r.grow(-s * 0.04), Color(1.0, 0.6, 0.15, 0.35 * pulse), false, s * 0.04)
+
+
+## Mur magique : pierre bleu-violet gravée d'une rune (une des trois, selon la case).
+## En sommeil : rune éteinte qui respire à peine. Actif : la pierre s'illumine, la rune brille en cyan et des
+## étincelles descendent à travers le mur ; il clignote pendant ses 5 dernières secondes (secs_left).
+## art null : rendu provisoire sans texture.
+static func magic_wall(ci: CanvasItem, art: ArtSet, r: Rect2, cell: Vector2i, active: bool, secs_left := 0.0) -> void:
+	var s := r.size.x
+	var now := Time.get_ticks_msec() / 1000.0
+	var h := absi((cell.x * 73856093) ^ (cell.y * 19349663))
+	if art != null:
+		ci.draw_texture_rect_region(art.wall_16, r, ArtSet.region16(art.wall_16, cell, ArtSet.WALL_CELLS),
+			Color(0.62, 0.56, 1.0))
+	else:
+		ci.draw_rect(r, Color(0.3, 0.26, 0.52))
+	ci.draw_rect(r, Color(0.22, 0.08, 0.45, 0.35))
+	var c := r.get_center()
+	var k := s / 64.0
+	var glyph := _rune(h % 3, c, k)
+	var frame_col := Color(0.55, 0.4, 0.95, 0.7)
+	if not active:
+		var breath := 0.45 + 0.1 * sin(now * 1.5 + h)
+		for line in glyph:
+			ci.draw_polyline(line, Color(0.08, 0.03, 0.15, 0.8), 6 * k)
+			ci.draw_polyline(line, Color(0.7, 0.55, 1.0, breath), 3 * k)
+	else:
+		var on := 1.0
+		if secs_left < 5.0:
+			on = 0.35 + 0.65 * float(sin(now * (10.0 + (5.0 - secs_left) * 3.0)) > -0.3)
+		var pulse := 0.5 + 0.5 * sin(now * 6.0 + (cell.x + cell.y) * 0.8)
+		ci.draw_rect(r, Color(0.55, 0.3, 1.0, (0.25 + 0.2 * pulse) * on))
+		for line in glyph:
+			ci.draw_polyline(line, Color(0.45, 0.85, 1.0, 0.35 * on), 12 * k)
+			ci.draw_polyline(line, Color(0.85, 1.0, 1.0, on), 4 * k)
+		for n in 3:
+			var f := fposmod(now * 0.9 + n / 3.0 + (h % 97) / 97.0, 1.0)
+			var x := r.position.x + s * (0.2 + 0.6 * fposmod(n * 0.37 + (h % 13) / 13.0, 1.0))
+			ci.draw_circle(Vector2(x, r.position.y + s * f), (3.5 - 2.0 * f) * k, Color(0.9, 0.95, 1.0, (1.0 - f) * on))
+		frame_col = Color(0.6, 0.9, 1.0, (0.6 + 0.4 * pulse) * on)
+	ci.draw_rect(r.grow(-s * 0.04), frame_col, false, s * 0.04)
+
+
+## Tracés d'une rune (case de 64 px de référence, k = échelle) : flèches vers le bas, losange, cercle croisé.
+static func _rune(kind: int, c: Vector2, k: float) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	match kind:
+		0:
+			for dy in [-10.0, 6.0]:
+				out.append(PackedVector2Array([c + Vector2(-12, dy - 4) * k, c + Vector2(0, dy + 6) * k, c + Vector2(12, dy - 4) * k]))
+		1:
+			out.append(PackedVector2Array([c + Vector2(0, -16) * k, c + Vector2(11, 0) * k, c + Vector2(0, 16) * k,
+				c + Vector2(-11, 0) * k, c + Vector2(0, -16) * k]))
+			out.append(PackedVector2Array([c + Vector2(0, -22) * k, c + Vector2(0, 22) * k]))
+		_:
+			var ring := PackedVector2Array()
+			for n in 17:
+				ring.append(c + Vector2(cos(TAU * n / 16.0), sin(TAU * n / 16.0)) * 13.0 * k)
+			out.append(ring)
+			out.append(PackedVector2Array([c + Vector2(-18, 0) * k, c + Vector2(18, 0) * k]))
+			out.append(PackedVector2Array([c + Vector2(0, -18) * k, c + Vector2(0, 18) * k]))
+	return out

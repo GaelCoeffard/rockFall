@@ -26,7 +26,7 @@ const CRYSTAL_COLORS := {
 const FX_COLORS := {"shield": Color(0.5, 0.85, 1.0), "magnet": Color(1.0, 0.4, 0.4), "teleport": Color(0.8, 0.5, 1.0),
 	"exit_open": Color(0.5, 1.0, 0.7)}
 const LONG_FX := {"death": 1.0, "eliminated": 1.0, "exit_open": 1.0, "explosion": 0.6, "drill": 0.6, "magnet": 0.6,
-	"teleport": 0.6, "shield": 0.6}
+	"teleport": 0.6, "shield": 0.6, "magic_pass": 0.6, "magic_wall_on": 0.8, "magic_wall_off": 0.9}
 
 var session: GameSession
 var local_id := 1
@@ -64,6 +64,12 @@ func _on_stepped(events: Array[Dictionary]) -> void:
 					"radius": e.get("radius", 1)})
 				if e.type == "teleport":
 					_flashes.append({"cell": e.from, "kind": "teleport", "start": session.sim.tick, "obj": 0, "radius": 1})
+			"magic_pass":
+				_flashes.append({"cell": e.cell, "kind": "magic_pass", "start": session.sim.tick, "obj": e.turned,
+					"radius": 1, "destroyed": e.destroyed})
+			"magic_wall_on", "magic_wall_off":
+				for c: Vector2i in e.cells:
+					_flashes.append({"cell": c, "kind": e.type, "start": session.sim.tick, "obj": 0, "radius": 1})
 			"drill", "quake":
 				for c: Vector2i in e.cells:
 					_flashes.append({"cell": c, "kind": "drill", "start": session.sim.tick, "obj": 0, "radius": 1})
@@ -202,6 +208,8 @@ func _draw_terrain(c: Vector2i, ter: int) -> void:
 			draw_rect(r.grow(-2), Color(1.0, 0.3, 0.0), false, 2)
 		Cell.Terrain.EXIT:
 			GadgetArt.exit_door(self, r, session.sim.exit_open)
+		Cell.Terrain.MAGIC_WALL:
+			GadgetArt.magic_wall(self, null, r, c, session.sim.magic_wall_end > 0, MagicWallSystem.seconds_left(session.sim))
 		Cell.Terrain.EXTRACTION:
 			draw_rect(r.grow(-3), Color(0.1, 0.5, 0.2))
 			draw_rect(r.grow(-3), Color(0.3, 1.0, 0.4), false, 4)
@@ -388,6 +396,8 @@ func _draw_flashes(t: float) -> void:
 				draw_circle(p, S * 0.4 * (1 - k), Color(col, 0.4 * (1 - k)))
 			"eliminated":
 				draw_arc(p, 20 + 40 * k, 0, TAU, 24, Color(1, 0.3, 0.3, 1 - k), 5)
+			"magic_pass", "magic_wall_on", "magic_wall_off":
+				_draw_magic_fx(f, p, k)
 			"death":
 				draw_line(p + Vector2(-16, -16), p + Vector2(16, 16), Color(1, 0.2, 0.2, 1 - k), 6)
 				draw_line(p + Vector2(16, -16), p + Vector2(-16, 16), Color(1, 0.2, 0.2, 1 - k), 6)
@@ -428,6 +438,8 @@ func _draw_art(sim: GameSimulation, rect: Rect2i, t: float) -> void:
 					GadgetArt.cracked_wall(self, art, r, c)
 				Cell.Terrain.MAGMA:
 					draw_texture_rect_region(art.magma, r, ArtSet.region(int(now * 8.0 + h) % 16))
+				Cell.Terrain.MAGIC_WALL:
+					GadgetArt.magic_wall(self, art, r, c, sim.magic_wall_end > 0, MagicWallSystem.seconds_left(sim))
 				_:
 					_draw_cave_bg(c, r)
 					if ter == Cell.Terrain.DIRT:
@@ -582,6 +594,10 @@ func _draw_art_flashes(t: float) -> void:
 					for n in 8:
 						var a := TAU * n / 8.0
 						_star(p + Vector2(cos(a), sin(a)) * (10.0 + 46.0 * k), 10.0 * (1.0 - k) + 2.0, Color(1.0, 0.8, 1.0, 1.0 - k))
+			"magic_pass", "magic_wall_on", "magic_wall_off":
+				var life: float = LONG_FX[f.kind]
+				if age <= life:
+					_draw_magic_fx(f, p, age / life)
 			"support_destroyed":
 				var life := 0.45
 				if age <= life:
@@ -604,3 +620,23 @@ func _star(c: Vector2, r: float, col: Color) -> void:
 		var a := TAU * k / 8.0 - PI * 0.5
 		pts.append(c + Vector2(cos(a), sin(a)) * rr)
 	draw_colored_polygon(pts, col)
+
+
+## Effets du mur magique (k : avancement de 0 à 1). Passage : gerbe d'étincelles à la couleur de ce qui sort
+## (grise si l'objet est détruit) ; activation : onde cyan ; extinction : la lueur retombe en poussière.
+func _draw_magic_fx(f: Dictionary, p: Vector2, k: float) -> void:
+	match f.kind:
+		"magic_pass":
+			var col := Color(0.7, 0.7, 0.75) if f.get("destroyed", false) \
+				else CRYSTAL_COLORS.get(f.obj, Color(0.85, 0.85, 0.9)) as Color
+			for n in 7:
+				var a := PI * 0.15 + PI * 0.7 * n / 6.0   # vers le bas : l'objet sort sous le mur
+				_star(p + Vector2(cos(a), sin(a)) * (10.0 + 40.0 * k), 9.0 * (1.0 - k) + 2.0, Color(col.lightened(0.3), 1.0 - k))
+			draw_circle(p, S * 0.45 * (1.0 - k), Color(0.7, 0.9, 1.0, 0.45 * (1.0 - k)))
+		"magic_wall_on":
+			draw_arc(p, S * (0.2 + 0.7 * k), 0, TAU, 32, Color(0.6, 0.95, 1.0, 1.0 - k), 6)
+		"magic_wall_off":
+			draw_rect(Rect2(p - Vector2(S, S) * 0.5, Vector2(S, S)), Color(0.6, 0.4, 1.0, 0.6 * (1.0 - k)))
+			for n in 5:
+				var dx := (n - 2) * 12.0
+				draw_circle(p + Vector2(dx, S * 0.2 + 20.0 * k), 6.0 * (1.0 - k) + 1.0, Color(0.75, 0.7, 0.85, 0.7 * (1.0 - k)))

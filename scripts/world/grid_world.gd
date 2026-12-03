@@ -26,6 +26,7 @@ const CHARS := {
 	"h": [Cell.Terrain.EMPTY, Cell.Obj.NONE],   # chasseur (créature, phase 8)
 	"m": [Cell.Terrain.DIRT, Cell.Obj.NONE],    # taupe (créature, phase 8), dans la terre
 	"X": [Cell.Terrain.EXIT, Cell.Obj.NONE],    # sortie de l'Aventure (phase 8)
+	"M": [Cell.Terrain.MAGIC_WALL, Cell.Obj.NONE],   # mur magique
 	"?": [Cell.Terrain.EMPTY, Cell.Obj.GADGET_ITEM],   # caisse mystère (phase 8)
 }
 const CREATURE_CHARS := {"b": Cell.Creature.BEETLE, "f": Cell.Creature.BUTTERFLY, "h": Cell.Creature.HUNTER,

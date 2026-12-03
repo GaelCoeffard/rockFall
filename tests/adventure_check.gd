@@ -30,7 +30,7 @@ func _init() -> void:
 		if not errors.is_empty():
 			failures += 1
 			print("    ", errors)
-	var ok := failures == 0 and files.size() == 15 and solved_levels * 2 >= files.size()
+	var ok := failures == 0 and files.size() == 16 and solved_levels * 2 >= files.size()
 	print("%d niveaux, %d réussis par le bot" % [files.size(), solved_levels])
 	print("RESULT ", "OK" if ok else "FAIL")
 	quit(0 if ok else 1)

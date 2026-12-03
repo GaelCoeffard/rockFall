@@ -57,6 +57,7 @@ func _init() -> void:
 	_check_bot_levels()
 	# Magma
 	_check_magma()
+	_check_magic_wall()
 	# Phase 8 : modes, gadgets spéciaux, créatures
 	_check_adventure_exit()
 	_check_race_mode()
@@ -900,6 +901,60 @@ func _check_magma() -> void:
 
 
 # --- Phase 8 ---------------------------------------------------------------------------------
+
+
+func _check_magic_wall() -> void:
+	var cave := ["#####", "#.O.#", "#...#", "#.M.#", "#1..#", "#####"]
+	var sim := _sim(cave, 1, {"magic_wall_ticks": 30})
+	var seen_on := false
+	for t in 12:
+		_run(sim, 1)
+		seen_on = seen_on or _has_event(sim, "magic_wall_on")
+	_expect(_obj(sim, 2, 4) == GameConfig.MAGIC_WALL_CRYSTAL and _obj(sim, 2, 1) == Cell.Obj.NONE
+		and _obj(sim, 2, 2) == Cell.Obj.NONE, "mur magique : un rocher qui tombe le traverse et devient un saphir")
+	_expect(seen_on and sim.magic_wall_end > sim.tick, "mur magique : s'active au premier passage")
+	_expect(sim.world.terrain_at(Vector2i(2, 3)) == Cell.Terrain.MAGIC_WALL, "mur magique : reste magique pendant l'activité")
+	_run(sim, 30)
+	_expect(sim.world.terrain_at(Vector2i(2, 3)) == Cell.Terrain.WALL and sim.magic_wall_end == -1,
+		"mur magique : devient un mur standard au bout du délai")
+	sim.world.obj[sim.world.idx(Vector2i(2, 1))] = Cell.Obj.ROCK
+	_run(sim, 12)
+	_expect(_obj(sim, 2, 2) == Cell.Obj.ROCK and _obj(sim, 2, 4) == GameConfig.MAGIC_WALL_CRYSTAL,
+		"mur magique éteint : le rocher se pose dessus, plus de passage")
+	sim = _sim(["#####", "#.e.#", "#...#", "#.M.#", "#1..#", "#####"])
+	_run(sim, 12)
+	_expect(_obj(sim, 2, 4) == Cell.Obj.ROCK, "mur magique : un cristal qui le traverse devient un rocher")
+	sim = _sim(["#####", "#.O.#", "#...#", "#.M.#", "#1:.#", "#####"])
+	_run(sim, 12)
+	var left := 0
+	for o in sim.world.obj:
+		if o != Cell.Obj.NONE:
+			left += 1
+	_expect(left == 0 and sim.world.terrain_at(Vector2i(2, 4)) == Cell.Terrain.DIRT and sim.magic_wall_end > 0,
+		"mur magique : case dessous occupée, l'objet est détruit (le mur s'active quand même)")
+	sim = _sim(["#####", "#.O.#", "#...#", "#.M.#", "#.1.#", "#####"])
+	sim.miners[0].invulnerable = 0
+	_run(sim, 12)
+	_expect(sim.miners[0].alive and _obj(sim, 2, 4) == Cell.Obj.NONE and _obj(sim, 2, 1) == Cell.Obj.NONE,
+		"mur magique : mineur sous le mur, l'objet est détruit et le mineur épargné")
+	sim = _sim(["#####", "#.O.#", "#.M.#", "#1..#", "#####"])
+	_run(sim, 20)
+	_expect(_obj(sim, 2, 1) == Cell.Obj.ROCK and sim.magic_wall_end == 0, "mur magique : un rocher posé dessus ne passe pas")
+	sim = _sim(["######", "#1M..#", "######"], 1, {"dynamite_fuse_ticks": 2})
+	_move(sim, 1, R)
+	_expect(sim.miners[0].cell == Vector2i(1, 1), "mur magique : infranchissable pour le mineur")
+	_act(sim, 1, MinerInput.Action.DYNAMITE)
+	_run(sim, 4)
+	_expect(sim.world.terrain_at(Vector2i(2, 1)) == Cell.Terrain.MAGIC_WALL, "mur magique : résiste à la dynamite")
+	# Instantané réseau : l'état du mur magique suit la resynchronisation.
+	var a := _sim(cave, 1, {"magic_wall_ticks": 30})
+	var b := _sim(cave, 1, {"magic_wall_ticks": 30})
+	_run(a, 8)
+	b.import_state(a.export_state())
+	_expect(b.magic_wall_end == a.magic_wall_end and b.state_hash() == a.state_hash(), "mur magique : instantané identique")
+	_run(a, 40)
+	_run(b, 40)
+	_expect(a.state_hash() == b.state_hash() and a.magic_wall_end == -1, "mur magique : déterministe après resynchronisation")
 
 func _check_adventure_exit() -> void:
 	var sim := _sim([

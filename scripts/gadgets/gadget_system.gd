@@ -134,7 +134,7 @@ static func _drill(sim: GameSimulation, m: Miner) -> void:
 		if not w.in_bounds(c):
 			break
 		var ter := w.terrain_at(c)
-		if ter == Cell.Terrain.WALL or ter == Cell.Terrain.EXTRACTION or ter == Cell.Terrain.EXIT:
+		if Cell.is_hard_wall(ter) or ter == Cell.Terrain.EXTRACTION or ter == Cell.Terrain.EXIT:
 			break
 		if ter == Cell.Terrain.DIRT or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA:
 			w.set_terrain(c, Cell.Terrain.EMPTY)
@@ -238,7 +238,7 @@ static func _blast_cell(sim: GameSimulation, c: Vector2i) -> void:
 	var w := sim.world
 	var i := w.idx(c)
 	var ter := w.terrain[i]
-	if ter == Cell.Terrain.WALL or ter == Cell.Terrain.EXTRACTION or ter == Cell.Terrain.EXIT:
+	if Cell.is_hard_wall(ter) or ter == Cell.Terrain.EXTRACTION or ter == Cell.Terrain.EXIT:
 		return
 	if ter == Cell.Terrain.DIRT or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA:
 		w.terrain[i] = Cell.Terrain.EMPTY

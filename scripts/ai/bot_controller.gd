@@ -189,7 +189,7 @@ func _build_costs(sim: GameSimulation, m: Miner) -> void:
 	for i in n:
 		var ter := w.terrain[i]
 		var o := w.obj[i]
-		if ter == Cell.Terrain.WALL or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA or o == Cell.Obj.ROCK \
+		if Cell.is_hard_wall(ter) or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA or o == Cell.Obj.ROCK \
 				or (ter == Cell.Terrain.EXIT and not sim.exit_open):
 			_costs[i] = -1
 			continue
@@ -268,7 +268,7 @@ func _flee_dir(sim: GameSimulation, m: Miner) -> int:
 		if (ter == Cell.Terrain.EMPTY or ter == Cell.Terrain.DIRT or ter == Cell.Terrain.EXTRACTION) \
 				and w.obj_at(c) != Cell.Obj.ROCK and sim.creature_at(c) == null and not _threatened(sim, c):
 			return d
-	return Cell.Dir.DOWN if w.terrain_at(m.cell + Vector2i.DOWN) != Cell.Terrain.WALL and w.obj_at(m.cell + Vector2i.DOWN) != Cell.Obj.ROCK else Cell.Dir.NONE
+	return Cell.Dir.DOWN if not Cell.is_hard_wall(w.terrain_at(m.cell + Vector2i.DOWN)) and w.obj_at(m.cell + Vector2i.DOWN) != Cell.Obj.ROCK else Cell.Dir.NONE
 
 
 static func _dir_to(from: Vector2i, to: Vector2i) -> int:

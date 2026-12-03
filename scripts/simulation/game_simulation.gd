@@ -36,6 +36,7 @@ var magma_fast_percent: int = GameConfig.MAGMA_FAST_PERCENT
 var magma_max_cells: int = GameConfig.MAGMA_MAX_CELLS
 var hunter_move_ticks: int = GameConfig.HUNTER_MOVE_TICKS
 var mole_move_ticks: int = GameConfig.MOLE_MOVE_TICKS
+var magic_wall_ticks: int = GameConfig.MAGIC_WALL_TICKS
 # Mode de jeu (phase 8) : voir GameMode.create. quota : butin visé (Course, Expédition, Aventure ; 0 = valeur
 # par défaut du mode) ; lives : vies par mineur (0 = illimitées) ; bonus : butin des 3 étoiles (Aventure).
 var mode_id := "rush"
@@ -43,6 +44,8 @@ var quota: int = 0
 var lives: int = 0
 var bonus: int = 0
 var exit_open := false      ## Aventure : la sortie s'est ouverte (quota atteint)
+## Murs magiques (tous ensemble) : 0 = en sommeil, > 0 = actifs jusqu'à ce tick, -1 = éteints (murs standard).
+var magic_wall_end := 0
 
 
 ## players : [{id, name}], dans l'ordre des places P1..P4 ; il faut un départ par joueur.
@@ -79,6 +82,7 @@ func step(inputs: Dictionary) -> void:
 	GravitySystem.step(self)
 	CreatureSystem.step(self)
 	MagmaSystem.step(self)
+	MagicWallSystem.step(self)
 	SpawnSystem.step(self)
 	mode.step(self)
 
@@ -106,6 +110,7 @@ func leave(id: int) -> void:
 func export_state() -> Dictionary:
 	var d := {
 		"tick": tick, "finished": finished, "rng": rng.state, "exit_open": exit_open,
+		"magic_wall_end": magic_wall_end,
 		# Copies : les tableaux « Packed » sont partagés entre variables, pas recopiés à l'affectation.
 		"terrain": world.terrain.duplicate(), "obj": world.obj.duplicate(), "state": world.state.duplicate(),
 		"timer": world.timer.duplicate(), "structure": world.structure.duplicate(),
@@ -123,6 +128,7 @@ func import_state(d: Dictionary) -> void:
 	finished = bool(d.finished)
 	rng.state = int(d.rng)
 	exit_open = bool(d.get("exit_open", false))
+	magic_wall_end = int(d.get("magic_wall_end", 0))
 	world.terrain = d.terrain
 	world.obj = d.obj
 	world.state = d.state
@@ -185,6 +191,11 @@ func charge_at(c: Vector2i) -> Charge:
 	return null
 
 
+## Les murs magiques laissent passer les objets (en sommeil ou actifs, pas une fois éteints).
+func magic_wall_open() -> bool:
+	return magic_wall_end >= 0
+
+
 ## Case libre pour un objet : vide, sans objet, sans structure, sans mineur ni créature.
 func is_free(c: Vector2i) -> bool:
 	return world.is_open_for_object(c) and miner_at(c) == null and creature_at(c) == null
@@ -223,6 +234,7 @@ func state_hash() -> String:
 	head.put_32(rng.state)
 	head.put_32(int(finished))
 	head.put_32(int(exit_open))
+	head.put_32(magic_wall_end)
 	ctx.update(head.data_array)
 	ctx.update(world.encode_state())
 	for m in miners:

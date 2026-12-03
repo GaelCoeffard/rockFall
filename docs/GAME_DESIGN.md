@@ -65,6 +65,18 @@ Commandes : bouton Interaction / Espace, bouton Étai / E, bouton TNT / F. Les a
 - La dynamite le détruit (case vide). Les bots l'évitent et se tiennent à distance.
 - Chaque niveau peut changer ces réglages (`rules`, voir LEVEL_FORMAT.md).
 
+## Mur magique
+
+- Case de terrain `M`. Infranchissable pour les mineurs et les créatures, indestructible (dynamite, foreuse).
+- Un rocher ou un cristal qui **tombe** sur le mur le traverse : un rocher ressort en saphir **(défaut)**, un
+  cristal (quel qu'il soit) ressort en rocher, et continue de tomber. Un objet simplement posé dessus ne passe pas.
+- Si la case sous le mur n'est pas libre (terre, mur, objet, mineur, créature), l'objet qui passe est détruit.
+- Tous les murs magiques de la grotte partagent le même état : en sommeil au départ, ils s'activent au premier
+  objet qui en traverse un et restent actifs 30 s **(défaut)**. Ensuite ils deviennent des murs standard,
+  définitivement.
+- Affichage : pierre violette à rune éteinte en sommeil ; rune cyan lumineuse et étincelles quand il est actif ;
+  il clignote pendant ses 5 dernières secondes.
+
 ## Niveaux prédéfinis
 
 8 séries originales, chacune en 5 difficultés (40 × 24, symétriques, un départ par coin) :

@@ -37,6 +37,7 @@ Fichiers dans `data/levels/`. Chargés par `LevelData.load_json()` puis `GridWor
 | `h` | chasseur (phase 8, sur une case vide) |
 | `m` | taupe (phase 8, posée dans la terre) |
 | `X` | sortie de l'Aventure (phase 8), fermée jusqu'au quota |
+| `M` | mur magique (voir GAME_DESIGN.md) |
 
 Règles de conception : un objet posé au départ doit être stable (rien de vide dessous, pas de roulement possible),
 sinon il tombe dès le début. Le test `sim_check.gd` vérifie que la grotte de démonstration est stable.

@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Palette, dans l'ordre affiché : [caractère, nom].
 const ITEMS := [
-	[":", "Terre"], [".", "Vide"], ["#", "Mur"], ["%", "Mur fissuré"], ["~", "Magma"], ["O", "Rocher"],
+	[":", "Terre"], [".", "Vide"], ["#", "Mur"], ["%", "Mur fissuré"], ["M", "Mur magique"], ["~", "Magma"], ["O", "Rocher"],
 	["H", "Étai en bois"], ["E", "Extraction"], ["X", "Sortie (Aventure)"],
 	["s", "Saphir (1)"], ["e", "Émeraude (3)"], ["a", "Améthyste (5)"], ["r", "Rubis (10)"],
 	["g", "Cristal solaire (25)"], ["S", "Caisse d'étais"], ["D", "Caisse de dynamite"], ["?", "Caisse mystère"],
@@ -37,6 +37,9 @@ static func draw_cell(ci: CanvasItem, ch: String, r: Rect2, cell := Vector2i.ZER
 			return
 		"~":
 			ci.draw_texture_rect_region(art.magma, r, ArtSet.region(0))
+			return
+		"M":
+			GadgetArt.magic_wall(ci, art, r, cell, false)
 			return
 	# Fond de grotte, puis la tuile ou l'objet.
 	var cs := art.cave_bg_16.get_width() / 16.0

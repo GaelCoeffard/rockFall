@@ -259,7 +259,7 @@ static func _pass_map(world: GridWorld, cracked_ok := false) -> PackedByteArray:
 	m.resize(world.width * world.height)
 	for k in m.size():
 		var t := world.terrain[k]
-		m[k] = 1 if t != Cell.Terrain.WALL and (cracked_ok or t != Cell.Terrain.CRACKED_WALL) and t != Cell.Terrain.MAGMA \
+		m[k] = 1 if not Cell.is_hard_wall(t) and (cracked_ok or t != Cell.Terrain.CRACKED_WALL) and t != Cell.Terrain.MAGMA \
 			and world.obj[k] != Cell.Obj.ROCK else 0
 	return m
 

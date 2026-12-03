@@ -100,6 +100,11 @@ func _process(_delta: float) -> void:
 				col = Color(1.0, 0.55, 0.15)
 				energy = 0.45
 				radius = 0.9
+			elif w.terrain[i] == Cell.Terrain.MAGIC_WALL:
+				# Mur magique : à peine visible en sommeil, lueur violette qui pulse quand il est actif.
+				col = Color(0.6, 0.45, 1.0)
+				energy = 0.25 if sim.magic_wall_end <= 0 else 0.75 + 0.2 * sin(now * 6.0)
+				radius = 1.0 if sim.magic_wall_end <= 0 else 1.6
 			elif w.terrain[i] == Cell.Terrain.EXTRACTION:
 				col = Color(0.35, 1.0, 0.4)
 				energy = 0.8 + 0.2 * sin(now * 5.0)

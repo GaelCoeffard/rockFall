@@ -10,7 +10,16 @@ static func levels() -> Array:
 
 static func _progress() -> Dictionary:
 	var d: Variant = Prefs.get_value("adventure", {})
-	return d if d is Dictionary else {}
+	if not d is Dictionary:
+		return {}
+	if int(Prefs.get_value("adventure_layout", 1)) < 2:
+		# 03/12 : « Le mur des alchimistes » s'insère en 15 ; l'ancien dernier niveau (15) devient le 16.
+		if d.has("15.json"):
+			d["16.json"] = d["15.json"]
+			d.erase("15.json")
+			Prefs.set_value("adventure", d)
+		Prefs.set_value("adventure_layout", 2)
+	return d
 
 
 static func stars(path: String) -> int:

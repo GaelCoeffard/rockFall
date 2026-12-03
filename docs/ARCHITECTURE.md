@@ -62,6 +62,9 @@ Contrôleurs (local, bot, réseau) --MinerInput--> GameSimulation (tick fixe 20 
 3. `GravitySystem` : balayage bas → haut, gauche → droite, un déplacement par objet et par tick (`GridWorld.moved_tick`) ; écrase mineurs et créatures
 4. `CreatureSystem` : déplacements, contact avec les mineurs
 5. `MagmaSystem` : tous les `magma_check_ticks`, propagation, victimes, refroidissement ou durcissement
+   puis `MagicWallSystem.step` : fin d'activité des murs magiques (ils deviennent des murs standard). Le passage
+   d'un objet à travers un mur magique est fait par `GravitySystem` (`MagicWallSystem.pass_through`) ; l'état
+   commun des murs magiques est `GameSimulation.magic_wall_end`, inclus dans l'instantané et l'empreinte.
 6. `SpawnSystem` : réapparition, fin d'invulnérabilité
 7. `GameMode.step` : règles du mode (secousses de la Survie, ouverture de la sortie de l'Aventure), fin de partie
 

@@ -53,6 +53,10 @@ const MAGMA_FAST_PERCENT := 10                     ## … et s'étend plus vite
 const MAGMA_MAX_CELLS := 160                       ## au-delà, il durcit d'un coup en rochers
 const MAGMA_COOL_OBJ := 3                          ## enfermé (plus rien à envahir), il refroidit en émeraudes (Cell.Obj)
 
+# --- Mur magique : un objet qui tombe le traverse et change de nature (MagicWallSystem) ------------
+const MAGIC_WALL_TICKS := 30 * TICK_RATE           ## actif 30 s après le premier passage, puis mur standard
+const MAGIC_WALL_CRYSTAL := 2                      ## un rocher en ressort en saphir (Cell.Obj.SAPPHIRE)
+
 # --- Phase 8 : gadgets spéciaux (caisse mystère « ? », un seul à la fois) ------------
 const SHIELD_TICKS := 6 * TICK_RATE                ## Bouclier : invulnérable 6 s
 const DRILL_LENGTH := 5                            ## Foreuse : galerie droite de 5 cases devant le mineur

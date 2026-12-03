@@ -10,6 +10,7 @@ extends RefCounted
 ## Un mineur sous un objet immobile le retient ; un rocher ou un cristal en chute qui l'atteint le tue.
 ## Un support retient l'objet posé au-dessus (sa case n'est jamais libre pour un objet).
 ## Un objet en chute écrase aussi les créatures (cristal compris).
+## Un objet en chute qui arrive sur un mur magique le traverse (MagicWallSystem.pass_through).
 
 
 static func step(sim: GameSimulation) -> void:
@@ -51,6 +52,8 @@ static func _update(sim: GameSimulation, c: Vector2i) -> void:
 			var below := c + Vector2i.DOWN
 			if w.is_open_for_object(below):
 				_fall(sim, c)   # gère aussi le mineur atteint
+			elif w.terrain_at(below) == Cell.Terrain.MAGIC_WALL and sim.magic_wall_open():
+				MagicWallSystem.pass_through(sim, c)
 			else:
 				var roll := _roll_dir(sim, c)
 				if roll != Cell.Dir.NONE:

@@ -101,7 +101,7 @@ static func reachable(world: GridWorld, start: Vector2i) -> Dictionary:
 			if seen.has(n) or not world.in_bounds(n):
 				continue
 			var t := world.terrain_at(n)
-			if t == Cell.Terrain.WALL or t == Cell.Terrain.MAGMA:
+			if Cell.is_hard_wall(t) or t == Cell.Terrain.MAGMA:
 				continue
 			seen[n] = true
 			if t != Cell.Terrain.EXIT:

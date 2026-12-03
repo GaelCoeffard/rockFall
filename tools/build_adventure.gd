@@ -2,8 +2,9 @@ extends SceneTree
 ## Construit les niveaux de l'Aventure solo (phase 8) : data/levels/adventure/NN.json.
 ##   godot --headless --path . --script res://tools/build_adventure.gd -- [dossier, data/levels/adventure]
 ##
-## Niveaux dessinés à la main pour RockFall (aucun plan repris d'un autre jeu), 3 chapitres de 5. Chaque niveau
-## a un départ (1), une sortie (X) qui s'ouvre au quota, une durée et un conseil. Contrôles à la construction :
+## Niveaux dessinés à la main pour RockFall (aucun plan repris d'un autre jeu), 3 chapitres (5, 5 et 6). Chaque niveau
+## a un départ (1), une sortie (X) qui s'ouvre au quota, une durée et un conseil. bonus_extra (facultatif) : butin
+## à ajouter aux cristaux posés pour la 3e étoile (cristaux à fabriquer, par exemple avec le mur magique). Contrôles à la construction :
 ## lignes de même longueur et pourtour fermé, un départ et une sortie, quota atteignable (cristaux, papillons),
 ## grotte stable (rien ne tombe ni ne meurt pendant 5 s sans commande), sortie et cristaux du quota accessibles
 ## en creusant (un rocher compte comme franchissable : il se pousse, se fore ou saute à la dynamite).
@@ -47,8 +48,8 @@ const LEVELS := [
 		"hint": "Pousse un rocher s'il y a de la place derrière lui ; au-dessus d'un trou, il y tombe.",
 		"rows": [
 			"####################",
-			"#1..O....:::::::::.#",
-			"###.###########::#.#",
+			"#1..O.....::::::::.#",
+			"##.######.#####::#.#",
 			"#e..O..s#:::::#::#.#",
 			"#####.###:::::#::#.#",
 			"#:::::::::::::::::.#",
@@ -206,7 +207,7 @@ const LEVELS := [
 			"#1.?:::::D:::::::?:#",
 			"#::::::::::::::::::#",
 			"######::######::####",
-			"#a:r:%::#rr:a#::%g:#",
+			"#a:r:%::#rr:a#::%gD#",
 			"#:a::%::#::::#::%::#",
 			"#::::%?:#::::#?:%::#",
 			"#::::%::##%%##::%::#",
@@ -248,6 +249,23 @@ const LEVELS := [
 			"#:####:#....#:####.#",
 			"#:::::::::#:::::::X#",
 			"####################"]},
+	{"chapter": "3 · Les profondeurs", "name": "Le mur des alchimistes", "quota": 50, "time_s": 240, "bonus_extra": 6,
+		"hint": "Un rocher qui traverse le mur magique en ressort en saphir, mais un cristal en ressort en rocher ! Une fois réveillé, le mur ne reste magique que 30 s.",
+		"rows": [
+			"####################",
+			"#1.OOrOOO:OOOrOOO:.#",
+			"#::::::::::::::::::#",
+			"#::MMMMMMMMMMMMMM::#",
+			"#::..............::#",
+			"#::::::::::::::::::#",
+			"#:a::::e::::e::::a:#",
+			"#::::O:::::::O:::::#",
+			"#::e::::::::::::e::#",
+			"#:::::::a::a:::::::#",
+			"#::O::::::::::::O::#",
+			"#:a::::e::::e:::::a#",
+			"#:::::::::::::::::X#",
+			"####################"]},
 	{"chapter": "3 · Les profondeurs", "name": "Le cœur de la montagne", "quota": 70, "time_s": 300,
 		"hint": "Tout ce que tu as appris, réuni. Le cristal solaire du fond vaut le détour.",
 		"rows": [
@@ -283,7 +301,7 @@ func _init() -> void:
 		if world != null:
 			total = _value(world)
 		var data := {"name": lv.name, "version": 1, "chapter": lv.chapter, "quota": lv.quota, "time_s": lv.time_s,
-			"bonus": total, "hint": lv.hint, "rules": lv.get("rules", {}), "rows": Array(rows)}
+			"bonus": total + int(lv.get("bonus_extra", 0)), "hint": lv.hint, "rules": lv.get("rules", {}), "rows": Array(rows)}
 		var path := out.path_join("%02d.json" % (i + 1))
 		var f := FileAccess.open(path, FileAccess.WRITE)
 		f.store_string(JSON.stringify(data, " ", false))
