@@ -25,14 +25,18 @@ void fragment() {
 var rock: Texture2D = load(DIR + "rock_texture.png")
 var header: Texture2D
 var footer: Texture2D = load(DIR + "footer.png")
-var _header_layer := _Layer.new()
-var _footer_layer := _Layer.new()
+var header_layer := _Layer.new()
+var footer_layer := _Layer.new()
 var header_height := 0.0   ## hauteur affichée du header (pour placer le logo)
+var animated := false
 
 
 ## header_file : image du haut, dans assets/ui/home/ (chaque page peut avoir la sienne).
-func _init(header_file := "header.png") -> void:
-	header = load(DIR + header_file)
+## p_animated : décor vivant (HomeAmbience) ; le header est alors la version sans lanternes, qui sont redessinées
+## à part pour se balancer.
+func _init(header_file := "header.png", p_animated := false) -> void:
+	animated = p_animated and header_file == "header.png"
+	header = load(DIR + ("header_nolanterns.png" if animated else header_file))
 
 
 func _ready() -> void:
@@ -41,17 +45,19 @@ func _ready() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	var shader := Shader.new()
 	shader.code = FADE_SHADER
-	for layer: _Layer in [_header_layer, _footer_layer]:
+	for layer: _Layer in [header_layer, footer_layer]:
 		var mat := ShaderMaterial.new()
 		mat.shader = shader
 		layer.material = mat
 		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(layer)
-	_header_layer.tex = header
-	_footer_layer.tex = footer
+	header_layer.tex = header
+	footer_layer.tex = footer
 	# Header : fondu sur son dernier quart ; footer : fondu sur son premier tiers (de haut en bas, inversé).
-	_set_fade(_header_layer, 0.0, 0.72)
-	_set_fade(_footer_layer, 0.38, 1.0)
+	_set_fade(header_layer, 0.0, 0.72)
+	_set_fade(footer_layer, 0.38, 1.0)
+	if animated:
+		add_child(HomeAmbience.new(self))
 	resized.connect(_layout)
 	_layout()
 
@@ -63,9 +69,9 @@ func _set_fade(layer: _Layer, in_end: float, out_start: float) -> void:
 
 
 func _layout() -> void:
-	header_height = _place(_header_layer, HEADER_MAX, 0.3)
-	var fh := _place(_footer_layer, FOOTER_MAX, 0.7)
-	_footer_layer.position.y = size.y - fh
+	header_height = _place(header_layer, HEADER_MAX, 0.3)
+	var fh := _place(footer_layer, FOOTER_MAX, 0.7)
+	footer_layer.position.y = size.y - fh
 	queue_redraw()
 
 

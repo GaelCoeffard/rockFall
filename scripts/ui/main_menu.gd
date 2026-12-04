@@ -24,7 +24,7 @@ var _logo: TextureRect
 
 
 func _ready() -> void:
-	var box := HomeKit.page(self)
+	var box := HomeKit.page(self, 12, "header.png", true)
 	resized.connect(_fit_width)
 
 	# --- Logo et sous-titre, posés sur le décor de la mine.
@@ -62,6 +62,7 @@ func _ready() -> void:
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 14)
 	var create := HomeKit.button("Créer un salon", BevelStyle.Kind.GOLD, 104, 190, HomeKit.icon("trio", 1.3, 0.12))
+	var shine := ShineSweep.add_to(create, 22, 1.5)
 	create.add_theme_font_size_override("font_size", 42)
 	create.pressed.connect(func() -> void: create_requested.emit())
 	inner.add_child(create)
@@ -78,6 +79,7 @@ func _ready() -> void:
 	code_edit.text_submitted.connect(func(_t: String) -> void: _join())
 	join_row.add_child(code_edit)
 	var join := HomeKit.button("Rejoindre", BevelStyle.Kind.GOLD, 84, 66, HomeKit.icon("chain", 0.9))
+	ShineSweep.add_to(join).follow(shine)
 	join.pressed.connect(_join)
 	join_row.add_child(join)
 	inner.add_child(join_row)

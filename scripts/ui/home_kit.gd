@@ -14,9 +14,9 @@ const FREE_SLOT: Texture2D = preload("res://assets/ui/home/icons/free_slot.png")
 
 
 ## Pose le décor (HomeBackdrop) et une colonne centrée sur root ; renvoie la colonne.
-static func page(root: Control, separation := 12, header_file := "header.png") -> VBoxContainer:
+static func page(root: Control, separation := 12, header_file := "header.png", animated := false) -> VBoxContainer:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(HomeBackdrop.new(header_file))
+	root.add_child(HomeBackdrop.new(header_file, animated))
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(margin)
@@ -100,7 +100,22 @@ static func button(t: String, kind: BevelStyle.Kind, height: float, icon_w := 0.
 		b.add_child(zone)
 		b.button_down.connect(func() -> void: zone.position.y = 4)
 		b.button_up.connect(func() -> void: zone.position.y = 0)
+	# Enfoncement au toucher : le bouton se tasse un peu, puis revient avec un léger rebond.
+	b.resized.connect(func() -> void: b.pivot_offset = b.size * 0.5)
+	# (le clic sonore est joué pour tous les boutons par SfxPlayer)
+	b.button_down.connect(func() -> void: _squash(b, 0.965, 0.05, Tween.TRANS_QUAD))
+	b.button_up.connect(func() -> void: _squash(b, 1.0, 0.22, Tween.TRANS_BACK))
 	return b
+
+
+static func _squash(b: Control, k: float, duration: float, trans: Tween.TransitionType) -> void:
+	var old: Tween = b.get_meta("squash") if b.has_meta("squash") else null
+	if old != null and old.is_valid():
+		old.kill()
+	var tw := b.create_tween()
+	tw.tween_property(b, "scale", Vector2(k, k), duration).set_trans(trans).set_ease(Tween.EASE_OUT)
+	b.set_meta("squash", tw)
+
 
 
 static func tab(t: String, icon_name := "pickaxes") -> PanelContainer:
