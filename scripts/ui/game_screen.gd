@@ -224,24 +224,25 @@ func _layout() -> void:
 	var bottom := vp.y - inset.size.y
 	hud_bar.position = Vector2(0, inset.position.y)
 	perf_label.position = Vector2(left, inset.position.y + HudBar.HEIGHT + 6)
-	touch_pad.position = Vector2(left, bottom - touch_pad.size.y - 40 * k)
 	var sup: ActionButton = buttons[MinerInput.Action.SUPPORT]
 	var dyn: ActionButton = buttons[MinerInput.Action.DYNAMITE]
 	var inter: ActionButton = buttons[MinerInput.Action.INTERACT]
 	var special: ActionButton = buttons[MinerInput.Action.SPECIAL]
+	# Étai seul dans le coin bas gauche (loin de TNT et Creuser : moins d'appuis par erreur), le pavé en
+	# diagonale au-dessus à droite, sans chevaucher sa zone d'appui.
+	sup.position = Vector2(left - 8 * k, bottom - sup.size.y - 24 * k)
+	var gap := touch_pad.size.x * 0.5 + sup.size.x * 0.6
+	var pad_c := sup.position + sup.size * 0.5 + Vector2(0.6, -0.8) * gap
+	touch_pad.position = pad_c - touch_pad.size * 0.5
+	touch_pad.position.x = maxf(touch_pad.position.x, left)
 	dyn.position = Vector2(right - dyn.size.x, bottom - dyn.size.y - 50 * k)
-	sup.position = Vector2(dyn.position.x - sup.size.x - 20 * k, bottom - sup.size.y - 50 * k)
 	inter.position = Vector2(right - inter.size.x - 16 * k, dyn.position.y - inter.size.y - 30 * k)
-	if touch_pad.position.x + touch_pad.size.x + 16 > sup.position.x:
-		# Grandes commandes sur un écran étroit : les boutons en colonne (TNT, Creuser, Étai de bas en haut).
+	# Gadget spécial (phase 8) : à gauche de la TNT, ou au-dessus de Creuser si le pavé prend la place.
+	special.position = Vector2(dyn.position.x - special.size.x - 24 * k, dyn.position.y + (dyn.size.y - special.size.y) * 0.5)
+	if touch_pad.position.x + touch_pad.size.x + 16 > special.position.x:
 		var cx := right - dyn.size.x * 0.5
 		inter.position = Vector2(cx - inter.size.x * 0.5, dyn.position.y - inter.size.y - 24 * k)
-		sup.position = Vector2(cx - sup.size.x * 0.5, inter.position.y - sup.size.y - 24 * k)
-		special.position = Vector2(sup.position.x - special.size.x - 16 * k, sup.position.y + (sup.size.y - special.size.y) * 0.5)
-	else:
-		# Gadget spécial (phase 8) : au-dessus de l'Étai, à gauche de Creuser.
-		special.position = Vector2(sup.position.x + (sup.size.x - special.size.x) * 0.5 - 30 * k,
-			sup.position.y - special.size.y - 30 * k)
+		special.position = Vector2(cx - special.size.x * 0.5, inter.position.y - special.size.y - 24 * k)
 	if bool(Settings.get_value("left_handed")):
 		# miroir horizontal : chaque commande garde sa distance au bord opposé
 		touch_pad.position.x = vp.x - inset.size.x - (touch_pad.position.x - inset.position.x) - touch_pad.size.x
