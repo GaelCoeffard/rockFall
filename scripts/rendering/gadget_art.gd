@@ -73,8 +73,17 @@ static func crate(ci: CanvasItem, c: Vector2, s: float) -> void:
 	ci.draw_string(font, pos, "?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1.0, 0.82, 0.2) * pulse)
 
 
-## Sortie de l'Aventure : porte de mine fermée (planches) ou portail lumineux ouvert.
-static func exit_door(ci: CanvasItem, r: Rect2, open: bool) -> void:
+## Sortie de l'Aventure : planches de Gaël (porte fermée qui rougeoie, porte ouverte à la flèche verte), 16 vignettes
+## jouées en boucle à EXIT_FPS. art null (rendu provisoire) : porte de mine dessinée en code.
+const EXIT_FPS := 10.0
+
+
+static func exit_door(ci: CanvasItem, r: Rect2, open: bool, art: ArtSet = null) -> void:
+	if art != null:
+		var sheet := art.exit_open if open else art.exit_closed
+		var frame := int(Time.get_ticks_msec() / 1000.0 * EXIT_FPS) % 16
+		ci.draw_texture_rect_region(sheet, r, ArtSet.region(frame))
+		return
 	var c := r.get_center()
 	var s := r.size.x
 	var frame := Color(0.42, 0.26, 0.12)

@@ -38,6 +38,8 @@ var crate_support: Texture2D
 var crate_dynamite: Texture2D
 var magic_sparkle: Texture2D  ## étincelles du mur magique en sommeil, 16 vignettes (planche de Gaël, tools/art/magic_sparkle.py)
 var magic_active: Texture2D   ## étincelles du mur magique actif, 16 vignettes (idem)
+var exit_closed: Texture2D    ## sortie de l'Aventure fermée, 16 vignettes en boucle (planche de Gaël, tools/art/exit_door.py)
+var exit_open: Texture2D      ## sortie ouverte, 16 vignettes en boucle (idem)
 
 
 static func get_set() -> ArtSet:
@@ -72,6 +74,8 @@ func _load() -> void:
 	crate_dynamite = load(DIR + "crate_dynamite.png")
 	magic_sparkle = load(DIR + "magic_sparkle.png")
 	magic_active = load(DIR + "magic_active.png")
+	exit_closed = load(DIR + "exit_closed.png")
+	exit_open = load(DIR + "exit_open.png")
 
 
 ## Région de la case cell dans une texture raccordable couvrant n x n cases (fond de grotte : 16, murs : WALL_CELLS).

@@ -70,8 +70,8 @@ func _process(_delta: float) -> void:
 	for i in mini(_lamps.size(), sim.miners.size()):
 		var m := sim.miners[i]
 		var p := renderer.miner_pos(m)
-		_lamps[i].visible = m.alive
-		_beams[i].visible = m.alive
+		_lamps[i].visible = renderer.miner_alpha(m) > 0.0
+		_beams[i].visible = _lamps[i].visible
 		_lamps[i].position = p
 		_lamps[i].energy = 1.2 + 0.05 * sin(now * 7.0 + i)
 		var face := Vector2(Cell.DIR_VECTORS[m.facing]) if m.facing != Cell.Dir.NONE else Vector2.DOWN

@@ -47,5 +47,9 @@ func step_once() -> void:
 
 
 ## Temps affiché, en ticks (fractionnaire) : on montre l'état entre le tick précédent et le courant.
+## Partie terminée : la simulation n'avance plus, l'affichage se fige sur le dernier tick (sinon alpha continue de
+## boucler et les mineurs en marche vibrent entre deux positions).
 func display_tick() -> float:
+	if sim.finished:
+		return float(sim.tick)
 	return float(sim.tick - 1) + alpha

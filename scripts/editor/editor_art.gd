@@ -53,7 +53,7 @@ static func draw_cell(ci: CanvasItem, ch: String, r: Rect2, cell := Vector2i.ZER
 		"E":
 			_sprite(ci, art.extraction, ArtSet.region(0), c, s * 1.04)
 		"X":
-			GadgetArt.exit_door(ci, r, false)
+			GadgetArt.exit_door(ci, r, false, art)
 		"O":
 			_sprite(ci, art.rock, ArtSet.region(0), c, s)
 		"s", "e", "a", "r", "g":

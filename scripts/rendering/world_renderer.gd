@@ -36,6 +36,7 @@ var looks := {}              ## id du mineur -> chapeau (Looks), phase 8
 var shake := 0.0             ## secousse de la Survie : amplitude en pixels, lue par la caméra (GameScreen)
 var _motions := {}          ## index de case d'arrivée -> {from: Vector2i, start: int, ticks: int}
 var _flashes: Array[Dictionary] = []   ## effets temporaires : {cell, kind, start}
+var _end_ms := -1           ## heure de fin du niveau (dernier pas du mineur dans la sortie, voir _step_progress)
 
 
 func setup(p_session: GameSession, p_local_id: int) -> void:
@@ -89,11 +90,33 @@ func _process(delta: float) -> void:
 
 ## Position affichée (en pixels, centre de case) d'un mineur, interpolée.
 func miner_pos(m: Miner) -> Vector2:
-	var t := session.display_tick()
-	# L'affichage montre le tick t entre (tick - 1) et tick : un pas commencé au tick move_tick s'affiche
-	# donc à partir de t = move_tick - 1, sans quoi le mineur marque une pause d'un tick à chaque case.
-	var k := clampf((t - m.move_tick + 1.0) / float(session.sim.move_ticks), 0.0, 1.0)
-	return _center(m.from_cell).lerp(_center(m.cell), k)
+	return _center(m.from_cell).lerp(_center(m.cell), _step_progress(m))
+
+
+## Avancement (0..1) du pas en cours d'un mineur. L'affichage montre le tick t entre (tick - 1) et tick : un pas
+## commencé au tick move_tick s'affiche donc à partir de t = move_tick - 1, sans quoi le mineur marque une pause
+## d'un tick à chaque case. Le niveau se termine dès que le mineur s'engage dans la sortie : l'affichage est alors
+## figé, et ce dernier pas est fini en temps réel (le mineur entre dans la porte en s'effaçant).
+func _step_progress(m: Miner) -> float:
+	var sim := session.sim
+	var k := clampf((session.display_tick() - m.move_tick + 1.0) / float(sim.move_ticks), 0.0, 1.0)
+	if sim.finished and _in_exit(m):
+		if _end_ms < 0:
+			_end_ms = Time.get_ticks_msec()
+		k = minf(1.0, k + (Time.get_ticks_msec() - _end_ms) / 1000.0 / (sim.move_ticks * GameConfig.TICK_DT))
+	return k
+
+
+func _in_exit(m: Miner) -> bool:
+	return session.sim.exit_open and session.sim.world.terrain_at(m.cell) == Cell.Terrain.EXIT
+
+
+## Opacité d'un mineur (0 = caché) : celui qui entre dans la sortie ouverte s'efface pendant son dernier pas, puis
+## disparaît.
+func miner_alpha(m: Miner) -> float:
+	if not m.alive:
+		return 0.0
+	return 1.0 - _step_progress(m) if _in_exit(m) else 1.0
 
 
 func _center(c: Vector2i) -> Vector2:
@@ -145,7 +168,7 @@ func _draw() -> void:
 		_draw_creature(cr, _center(cr.from_cell).lerp(_center(cr.cell), k))
 	# Mineurs
 	for m in sim.miners:
-		if m.alive:
+		if miner_alpha(m) > 0.0:
 			_draw_miner(m, miner_pos(m))
 	_draw_flashes(t)
 
@@ -329,6 +352,7 @@ func _draw_miner(m: Miner, p: Vector2) -> void:
 	var col: Color = GameConfig.PLAYER_COLORS[m.slot % GameConfig.PLAYER_COLORS.size()]
 	if m.invulnerable > 0 and (Time.get_ticks_msec() % 200) < 100:
 		col.a = 0.35
+	col.a *= miner_alpha(m)
 	draw_circle(p + Vector2(0, 6), S * 0.3, col.darkened(0.3))                  # corps
 	draw_circle(p + Vector2(0, -8), S * 0.22, Color(1.0, 0.82, 0.65, col.a))    # tête
 	draw_arc(p + Vector2(0, -10), S * 0.24, PI, TAU, 16, col, 9.0)            # casque
@@ -447,7 +471,7 @@ func _draw_art(sim: GameSimulation, rect: Rect2i, t: float) -> void:
 					elif ter == Cell.Terrain.EXTRACTION:
 						_sprite(art.extraction, ArtSet.region(int(now * 5.0) % 4), _center(c), S * 1.04)
 					elif ter == Cell.Terrain.EXIT:
-						GadgetArt.exit_door(self, r, sim.exit_open)
+						GadgetArt.exit_door(self, r, sim.exit_open, art)
 	# Terre qui s'effrite (sous le mineur qui creuse)
 	for f in _flashes:
 		var age := (t - float(f.start)) / GameConfig.TICK_RATE
@@ -508,7 +532,7 @@ func _draw_art(sim: GameSimulation, rect: Rect2i, t: float) -> void:
 		_sprite(tex, ArtSet.region(int(now * 8.0) % 4, ArtSet.dir_row(cr.dir)), p, size)
 	# Mineurs
 	for m in sim.miners:
-		if m.alive:
+		if miner_alpha(m) > 0.0:
 			_draw_art_miner(m, miner_pos(m), t)
 	_draw_art_flashes(t)
 
@@ -520,8 +544,14 @@ func _draw_art_miner(m: Miner, p: Vector2, t: float) -> void:
 	var col := Color.WHITE
 	if m.invulnerable > 0 and (Time.get_ticks_msec() % 200) < 100:
 		col.a = 0.4
+	var fade := miner_alpha(m)
+	col.a *= fade
+	if fade < 1.0:
+		frame = int(Time.get_ticks_msec() / 1000.0 * GameConfig.TICK_RATE / 2.0) % 4   # affichage figé : marche en temps réel
 	var face := m.facing if m.facing != Cell.Dir.NONE else Cell.Dir.DOWN
-	_sprite(tex, ArtSet.region(frame, ArtSet.dir_row(face)), p + Vector2(0, -S * 0.08), S * 1.2, col)
+	_sprite(tex, ArtSet.region(frame, ArtSet.dir_row(face)), p + Vector2(0, -S * 0.08), S * (0.7 + 0.5 * fade), col)
+	if fade < 1.0:
+		return   # entre dans la sortie : ni chapeau ni étiquette
 	_draw_extras(m, p)
 	if session.sim.miners.size() > 1:
 		_player_tag(m, p + Vector2(0, -S * (1.02 if int(looks.get(m.id, 0)) > 0 else 0.78)))
