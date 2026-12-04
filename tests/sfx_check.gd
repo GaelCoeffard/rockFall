@@ -69,7 +69,7 @@ func _check_events() -> void:
 	for c: Array in cases:
 		var events: Array[Dictionary] = [c[0]]
 		screen._on_stepped(events)
-		_expect(_last_played(sfx) == c[1], "%s -> %s (obtenu %s)" % [c[0].type, c[1], _last_played(sfx)])
+		_expect(_last_played(sfx) == c[1] or _last_played(sfx).begins_with(str(c[1]) + "_"), "%s -> %s (obtenu %s)" % [c[0].type, c[1], _last_played(sfx)])
 	# Un rocher qui tombe à l'autre bout de la grotte : pas de son.
 	var far_before := _playing(sfx)
 	var far: Array[Dictionary] = [{"type": "land", "cell": me.cell + Vector2i(40, 40), "obj": Cell.Obj.ROCK}]

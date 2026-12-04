@@ -15,7 +15,7 @@ const SOUNDS := {
 	"win": "level_win",               ## niveau réussi / partie gagnée
 	"defeat": "defeat",               ## niveau perdu / partie perdue
 	"secure": "secure",               ## butin sécurisé (joueur local)
-	"dig": "dig",                     ## le joueur local creuse la terre
+	"dig": ["dig_1", "dig_2", "dig_3", "dig_4"],   ## le joueur local creuse (4 prises tirées au hasard, discrètes)
 	"rock_land": "rock_land",         ## un rocher finit sa chute (près du joueur)
 	"crystal_land": "crystal_land",   ## un cristal finit sa chute
 	"rock_push": "rock_push",         ## un rocher poussé
@@ -40,7 +40,7 @@ const UI_KEYS := ["ui_click"]
 const VOICES := 12         ## lecteurs simultanés
 const MAX_SAME := 3        ## instances simultanées d'un même son
 ## Légère variation de hauteur pour les sons répétés, pour éviter l'effet mitraillette.
-const PITCH_JITTER := {"collect": 0.04, "dig": 0.08, "rock_land": 0.08, "crystal_land": 0.06, "rock_push": 0.06,
+const PITCH_JITTER := {"collect": 0.04, "dig": 0.1, "rock_land": 0.08, "crystal_land": 0.06, "rock_push": 0.06,
 	"magic_pass": 0.05, "support_placed": 0.05}
 const MAGMA := "magma_loop"
 const MAGMA_FADE := 24.0   ## dB par seconde au plus, pour que l'ambiance monte et descende en douceur
@@ -57,7 +57,11 @@ var _ui: AudioStreamPlayer
 func _ready() -> void:
 	instance = self
 	for key: String in SOUNDS:
-		_streams[key] = load(DIR + str(SOUNDS[key]) + ".ogg")
+		var names: Array = SOUNDS[key] if SOUNDS[key] is Array else [SOUNDS[key]]
+		var list: Array[AudioStream] = []
+		for n: String in names:
+			list.append(load(DIR + n + ".ogg"))
+		_streams[key] = list
 	for i in VOICES:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
@@ -97,9 +101,10 @@ static func magma(level: float) -> void:
 
 
 func _play(key: String, volume_db: float) -> void:
-	var stream: AudioStream = _streams.get(key)
-	if stream == null:
+	var list: Array = _streams.get(key, [])
+	if list.is_empty():
 		return
+	var stream: AudioStream = list.pick_random()
 	if key in UI_KEYS:
 		_ui.stream = stream
 		_ui.volume_db = volume_db
@@ -112,7 +117,7 @@ func _play(key: String, volume_db: float) -> void:
 		if not p.playing:
 			if free == null:
 				free = p
-		elif p.stream == stream:
+		elif list.has(p.stream):
 			same += 1
 			if oldest == null or p.get_playback_position() > oldest.get_playback_position():
 				oldest = p

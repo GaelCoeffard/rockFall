@@ -35,7 +35,8 @@ utilisation libre, y compris commerciale, sans attribution obligatoire). Les aut
 | magnet.ogg | gadget aimant | weird_02.ogg | 50 CC0 Sci-Fi SFX, rubberduck | https://opengameart.org/content/50-cc0-sci-fi-sfx |
 | teleport.ogg | gadget téléporteur | teleport_01.ogg | 50 CC0 Sci-Fi SFX, rubberduck | https://opengameart.org/content/50-cc0-sci-fi-sfx |
 | defeat.ogg | défaite | jingles_STEEL06.ogg | 85 short music jingles, Kenney (kenney.nl) | https://opengameart.org/content/85-short-music-jingles |
-| dig.ogg | le joueur creuse | footstep01.ogg | 50 RPG sound effects, Kenney (kenney.nl) | https://opengameart.org/content/50-rpg-sound-effects |
+| dig_1.ogg, dig_2.ogg, dig_3.ogg | le joueur creuse (3 extraits adoucis) | dig_underground_1.mp3 | Digging underground, Almitory (proposé sous plusieurs licences, dont CC0) | https://opengameart.org/content/digging-underground |
+| dig_4.ogg | le joueur creuse (adouci) | mud02.ogg | Different steps on wood, stone, leaves, gravel and mud, TinyWorlds | https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud |
 | crystal_land.ogg | cristal qui atterrit | glass_002.ogg | Interface Sounds, Kenney (kenney.nl) | https://opengameart.org/content/interface-sounds |
 | magic_pass.ogg | objet qui traverse le mur magique | glass_001.ogg | Interface Sounds, Kenney (kenney.nl) | https://opengameart.org/content/interface-sounds |
 | respawn.ogg | réapparition | maximize_001.ogg | Interface Sounds, Kenney (kenney.nl) | https://opengameart.org/content/interface-sounds |
