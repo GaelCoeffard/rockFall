@@ -437,7 +437,7 @@ func _settle() -> void:
 						_put(below, _ch(c))
 						_put(c, EMPTY)
 					changed = true
-				elif _falls(below):
+				elif _falls(below) or _ch(below) == WALL or _ch(below) == CRACKED:   # on roule aussi sur les murs
 					for d in [Vector2i.LEFT, Vector2i.RIGHT]:
 						var side: Vector2i = c + d
 						if _open(side) and _open(side + Vector2i.DOWN):

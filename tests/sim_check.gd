@@ -20,6 +20,7 @@ func _init() -> void:
 	_check_rng()
 	_check_dig_and_collect()
 	_check_walls_block()
+	_check_roll_on_walls()
 	_check_push()
 	_check_fall_after_grace()
 	_check_miner_holds_rock()
@@ -186,6 +187,23 @@ func _check_walls_block() -> void:
 	_move(sim, 1, U)
 	_expect(sim.miners[0].cell == Vector2i(1, 1), "murs (normal et fissuré) bloquants")
 	_expect(sim.miners[0].facing == U, "le mineur se tourne même bloqué")
+
+
+## Un objet roule sur un mur (normal ou fissuré) comme sur un rocher, pas sur la terre ni le mur magique.
+func _check_roll_on_walls() -> void:
+	for ground in ["#", "%"]:
+		var sim := _sim(["#####", "#.O.#", "#." + ground + ".#", "#...#", "#..1#", "#####"])
+		_run(sim, 10)
+		_expect(_obj(sim, 2, 1) == Cell.Obj.NONE and _obj(sim, 1, 4) == Cell.Obj.ROCK,
+			"roulement : un rocher sur un mur %s roule à gauche" % ("normal" if ground == "#" else "fissuré"))
+	var sim := _sim(["#####", "#Os.#", "##%.#", "#...#", "#1..#", "#####"])
+	_run(sim, 10)
+	_expect(_obj(sim, 2, 1) == Cell.Obj.NONE and _obj(sim, 3, 4) == Cell.Obj.SAPPHIRE and _obj(sim, 1, 1) == Cell.Obj.ROCK,
+		"roulement : un cristal sur un mur roule à droite si la gauche est prise")
+	for ground in [":", "M"]:
+		sim = _sim(["#####", "#.O.#", "#." + ground + ".#", "#...#", "#1..#", "#####"])
+		_run(sim, 10)
+		_expect(_obj(sim, 2, 1) == Cell.Obj.ROCK, "roulement : pas sur %s" % ("la terre" if ground == ":" else "un mur magique"))
 
 
 func _check_push() -> void:
@@ -918,6 +936,8 @@ func _check_magic_wall() -> void:
 	_expect(sim.world.terrain_at(Vector2i(2, 3)) == Cell.Terrain.WALL and sim.magic_wall_end == -1,
 		"mur magique : devient un mur standard au bout du délai")
 	sim.world.obj[sim.world.idx(Vector2i(2, 1))] = Cell.Obj.ROCK
+	sim.world.set_terrain(Vector2i(1, 2), Cell.Terrain.DIRT)   # le mur éteint fait rouler : on cale le rocher
+	sim.world.set_terrain(Vector2i(3, 2), Cell.Terrain.DIRT)
 	_run(sim, 12)
 	_expect(_obj(sim, 2, 2) == Cell.Obj.ROCK and _obj(sim, 2, 4) == GameConfig.MAGIC_WALL_CRYSTAL,
 		"mur magique éteint : le rocher se pose dessus, plus de passage")

@@ -19,7 +19,7 @@ pris faute de précision, modifiables.
 - Un rocher tombe si la case du dessous est libre et sans support ; un rocher **en chute** qui atteint un mineur le tue ; un rocher immobile ne tue pas.
 - Délai de grâce avant la chute quand le soutien disparaît (`FALL_GRACE_TICKS`).
 - **(défaut)** Un mineur sous un rocher immobile le retient : la chute (après le délai) ne commence que quand la case se libère.
-- Roulement sur un objet arrondi (rocher ou cristal immobile, **(défaut)** pas sur un mur) si la case latérale et la diagonale inférieure sont libres ; si les deux côtés sont possibles, la gauche est prioritaire. Le délai de grâce s'applique aussi avant un roulement ; un rocher déjà en chute roule sans délai.
+- Roulement sur un objet arrondi (rocher ou cristal immobile) ou sur un mur, normal ou fissuré, comme sur le mur de briques de Boulder Dash (Gaël, 04/12) ; pas sur la terre ni sur le mur magique actif si la case latérale et la diagonale inférieure sont libres ; si les deux côtés sont possibles, la gauche est prioritaire. Le délai de grâce s'applique aussi avant un roulement ; un rocher déjà en chute roule sans délai.
 - Vitesse de chute = vitesse d'un mineur, 5 cases/s (`FALL_TICKS` = `MOVE_TICKS`) (Gaël, 29/11) : on peut creuser sous un rocher, fuir vers le bas en creusant puis s'écarter ; un mineur qui s'arrête est écrasé.
 - **(défaut)** Un mineur invulnérable arrête un rocher ou un cristal en chute, qui reste immobile au-dessus de lui.
 

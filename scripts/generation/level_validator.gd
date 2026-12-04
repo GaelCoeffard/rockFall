@@ -97,7 +97,8 @@ static func validate(rows: PackedStringArray, options: Dictionary = {}) -> Dicti
 				continue
 			if _open(world, c + Vector2i.DOWN):
 				unstable += 1
-			elif Cell.is_rounded(world.obj_at(c + Vector2i.DOWN)):
+			elif Cell.is_rounded(world.obj_at(c + Vector2i.DOWN)) \
+					or Cell.is_rounded_terrain(world.terrain_at(c + Vector2i.DOWN)):
 				for d in [Vector2i.LEFT, Vector2i.RIGHT]:
 					if _open(world, c + d) and _open(world, c + d + Vector2i.DOWN):
 						unstable += 1

@@ -44,6 +44,12 @@ static func is_rounded(o: int) -> bool:
 	return o == Obj.ROCK or is_crystal(o)
 
 
+## Terrain sur lequel un objet roule comme sur un rocher (Boulder Dash : mur de briques). Le mur magique,
+## lui, ne fait pas rouler (comme dans l'original) ; éteint, il devient un mur standard et fait rouler.
+static func is_rounded_terrain(t: int) -> bool:
+	return t == Terrain.WALL or t == Terrain.CRACKED_WALL
+
+
 static func is_item(o: int) -> bool:
 	return o == Obj.SUPPORT_ITEM or o == Obj.DYNAMITE_ITEM or o == Obj.GADGET_ITEM
 

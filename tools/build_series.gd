@@ -227,7 +227,7 @@ func _settle() -> void:
 						g[y + 1][x] = g[y][x]
 						g[y][x] = ".".unicode_at(0)
 					changed = true
-				elif falls.contains(below):
+				elif falls.contains(below) or below == "#" or below == "%":   # on roule aussi sur les murs
 					for dx in [-1, 1]:
 						if _is_open(x + dx, y) and _is_open(x + dx, y + 1):
 							g[y][x + dx] = ":".unicode_at(0) if not "1234".contains(char(g[y][x + dx])) and not _creature_at(x + dx, y) else g[y][x + dx]

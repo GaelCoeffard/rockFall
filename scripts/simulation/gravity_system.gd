@@ -5,7 +5,7 @@ extends RefCounted
 ## Balayage de bas en haut puis de gauche à droite ; un objet ne bouge qu'une fois par tick
 ## (GridWorld.moved_tick). Cycle d'un objet :
 ##   IDLE --(plus de soutien)--> PENDING_FALL --(délai de grâce)--> FALLING
-##   IDLE --(posé sur un objet arrondi, côté libre)--> PENDING_ROLL_* --(délai)--> roule puis FALLING
+##   IDLE --(posé sur un objet arrondi ou un mur, côté libre)--> PENDING_ROLL_* --(délai)--> roule puis FALLING
 ##   FALLING --(obstacle)--> roule aussitôt si possible, sinon IDLE
 ## Un mineur sous un objet immobile le retient ; un rocher ou un cristal en chute qui l'atteint le tue.
 ## Un support retient l'objet posé au-dessus (sa case n'est jamais libre pour un objet).
@@ -116,12 +116,13 @@ static func _roll(sim: GameSimulation, c: Vector2i, dir: int) -> void:
 	sim.emit("obj_move", {"from": c, "to": side, "obj": o, "ticks": sim.fall_ticks, "roll": true})
 
 
-## Direction de roulement possible depuis c : objet arrondi immobile dessous, case latérale et
-## diagonale inférieure libres. La gauche est prioritaire (règle déterministe, CdC §7).
+## Direction de roulement possible depuis c : objet arrondi immobile ou mur (normal ou fissuré) dessous,
+## case latérale et diagonale inférieure libres. La gauche est prioritaire (règle déterministe, CdC §7).
 static func _roll_dir(sim: GameSimulation, c: Vector2i) -> int:
 	var w := sim.world
 	var below := c + Vector2i.DOWN
-	if not Cell.is_rounded(w.obj_at(below)) or w.state_at(below) == Cell.State.FALLING:
+	var on_object := Cell.is_rounded(w.obj_at(below)) and w.state_at(below) != Cell.State.FALLING
+	if not on_object and not Cell.is_rounded_terrain(w.terrain_at(below)):
 		return Cell.Dir.NONE
 	for dir in [Cell.Dir.LEFT, Cell.Dir.RIGHT]:
 		var side := c + Cell.DIR_VECTORS[dir]
