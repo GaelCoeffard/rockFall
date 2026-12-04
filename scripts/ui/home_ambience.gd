@@ -26,8 +26,11 @@ const CRYSTALS := [
 	[Vector2(1092, 450), Color(0.9, 0.55, 1.0), false], [Vector2(1135, 468), Color(0.9, 0.55, 1.0), false],
 	[Vector2(880, 482), Color(0.85, 0.5, 1.0), false], [Vector2(460, 512), Color(0.4, 1.0, 0.9), false],
 	[Vector2(832, 512), Color(0.5, 0.7, 1.0), false],
-	[Vector2(70, 225), Color(0.45, 0.9, 1.0), true], [Vector2(165, 292), Color(0.45, 0.9, 1.0), true],
-	[Vector2(1128, 212), Color(1.0, 0.45, 0.5), true], [Vector2(1030, 275), Color(1.0, 0.45, 0.5), true],
+	# footer : facettes des gros cristaux bleus (gauche) et rouges (droite)
+	[Vector2(58, 200), Color(0.45, 0.9, 1.0), true], [Vector2(88, 262), Color(0.45, 0.9, 1.0), true],
+	[Vector2(160, 288), Color(0.45, 0.9, 1.0), true], [Vector2(14, 282), Color(0.45, 0.9, 1.0), true],
+	[Vector2(1115, 208), Color(1.0, 0.45, 0.5), true], [Vector2(1142, 272), Color(1.0, 0.45, 0.5), true],
+	[Vector2(1024, 270), Color(1.0, 0.45, 0.5), true], [Vector2(1186, 292), Color(1.0, 0.45, 0.5), true],
 ]
 
 const MOTES := 14   ## poussières lumineuses (peu nombreuses : les menus restent lisibles)
@@ -39,6 +42,8 @@ var _noise := FastNoiseLite.new()
 var _t := 0.0
 var _glints: Array[Dictionary] = []   ## {crystal, age, life, size, spin}
 var _next_glint := 0.6
+var _next_footer_glint := 0.3
+var _events: HomeEvents
 var _motes: Array[Dictionary] = []    ## {p (image header), v, age, life, gold}
 var _solid := _Pass.new()
 var _add := _Pass.new()
@@ -68,6 +73,7 @@ func _ready() -> void:
 	_add.paint = _draw_lights
 	for i in MOTES:
 		_motes.append(_new_mote(true))
+	_events = HomeEvents.new(self)
 
 
 static func _make_glow() -> GradientTexture2D:
@@ -93,8 +99,13 @@ func _process(delta: float) -> void:
 	if _next_glint <= 0.0:
 		_next_glint = randf_range(0.3, 0.9)
 		var big := randf() < 0.12
-		_glints.append({"crystal": randi() % CRYSTALS.size(), "age": 0.0, "life": 0.9 if big else 0.6,
-			"size": randf_range(42.0, 54.0) if big else randf_range(22.0, 32.0), "spin": randf_range(-0.6, 0.6)})
+		glint(_random_crystal(false), big)
+	_next_footer_glint -= delta
+	if _next_footer_glint <= 0.0:
+		# le footer a ses propres éclats, sinon ses quelques cristaux scintillent trop rarement
+		_next_footer_glint = randf_range(0.45, 1.1)
+		glint(_random_crystal(true), randf() < 0.12)
+	_events.update(delta)
 	var keep: Array[Dictionary] = []
 	for g in _glints:
 		g.age += delta
@@ -111,6 +122,25 @@ func _process(delta: float) -> void:
 	_add.queue_redraw()
 
 
+func _random_crystal(footer: bool) -> int:
+	while true:
+		var i := randi() % CRYSTALS.size()
+		if CRYSTALS[i][2] == footer:
+			return i
+	return 0
+
+
+## Éclat sur un cristal (index dans CRYSTALS) ; huge : l'éclat éblouissant des événements.
+func glint(crystal: int, big := false, huge := false) -> void:
+	var size := randf_range(22.0, 32.0)
+	if big:
+		size = randf_range(42.0, 54.0)
+	if huge:
+		size = 86.0
+	_glints.append({"crystal": crystal, "age": 0.0, "life": 1.4 if huge else (0.9 if big else 0.6), "size": size,
+		"spin": randf_range(-0.6, 0.6), "huge": huge})
+
+
 ## Poussière : dorée dans la lumière (tunnel, lanternes), bleutée près des cristaux.
 func _new_mote(spread: bool) -> Dictionary:
 	var gold := randf() < 0.65
@@ -121,7 +151,7 @@ func _new_mote(spread: bool) -> Dictionary:
 		var spot: Vector2 = spots[0] if randf() < 0.55 else spots[1 + randi() % 2]
 		p = spot + Vector2(randf_range(-110, 110), randf_range(-50, 90))
 	else:
-		var c: Array = CRYSTALS[randi() % 15]   # cristaux du header
+		var c: Array = CRYSTALS[_random_crystal(false)]
 		p = c[0] + Vector2(randf_range(-60, 60), randf_range(-40, 40))
 	var life := randf_range(4.0, 8.0)
 	return {"p": p, "v": Vector2(randf_range(-6, 6), randf_range(-14, -5)), "age": randf() * life if spread else 0.0,
@@ -129,6 +159,22 @@ func _new_mote(spread: bool) -> Dictionary:
 
 
 ## Header : image -> coordonnées de ce nœud.
+func hp(p: Vector2) -> Vector2:
+	return _hp(p)
+
+
+func fp(p: Vector2) -> Vector2:
+	return _fp(p)
+
+
+func scale_k() -> float:
+	return _scale()
+
+
+func glow_tex() -> Texture2D:
+	return _glow
+
+
 func _hp(p: Vector2) -> Vector2:
 	return _map(backdrop.header_layer, p)
 
@@ -166,6 +212,7 @@ func _flame_pos(i: int) -> Vector2:
 
 
 func _draw_lanterns(ci: Control) -> void:
+	_events.draw_solid(ci)
 	var s := _scale()
 	for i in LANTERNS.size():
 		var l: Dictionary = LANTERNS[i]
@@ -188,6 +235,7 @@ func _draw_lights(ci: Control) -> void:
 	var tc := _hp(TUNNEL)
 	_blob(ci, tc, 230.0 * s, Color(1.0, 0.7, 0.25, 0.1 + 0.1 * pulse))
 	_blob(ci, tc, 90.0 * s, Color(1.0, 0.85, 0.5, 0.2 + 0.25 * pulse))
+	_events.draw_add(ci)
 	# Poussières.
 	for m in _motes:
 		var k: float = m.age / m.life
@@ -203,6 +251,8 @@ func _draw_lights(ci: Control) -> void:
 		var k: float = g.age / g.life
 		var a := sin(k * PI)
 		var r: float = g.size * (0.4 + 0.6 * a) * s / 0.6
+		if g.huge:
+			_blob(ci, p, r * 3.2, Color(cr[1], 0.35 * a))
 		_blob(ci, p, r * 1.4, Color(cr[1], 0.45 * a))
 		_star(ci, p, r, g.spin * g.age + 0.4, Color(1, 1, 1, 0.95 * a))
 		_star(ci, p, r * 0.55, g.spin * g.age + 0.4 + PI / 4.0, Color(cr[1], 0.7 * a))
