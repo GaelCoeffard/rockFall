@@ -36,6 +36,8 @@ var wall_16: Texture2D        ## mur raccordable couvrant WALL_CELLS x WALL_CELL
 var wall_cracked_16: Texture2D   ## le même mur, fissuré (même découpe : les briques se raccordent)
 var crate_support: Texture2D
 var crate_dynamite: Texture2D
+var magic_sparkle: Texture2D  ## étincelles du mur magique en sommeil, 16 vignettes (planche de Gaël, tools/art/magic_sparkle.py)
+var magic_active: Texture2D   ## étincelles du mur magique actif, 16 vignettes (idem)
 
 
 static func get_set() -> ArtSet:
@@ -68,6 +70,8 @@ func _load() -> void:
 	cave_bg = load(DIR + "cave_bg.png")
 	crate_support = load(DIR + "crate_support.png")
 	crate_dynamite = load(DIR + "crate_dynamite.png")
+	magic_sparkle = load(DIR + "magic_sparkle.png")
+	magic_active = load(DIR + "magic_active.png")
 
 
 ## Région de la case cell dans une texture raccordable couvrant n x n cases (fond de grotte : 16, murs : WALL_CELLS).

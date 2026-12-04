@@ -186,13 +186,15 @@ func _draw_terrain(c: Vector2i, ter: int) -> void:
 				var px := float((h >> (k * 5)) & 31) / 31.0
 				var py := float((h >> (k * 5 + 3)) & 31) / 31.0
 				draw_circle(r.position + Vector2(8 + px * (S - 16), 8 + py * (S - 16)), 4.0, COL_DIRT_DARK)
-		Cell.Terrain.WALL, Cell.Terrain.CRACKED_WALL:
+		Cell.Terrain.WALL, Cell.Terrain.CRACKED_WALL, Cell.Terrain.MAGIC_WALL:
 			draw_rect(r, COL_WALL)
 			for row in 2:
 				var y := r.position.y + row * S * 0.5
 				draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), COL_WALL_LINE, 2)
 				var off := S * 0.25 if row == 0 else S * 0.75
 				draw_line(Vector2(r.position.x + off, y), Vector2(r.position.x + off, y + S * 0.5), COL_WALL_LINE, 2)
+			if ter == Cell.Terrain.MAGIC_WALL:
+				GadgetArt.magic_wall(self, null, r, c, _magic_frame(c))
 			if ter == Cell.Terrain.CRACKED_WALL:
 				var p := r.position
 				draw_polyline(PackedVector2Array([p + Vector2(10, 6), p + Vector2(26, 26), p + Vector2(20, 38),
@@ -208,8 +210,6 @@ func _draw_terrain(c: Vector2i, ter: int) -> void:
 			draw_rect(r.grow(-2), Color(1.0, 0.3, 0.0), false, 2)
 		Cell.Terrain.EXIT:
 			GadgetArt.exit_door(self, r, session.sim.exit_open)
-		Cell.Terrain.MAGIC_WALL:
-			GadgetArt.magic_wall(self, null, r, c, session.sim.magic_wall_end > 0, MagicWallSystem.seconds_left(session.sim))
 		Cell.Terrain.EXTRACTION:
 			draw_rect(r.grow(-3), Color(0.1, 0.5, 0.2))
 			draw_rect(r.grow(-3), Color(0.3, 1.0, 0.4), false, 4)
@@ -439,7 +439,7 @@ func _draw_art(sim: GameSimulation, rect: Rect2i, t: float) -> void:
 				Cell.Terrain.MAGMA:
 					draw_texture_rect_region(art.magma, r, ArtSet.region(int(now * 8.0 + h) % 16))
 				Cell.Terrain.MAGIC_WALL:
-					GadgetArt.magic_wall(self, art, r, c, sim.magic_wall_end > 0, MagicWallSystem.seconds_left(sim))
+					GadgetArt.magic_wall(self, art, r, c, _magic_frame(c))
 				_:
 					_draw_cave_bg(c, r)
 					if ter == Cell.Terrain.DIRT:
@@ -620,6 +620,13 @@ func _star(c: Vector2, r: float, col: Color) -> void:
 		var a := TAU * k / 8.0 - PI * 0.5
 		pts.append(c + Vector2(cos(a), sin(a)) * rr)
 	draw_colored_polygon(pts, col)
+
+
+## Vignette d'étincelles d'une case de mur magique à l'instant affiché (GadgetArt.magic_frame).
+func _magic_frame(c: Vector2i) -> int:
+	var sim := session.sim
+	return GadgetArt.magic_frame(c, Time.get_ticks_msec() / 1000.0,
+		MagicWallSystem.active_seconds(sim, session.display_tick()), sim.magic_wall_ticks / float(GameConfig.TICK_RATE))
 
 
 ## Effets du mur magique (k : avancement de 0 à 1). Passage : gerbe d'étincelles à la couleur de ce qui sort

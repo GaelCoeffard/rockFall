@@ -62,3 +62,10 @@ static func seconds_left(sim: GameSimulation) -> float:
 	if sim.magic_wall_end <= 0:
 		return 0.0
 	return maxf(0.0, (sim.magic_wall_end - sim.tick) / float(GameConfig.TICK_RATE))
+
+
+## Secondes écoulées depuis l'activation à l'instant affiché display_tick, ou -1 si le mur n'est pas actif.
+static func active_seconds(sim: GameSimulation, display_tick: float) -> float:
+	if sim.magic_wall_end <= 0:
+		return -1.0
+	return maxf(0.0, (display_tick - (sim.magic_wall_end - sim.magic_wall_ticks)) / float(GameConfig.TICK_RATE))

@@ -125,62 +125,35 @@ static func cracked_wall(ci: CanvasItem, art: ArtSet, r: Rect2, cell: Vector2i) 
 	ci.draw_rect(r.grow(-s * 0.04), Color(1.0, 0.6, 0.15, 0.35 * pulse), false, s * 0.04)
 
 
-## Mur magique : pierre bleu-violet gravée d'une rune (une des trois, selon la case).
-## En sommeil : rune éteinte qui respire à peine. Actif : la pierre s'illumine, la rune brille en cyan et des
-## étincelles descendent à travers le mur ; il clignote pendant ses 5 dernières secondes (secs_left).
-## art null : rendu provisoire sans texture.
-static func magic_wall(ci: CanvasItem, art: ArtSet, r: Rect2, cell: Vector2i, active: bool, secs_left := 0.0) -> void:
-	var s := r.size.x
-	var now := Time.get_ticks_msec() / 1000.0
-	var h := absi((cell.x * 73856093) ^ (cell.y * 19349663))
+
+## Mur magique : un mur standard sur lequel scintillent les planches de Gaël (16 vignettes chacune).
+## frame : 0-15 = ArtSet.magic_sparkle (en sommeil), 16-31 = ArtSet.magic_active (actif), -1 = simple mur.
+## art null (rendu provisoire) : mur dessiné par l'appelant, seules les étincelles sont ajoutées.
+const MAGIC_ANIM_S := 16.0 / 12.0       ## durée d'une animation (12 vignettes/s)
+const MAGIC_IDLE_PAUSE := Vector2(2.5, 7.5)   ## en sommeil : pause de 2,5 à 7,5 s selon la case
+const MAGIC_SPEED_END := 4.0            ## actif : vitesse normale, accélérée vers la fin jusqu'à 4×
+
+
+static func magic_wall(ci: CanvasItem, art: ArtSet, r: Rect2, cell: Vector2i, frame: int) -> void:
 	if art != null:
-		ci.draw_texture_rect_region(art.wall_16, r, ArtSet.region16(art.wall_16, cell, ArtSet.WALL_CELLS),
-			Color(0.62, 0.56, 1.0))
-	else:
-		ci.draw_rect(r, Color(0.3, 0.26, 0.52))
-	ci.draw_rect(r, Color(0.22, 0.08, 0.45, 0.35))
-	var c := r.get_center()
-	var k := s / 64.0
-	var glyph := _rune(h % 3, c, k)
-	var frame_col := Color(0.55, 0.4, 0.95, 0.7)
-	if not active:
-		var breath := 0.45 + 0.1 * sin(now * 1.5 + h)
-		for line in glyph:
-			ci.draw_polyline(line, Color(0.08, 0.03, 0.15, 0.8), 6 * k)
-			ci.draw_polyline(line, Color(0.7, 0.55, 1.0, breath), 3 * k)
-	else:
-		var on := 1.0
-		if secs_left < 5.0:
-			on = 0.35 + 0.65 * float(sin(now * (10.0 + (5.0 - secs_left) * 3.0)) > -0.3)
-		var pulse := 0.5 + 0.5 * sin(now * 6.0 + (cell.x + cell.y) * 0.8)
-		ci.draw_rect(r, Color(0.55, 0.3, 1.0, (0.25 + 0.2 * pulse) * on))
-		for line in glyph:
-			ci.draw_polyline(line, Color(0.45, 0.85, 1.0, 0.35 * on), 12 * k)
-			ci.draw_polyline(line, Color(0.85, 1.0, 1.0, on), 4 * k)
-		for n in 3:
-			var f := fposmod(now * 0.9 + n / 3.0 + (h % 97) / 97.0, 1.0)
-			var x := r.position.x + s * (0.2 + 0.6 * fposmod(n * 0.37 + (h % 13) / 13.0, 1.0))
-			ci.draw_circle(Vector2(x, r.position.y + s * f), (3.5 - 2.0 * f) * k, Color(0.9, 0.95, 1.0, (1.0 - f) * on))
-		frame_col = Color(0.6, 0.9, 1.0, (0.6 + 0.4 * pulse) * on)
-	ci.draw_rect(r.grow(-s * 0.04), frame_col, false, s * 0.04)
+		ci.draw_texture_rect_region(art.wall_16, r, ArtSet.region16(art.wall_16, cell, ArtSet.WALL_CELLS))
+	if frame >= 0:
+		var sets := ArtSet.get_set()
+		var sheet := sets.magic_active if frame >= 16 else sets.magic_sparkle
+		ci.draw_texture_rect_region(sheet, r, ArtSet.region(frame % 16))
 
 
-## Tracés d'une rune (case de 64 px de référence, k = échelle) : flèches vers le bas, losange, cercle croisé.
-static func _rune(kind: int, c: Vector2, k: float) -> Array[PackedVector2Array]:
-	var out: Array[PackedVector2Array] = []
-	match kind:
-		0:
-			for dy in [-10.0, 6.0]:
-				out.append(PackedVector2Array([c + Vector2(-12, dy - 4) * k, c + Vector2(0, dy + 6) * k, c + Vector2(12, dy - 4) * k]))
-		1:
-			out.append(PackedVector2Array([c + Vector2(0, -16) * k, c + Vector2(11, 0) * k, c + Vector2(0, 16) * k,
-				c + Vector2(-11, 0) * k, c + Vector2(0, -16) * k]))
-			out.append(PackedVector2Array([c + Vector2(0, -22) * k, c + Vector2(0, 22) * k]))
-		_:
-			var ring := PackedVector2Array()
-			for n in 17:
-				ring.append(c + Vector2(cos(TAU * n / 16.0), sin(TAU * n / 16.0)) * 13.0 * k)
-			out.append(ring)
-			out.append(PackedVector2Array([c + Vector2(-18, 0) * k, c + Vector2(18, 0) * k]))
-			out.append(PackedVector2Array([c + Vector2(0, -18) * k, c + Vector2(0, 18) * k]))
-	return out
+## Vignette d'une case de mur magique (voir magic_wall), ou -1 pendant une pause.
+## En sommeil (active_s < 0) : planche magic_sparkle, chaque case avec sa propre pause et son propre décalage.
+## Actif depuis active_s secondes (sur total_s) : planche magic_active jouée en continu, toutes les cases ensemble,
+## à vitesse normale puis de plus en plus vite vers la fin (vitesse 1 + (MAGIC_SPEED_END - 1) × u², u = active_s / total_s).
+static func magic_frame(cell: Vector2i, now: float, active_s := -1.0, total_s := 30.0) -> int:
+	if active_s < 0.0:
+		var h := absi((cell.x * 73856093) ^ (cell.y * 19349663))
+		var period := MAGIC_ANIM_S + lerpf(MAGIC_IDLE_PAUSE.x, MAGIC_IDLE_PAUSE.y, (h % 997) / 996.0)
+		var phase := fposmod(now + period * ((h / 997) % 1009) / 1009.0, period)
+		return int(phase / MAGIC_ANIM_S * 16.0) if phase < MAGIC_ANIM_S else -1
+	var t := maxf(total_s, 1.0)
+	var u := minf(active_s / t, 1.0)
+	var progress := active_s + (MAGIC_SPEED_END - 1.0) * t * u * u * u / 3.0   # intégrale de la vitesse
+	return 16 + int(fposmod(progress, MAGIC_ANIM_S) / MAGIC_ANIM_S * 16.0) % 16

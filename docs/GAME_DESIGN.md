@@ -74,8 +74,10 @@ Commandes : bouton Interaction / Espace, bouton Étai / E, bouton TNT / F. Les a
 - Tous les murs magiques de la grotte partagent le même état : en sommeil au départ, ils s'activent au premier
   objet qui en traverse un et restent actifs 30 s **(défaut)**. Ensuite ils deviennent des murs standard,
   définitivement.
-- Affichage : pierre violette à rune éteinte en sommeil ; rune cyan lumineuse et étincelles quand il est actif ;
-  il clignote pendant ses 5 dernières secondes.
+- Affichage : un mur standard sur lequel passent de temps en temps des étincelles (planche de Gaël,
+  `assets/sprites/magic_sparkle.png`), chaque case à son rythme avec des pauses de 2,5 à 7,5 s, pour qu'il se
+  repère difficilement. Actif : une autre planche (`magic_active.png`), jouée en continu sur toutes les cases
+  ensemble, à vitesse normale puis de plus en plus vite vers la fin (4 fois) ; une lueur violette l'accompagne. Éteint : mur standard.
 
 ## Niveaux prédéfinis
 

@@ -39,7 +39,8 @@ static func draw_cell(ci: CanvasItem, ch: String, r: Rect2, cell := Vector2i.ZER
 			ci.draw_texture_rect_region(art.magma, r, ArtSet.region(0))
 			return
 		"M":
-			GadgetArt.magic_wall(ci, art, r, cell, false)
+			# Éditeur : vignette fixe aux étincelles bien visibles, pour le distinguer d'un mur standard.
+			GadgetArt.magic_wall(ci, art, r, cell, 5)
 			return
 	# Fond de grotte, puis la tuile ou l'objet.
 	var cs := art.cave_bg_16.get_width() / 16.0
