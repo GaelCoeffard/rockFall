@@ -156,8 +156,8 @@ func _draw() -> void:
 			var p := _object_pos(w, i, t)
 			if o == Cell.Obj.ROCK:
 				_draw_rock(p)
-			elif o == Cell.Obj.GADGET_ITEM:
-				GadgetArt.crate(self, p, S)
+			elif o == Cell.Obj.GADGET_ITEM or Cell.fixed_gadget(o) != Cell.Gadget.NONE:
+				GadgetArt.crate(self, p, S, Cell.fixed_gadget(o))
 			elif Cell.is_item(o):
 				_draw_item(p, o)
 			else:
@@ -507,8 +507,8 @@ func _draw_art(sim: GameSimulation, rect: Rect2i, t: float) -> void:
 					_sprite(art.crate_support, ArtSet.region(0), p, S * 1.05)
 				Cell.Obj.DYNAMITE_ITEM:
 					_sprite(art.crate_dynamite, ArtSet.region(0), p, S * 1.05)
-				Cell.Obj.GADGET_ITEM:
-					GadgetArt.crate(self, p, S * 1.05)
+				Cell.Obj.GADGET_ITEM, Cell.Obj.SHIELD_ITEM, Cell.Obj.DRILL_ITEM, Cell.Obj.MAGNET_ITEM, Cell.Obj.TELEPORT_ITEM:
+					GadgetArt.crate(self, p, S * 1.05, Cell.fixed_gadget(o))
 				_:
 					var tex: Texture2D = art.crystals.get(o)
 					if tex != null:

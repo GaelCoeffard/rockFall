@@ -28,6 +28,10 @@ const CHARS := {
 	"X": [Cell.Terrain.EXIT, Cell.Obj.NONE],    # sortie de l'Aventure (phase 8)
 	"M": [Cell.Terrain.MAGIC_WALL, Cell.Obj.NONE],   # mur magique
 	"?": [Cell.Terrain.EMPTY, Cell.Obj.GADGET_ITEM],   # caisse mystère (phase 8)
+	"B": [Cell.Terrain.EMPTY, Cell.Obj.SHIELD_ITEM],   # caisse à gadget imposé : bouclier
+	"F": [Cell.Terrain.EMPTY, Cell.Obj.DRILL_ITEM],    # … foreuse
+	"A": [Cell.Terrain.EMPTY, Cell.Obj.MAGNET_ITEM],   # … aimant
+	"T": [Cell.Terrain.EMPTY, Cell.Obj.TELEPORT_ITEM], # … téléporteur
 }
 const CREATURE_CHARS := {"b": Cell.Creature.BEETLE, "f": Cell.Creature.BUTTERFLY, "h": Cell.Creature.HUNTER,
 	"m": Cell.Creature.MOLE}

@@ -34,6 +34,7 @@ Fichiers dans `data/levels/`. Chargés par `LevelData.load_json()` puis `GridWor
 | `f` | papillon de cristal (part vers la gauche) |
 | `1` `2` `3` `4` | départ de P1 à P4 (case vide) |
 | `?` | caisse mystère : gadget spécial (phase 8) |
+| `B` `F` `A` `T` | caisse à gadget imposé : bouclier, foreuse, aimant, téléporteur (toujours ce gadget) |
 | `h` | chasseur (phase 8, sur une case vide) |
 | `m` | taupe (phase 8, posée dans la terre) |
 | `X` | sortie de l'Aventure (phase 8), fermée jusqu'au quota |

@@ -165,6 +165,9 @@ un départ, une sortie fermée (porte en planches), un quota de cristaux, une du
 Caisse mystère `?` (une par quart dans les grottes générées, quelques-unes dans l'Aventure) : un gadget tiré au sort
 (bouclier, foreuse et aimant 3 chances sur 11 chacun, téléporteur 2 **(défaut)**). Un seul à la fois : une nouvelle
 caisse remplace le gadget porté. Bouton **Gadget** (apparaît quand on en porte un) ou touche **G**.
+Caisses à gadget imposé (`B` bouclier, `F` foreuse, `A` aimant, `T` téléporteur), posables dans l'éditeur : elles
+donnent toujours leur gadget (icône sur la caisse), pour construire une énigme autour d'un gadget précis.
+En Aventure, chaque essai tire une nouvelle graine : une caisse mystère ne donne plus toujours le même gadget.
 
 | Gadget | Effet **(défaut)** |
 |---|---|

@@ -148,7 +148,7 @@ func _replan(sim: GameSimulation, m: Miner) -> void:
 		var c := w.cell_of(i)
 		if not _pf.reachable(c) or w.state[i] == Cell.State.FALLING:
 			continue
-		var value := Cell.crystal_value(o) if Cell.is_crystal(o) else (4 if o == Cell.Obj.GADGET_ITEM else 2)
+		var value := Cell.crystal_value(o) if Cell.is_crystal(o) else (4 if o == Cell.Obj.GADGET_ITEM or Cell.fixed_gadget(o) != Cell.Gadget.NONE else 2)
 		var d := _pf.distance(c)
 		@warning_ignore("integer_division")
 		var score := (100 + value * 100 * int(params.value_weight)) * 100 / (d + 4)

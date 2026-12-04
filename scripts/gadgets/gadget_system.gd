@@ -86,9 +86,12 @@ static func pick_up(sim: GameSimulation, m: Miner, cell: Vector2i, o: int) -> vo
 		m.supports += GameConfig.SUPPORT_PICKUP_AMOUNT
 	elif o == Cell.Obj.DYNAMITE_ITEM:
 		m.dynamite += GameConfig.DYNAMITE_PICKUP_AMOUNT
-	else:
+	elif o == Cell.Obj.GADGET_ITEM:
 		m.special = draw_gadget(sim)
-	sim.emit("pickup", {"miner": m.id, "cell": cell, "obj": o, "gadget": m.special if o == Cell.Obj.GADGET_ITEM else 0})
+	else:
+		m.special = Cell.fixed_gadget(o)   # caisse à gadget imposé : jamais de tirage
+	var given := m.special if o != Cell.Obj.SUPPORT_ITEM and o != Cell.Obj.DYNAMITE_ITEM else 0
+	sim.emit("pickup", {"miner": m.id, "cell": cell, "obj": o, "gadget": given})
 
 
 ## Gadget tiré au sort selon GADGET_WEIGHTS.

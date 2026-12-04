@@ -65,6 +65,7 @@ func _init() -> void:
 	_check_survival_mode()
 	_check_expedition_mode()
 	_check_gadget_crate()
+	_check_fixed_gadget_crates()
 	_check_shield()
 	_check_drill()
 	_check_magnet()
@@ -1228,3 +1229,16 @@ func _check_phase8_determinism() -> void:
 		for b in bots:
 			(b as Node).free()
 	_expect(hashes[0] == hashes[1], "phase 8 : Survie entre bots, chasseur, taupe, caisse mystère : déterministe")
+
+
+## Caisses à gadget imposé (04/12) : toujours le gadget dessiné, sans tirage (le générateur n'est pas touché).
+func _check_fixed_gadget_crates() -> void:
+	var expected := {"B": Cell.Gadget.SHIELD, "F": Cell.Gadget.DRILL, "A": Cell.Gadget.MAGNET, "T": Cell.Gadget.TELEPORT}
+	for ch: String in expected:
+		for seed_value in [1, 2, 3]:
+			var world := GridWorld.from_rows(PackedStringArray(["#####", "#1%s.#" % ch, "#####"]))
+			var sim := GameSimulation.new(world, [{"id": 1}], seed_value, {"move_ticks": 1})
+			var rng_before := sim.rng.state
+			sim.step({1: MinerInput.new(R)})
+			_expect(sim.miners[0].special == expected[ch] and sim.rng.state == rng_before,
+				"caisse %s : donne toujours %s, sans tirage (graine %d)" % [ch, Cell.GADGET_NAMES[expected[ch]], seed_value])

@@ -52,8 +52,9 @@ static func icon(ci: CanvasItem, g: int, c: Vector2, s: float, alpha := 1.0) -> 
 			pass
 
 
-## Caisse mystère : caisse de bois (comme les caisses de la phase 6) avec un « ? » doré.
-static func crate(ci: CanvasItem, c: Vector2, s: float) -> void:
+## Caisse mystère : caisse de bois (comme les caisses de la phase 6) avec un « ? » doré. gadget > 0 : caisse à
+## gadget imposé, même caisse avec l'icône du gadget à la place du « ? ».
+static func crate(ci: CanvasItem, c: Vector2, s: float, gadget := 0) -> void:
 	var k := s / 128.0
 	var r := Rect2(c + Vector2(-50, -42) * k, Vector2(100, 96) * k)
 	var sb := StyleBoxFlat.new()
@@ -64,6 +65,10 @@ static func crate(ci: CanvasItem, c: Vector2, s: float) -> void:
 	ci.draw_style_box(sb, r)
 	for yy in [-12.0, 20.0]:
 		ci.draw_line(c + Vector2(-46, yy) * k, c + Vector2(46, yy) * k, Color(0.32, 0.2, 0.4), 4 * k)
+	if gadget > 0:
+		ci.draw_circle(c + Vector2(0, 6) * k, 40 * k, Color(0.12, 0.06, 0.16, 0.85))
+		icon(ci, gadget, c + Vector2(0, 6) * k, 74 * k)
+		return
 	var font := UiKit.bold()
 	var fs := int(76 * k)
 	var w := font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

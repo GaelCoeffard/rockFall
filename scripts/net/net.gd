@@ -36,7 +36,7 @@ const DURATIONS := [1, 2, 3, 5, 8]   ## minutes acceptées par le serveur (1 : t
 ## Version du protocole réseau : À INCRÉMENTER à chaque modification des RPC ou des règles partagées
 ## (net.gd, net_frame.gd, simulation, game_config.gd…). Client et serveur doivent avoir la même.
 ## La vérification passe par des paquets bruts (send_bytes), indépendants des RPC.
-const PROTOCOL_VERSION := 8   # 8 : les objets roulent sur les murs ; 7 : mur magique ; 6 : phase 8 (modes, gadgets spéciaux, créatures, chapeaux)
+const PROTOCOL_VERSION := 9   # 9 : caisses à gadget imposé ; 8 : les objets roulent sur les murs ; 7 : mur magique ; 6 : phase 8 (modes, gadgets spéciaux, créatures, chapeaux)
 const HANDSHAKE_PREFIX := "ROCKFALL "
 const HANDSHAKE_TIMEOUT := 4.0
 

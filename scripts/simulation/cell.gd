@@ -8,7 +8,9 @@ extends RefCounted
 enum Terrain { EMPTY, DIRT, WALL, CRACKED_WALL, EXTRACTION, MAGMA, EXIT, MAGIC_WALL }
 ## SUPPORT_ITEM et DYNAMITE_ITEM : caisses de gadgets à ramasser (ne tombent pas).
 ## GADGET_ITEM : caisse mystère (phase 8), donne un gadget spécial tiré au sort (Cell.Gadget).
-enum Obj { NONE, ROCK, SAPPHIRE, EMERALD, AMETHYST, RUBY, SUN_CRYSTAL, SUPPORT_ITEM, DYNAMITE_ITEM, GADGET_ITEM }
+## SHIELD_ITEM… TELEPORT_ITEM : caisses à gadget imposé (posées par le concepteur du niveau, toujours le même gadget).
+enum Obj { NONE, ROCK, SAPPHIRE, EMERALD, AMETHYST, RUBY, SUN_CRYSTAL, SUPPORT_ITEM, DYNAMITE_ITEM, GADGET_ITEM,
+	SHIELD_ITEM, DRILL_ITEM, MAGNET_ITEM, TELEPORT_ITEM }
 enum Struct { NONE, SUPPORT }
 ## État d'un objet soumis à la gravité. Les états PENDING_* attendent le délai de grâce (CdC §7).
 enum State { IDLE, PENDING_FALL, PENDING_ROLL_LEFT, PENDING_ROLL_RIGHT, FALLING }
@@ -51,7 +53,12 @@ static func is_rounded_terrain(t: int) -> bool:
 
 
 static func is_item(o: int) -> bool:
-	return o == Obj.SUPPORT_ITEM or o == Obj.DYNAMITE_ITEM or o == Obj.GADGET_ITEM
+	return o == Obj.SUPPORT_ITEM or o == Obj.DYNAMITE_ITEM or o == Obj.GADGET_ITEM or fixed_gadget(o) != Gadget.NONE
+
+
+## Gadget d'une caisse à gadget imposé (Gadget.NONE pour tout autre objet, caisse mystère comprise).
+static func fixed_gadget(o: int) -> int:
+	return o - Obj.SHIELD_ITEM + Gadget.SHIELD if o >= Obj.SHIELD_ITEM and o <= Obj.TELEPORT_ITEM else Gadget.NONE
 
 
 ## Tourne une direction d'un quart de tour (sens horaire si clockwise).

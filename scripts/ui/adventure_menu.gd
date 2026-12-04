@@ -21,7 +21,9 @@ static func level_config(index: int) -> Dictionary:
 		"mode": "adventure",
 		"adventure_index": index,
 		"duration_ticks": maxi(30, int(data.get("time_s", 150))) * GameConfig.TICK_RATE,
-		"seed": 1 + index,
+		# Graine tirée à chaque essai : caisses mystère et taupes changent d'une tentative à l'autre
+		# (avant le 04/12, toujours 1 + index : la même caisse donnait toujours le même gadget).
+		"seed": randi() & 0x7FFFFFFF,
 		"players": [{"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": Looks.selected()}],
 	}
 

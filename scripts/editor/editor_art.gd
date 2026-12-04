@@ -9,6 +9,7 @@ const ITEMS := [
 	["H", "Étai en bois"], ["E", "Extraction"], ["X", "Sortie (Aventure)"],
 	["s", "Saphir (1)"], ["e", "Émeraude (3)"], ["a", "Améthyste (5)"], ["r", "Rubis (10)"],
 	["g", "Cristal solaire (25)"], ["S", "Caisse d'étais"], ["D", "Caisse de dynamite"], ["?", "Caisse mystère"],
+	["B", "Caisse bouclier"], ["F", "Caisse foreuse"], ["A", "Caisse aimant"], ["T", "Caisse téléporteur"],
 	["b", "Scarabée"], ["f", "Papillon de cristal"], ["h", "Chasseur"], ["m", "Taupe (dans la terre)"],
 	["1", "Départ P1"], ["2", "Départ P2"], ["3", "Départ P3"], ["4", "Départ P4"],
 ]
@@ -68,6 +69,8 @@ static func draw_cell(ci: CanvasItem, ch: String, r: Rect2, cell := Vector2i.ZER
 			_sprite(ci, art.crate_dynamite, ArtSet.region(0), c, s * 1.05)
 		"?":
 			GadgetArt.crate(ci, c, s * 1.05)
+		"B", "F", "A", "T":
+			GadgetArt.crate(ci, c, s * 1.05, Cell.fixed_gadget(GridWorld.CHARS[ch][1]))
 		"b":
 			_sprite(ci, art.beetle, ArtSet.region(0, ArtSet.dir_row(Cell.Dir.LEFT)), c, s * 1.05)
 		"f":
