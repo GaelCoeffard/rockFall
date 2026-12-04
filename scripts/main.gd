@@ -12,6 +12,7 @@ func _ready() -> void:
 	UiKit.apply_theme(get_window())
 	Settings.apply()   # images/s, volumes
 	add_child(MusicPlayer.new())
+	add_child(SfxPlayer.new())
 	get_tree().set_quit_on_go_back(false)
 	Net.connected.connect(_on_connected)
 	Net.connection_failed.connect(_on_connection_failed)

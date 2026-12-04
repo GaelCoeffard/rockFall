@@ -43,6 +43,8 @@ var results: PanelContainer
 var perf_label: Label         ## compteur de performances (réglage « Compteur d'images »)
 var _camera_cells := GameConfig.CAMERA_WIDTH_CELLS
 var _perf_time := 0.0
+var _last_seconds := -1        ## dernière seconde affichée (tic-tac des 10 dernières secondes)
+var _magma_check := 0.0       ## délai avant de remesurer la distance au magma (ambiance sonore)
 
 
 func _ready() -> void:
@@ -141,6 +143,9 @@ func start() -> void:
 	results.visible = false
 	_rebuild_ranking()
 	MusicPlayer.level_started()
+	SfxPlayer.magma(0.0)
+	_magma_check = 0.0
+	_last_seconds = -1
 
 
 # --- Interface ------------------------------------------------------------------
@@ -284,6 +289,9 @@ func _show_results() -> void:
 	results.add_child(box)
 	var sim := session.sim
 	var outcome := sim.mode.result(sim, focus)
+	if controller.miner != null:
+		SfxPlayer.play("win" if outcome.win else "defeat")
+		MusicPlayer.duck(3.0 if outcome.win else 1.5)
 	box.add_child(UiKit.title(str(outcome.title), 48))
 	if int(outcome.stars) > 0 or adventure():
 		box.add_child(StarRow.new(int(outcome.stars), 64.0))
@@ -399,8 +407,103 @@ func _on_stepped(events: Array[Dictionary]) -> void:
 	for e in events:
 		if e.type == "game_over":
 			_show_results()
-		elif me != null:
-			_vibrate(e, me)
+		else:
+			if me != null:
+				_vibrate(e, me)
+			_sound(e, me)
+
+
+## Effets sonores (bus SFX). Les sons du joueur local (me, null si on regarde des bots) sont joués en entier ; ceux qui
+## arrivent ailleurs dans la grotte s'atténuent avec la distance au mineur suivi (voir _near_db).
+func _sound(e: Dictionary, me: Miner) -> void:
+	var mine := me != null and e.has("miner") and int(e.miner) == me.id
+	match e.type:
+		"collect":
+			if mine:
+				SfxPlayer.play("collect_big" if int(e.obj) == Cell.Obj.SUN_CRYSTAL else "collect")
+		"death":
+			if mine:
+				SfxPlayer.play("death")
+			else:
+				_play_near("death", e.cell, -8.0)
+		"exit_open":
+			SfxPlayer.play("exit_open")
+		"secure":
+			if mine:
+				SfxPlayer.play("secure")
+		"dig":
+			if mine:
+				SfxPlayer.play("dig")
+		"respawn":
+			if mine:
+				SfxPlayer.play("respawn")
+		"pickup":
+			if mine:
+				SfxPlayer.play("crate_open")
+		"land":
+			_play_near("crystal_land" if Cell.is_crystal(int(e.obj)) else "rock_land", e.cell)
+		"obj_move":
+			if e.get("push", false):
+				_play_near("rock_push", e.to)
+		"dynamite_placed":
+			_play_near("fuse", e.cell)
+		"explosion":
+			_play_near("explosion", e.cell, 0.0, 10.0)
+		"quake":
+			SfxPlayer.play("quake")
+		"magic_wall_on":
+			_play_near("magic_wall_on", e.cell)
+		"magic_pass":
+			_play_near("magic_pass", e.cell)
+		"shield", "drill", "magnet", "teleport":
+			_play_near(e.type, e.cell)
+		"support_placed":
+			_play_near("support_placed", e.cell)
+		"support_destroyed":
+			_play_near("support_broken", e.cell)
+		"creature_death":
+			_play_near("creature_death", e.cell)
+
+
+## Distance (en cases) jusqu'à laquelle un son garde tout son volume, puis sur combien de cases il s'éteint.
+const SOUND_FULL_CELLS := 4.0
+const SOUND_FADE_CELLS := 8.0
+
+
+## Joue un son situé en `cell`, atténué selon la distance au mineur suivi ; rien s'il est trop loin.
+func _play_near(key: String, cell: Vector2i, volume_db: float = 0.0, fade_cells: float = SOUND_FADE_CELLS) -> void:
+	if focus == null:
+		return
+	var d := Vector2(cell - focus.cell).length()
+	var k := clampf(1.0 - (d - SOUND_FULL_CELLS) / fade_cells, 0.0, 1.0)
+	if k > 0.02:
+		SfxPlayer.play(key, volume_db + linear_to_db(k))
+
+
+## Ambiance magma : plus forte à mesure que le mineur suivi s'approche d'une coulée (rien au-delà de
+## MAGMA_HEAR_CELLS cases). Mesurée quelques fois par seconde seulement.
+const MAGMA_HEAR_CELLS := 7
+
+
+func _update_magma(delta: float) -> void:
+	_magma_check -= delta
+	if _magma_check > 0.0:
+		return
+	_magma_check = 0.25
+	var w := session.sim.world
+	var best := 99.0
+	var c := focus.cell
+	for dy in range(-MAGMA_HEAR_CELLS, MAGMA_HEAR_CELLS + 1):
+		for dx in range(-MAGMA_HEAR_CELLS, MAGMA_HEAR_CELLS + 1):
+			var p := c + Vector2i(dx, dy)
+			if w.in_bounds(p) and w.terrain_at(p) == Cell.Terrain.MAGMA:
+				best = minf(best, Vector2(dx, dy).length())
+	var level := clampf(1.0 - (best - 1.0) / float(MAGMA_HEAR_CELLS), 0.0, 1.0) if best < 99.0 else 0.0
+	SfxPlayer.magma(0.0 if session.sim.finished else level * level)
+
+
+func _exit_tree() -> void:
+	SfxPlayer.magma(0.0)
 
 
 ## Retours haptiques pour le joueur local (réglage « Vibrations »).
@@ -452,6 +555,7 @@ func _process(delta: float) -> void:
 	camera.limit_top = -int(s * 3 + SafeArea.insets(get_viewport()).position.y / camera.zoom.y)
 	if perf_label.visible:
 		_update_perf(delta)
+	_update_magma(delta)
 	# Le mineur un peu sous le centre : on voit mieux ce qui peut tomber d'en haut (CdC §16).
 	var target := renderer.miner_pos(m) - Vector2(0, s * 1.5)
 	camera.position = camera.position.lerp(target, clampf(delta * 8.0, 0.0, 1.0))
@@ -461,6 +565,10 @@ func _process(delta: float) -> void:
 	@warning_ignore("integer_division")
 	var minutes := seconds / 60
 	timer_label.text = "%d:%02d" % [minutes, seconds % 60]
+	if seconds != _last_seconds:
+		if seconds <= 10 and seconds > 0 and not sim.finished and controller.miner != null and _last_seconds >= 0:
+			SfxPlayer.play("tick")
+		_last_seconds = seconds
 	timer_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3) if seconds <= 30 else Color.WHITE)
 	loot_label.text = "Butin %d   Sécurisé %d%s" % [m.carried, m.secured, "" if m.alive else "   …"]
 	hud_bar.size.x = vp.x

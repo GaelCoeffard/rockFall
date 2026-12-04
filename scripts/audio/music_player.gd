@@ -18,6 +18,7 @@ var _mode := ""               ## "menu", "game" ou ""
 var _track := 0               ## morceau de partie en cours (0 ou 1)
 var _next_first := -1         ## morceau de départ du prochain niveau ; -1 : tirage au hasard
 var _tween: Tween
+var _duck_tween: Tween
 
 
 func _ready() -> void:
@@ -41,6 +42,21 @@ static func menu() -> void:
 static func level_started() -> void:
 	if instance != null:
 		instance.play_level()
+
+
+## Baisse la musique le temps d'un jingle (victoire), puis la remonte.
+static func duck(seconds: float, depth_db: float = -14.0) -> void:
+	if instance != null:
+		instance._duck(seconds, depth_db)
+
+
+func _duck(seconds: float, depth_db: float) -> void:
+	if _duck_tween != null:
+		_duck_tween.kill()
+	_duck_tween = create_tween()
+	_duck_tween.tween_property(_player, "volume_db", VOLUME_DB + depth_db, 0.15)
+	_duck_tween.tween_interval(seconds)
+	_duck_tween.tween_property(_player, "volume_db", VOLUME_DB, 1.0)
 
 
 func play_menu() -> void:
@@ -92,6 +108,8 @@ func _switch(stream: AudioStream) -> void:
 
 
 func _start(stream: AudioStream) -> void:
+	if _duck_tween != null:
+		_duck_tween.kill()
 	_player.stream = stream
 	_player.volume_db = VOLUME_DB
 	_player.play()
