@@ -2,7 +2,7 @@
 
 ## Livré
 
-- **Magma** (`~`, `MagmaSystem`) : se propage dans la terre et le vide, tue mineurs et créatures qu'il
+- **Magma** (`~`, `MagmaSystem`) : se propage dans la terre et le vide, tue les créatures (les mineurs le bloquent, 05/12) qu'il
   recouvre, refroidit en émeraudes s'il est enfermé, durcit en rochers au-delà d'une taille maximale, détruit
   par la dynamite. Tirages via `DetRng` : identique en ligne (net_check sur Coulée 5 avec 10 % de pertes).
 - **Règles par niveau** (`rules`) : réglages du magma, des créatures et des gadgets de départ.

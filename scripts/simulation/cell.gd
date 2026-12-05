@@ -2,7 +2,7 @@ class_name Cell
 extends RefCounted
 ## Codes des couches de la grille (CdC §5) et petites règles associées.
 
-## MAGMA : se propage dans la terre et le vide, tue ce qu'il recouvre (MagmaSystem).
+## MAGMA : se propage dans la terre et le vide, tue les créatures qu'il recouvre ; les mineurs le bloquent (MagmaSystem).
 ## EXIT : sortie de l'Aventure (phase 8), fermée comme un mur tant que le quota n'est pas atteint.
 ## MAGIC_WALL : mur magique (MagicWallSystem) ; un objet qui tombe le traverse et change de nature.
 enum Terrain { EMPTY, DIRT, WALL, CRACKED_WALL, EXTRACTION, MAGMA, EXIT, MAGIC_WALL }

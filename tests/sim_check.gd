@@ -881,8 +881,17 @@ func _check_magma() -> void:
 		"########"], 1, {"magma_check_ticks": 1, "magma_grow_percent": 100})
 	sim.miners[0].invulnerable = 0
 	_run(sim, 3)
-	_expect(not sim.miners[0].alive and sim.miners[0].deaths == 1, "magma : s'étend et tue le mineur")
-	_expect(sim.world.terrain_at(Vector2i(6, 1)) == Cell.Terrain.MAGMA, "magma : envahit le vide")
+	_expect(sim.miners[0].alive and sim.miners[0].deaths == 0, "magma : ne tue pas le mineur")
+	_expect(sim.world.terrain_at(Vector2i(1, 1)) == Cell.Terrain.EMPTY, "magma : le mineur le bloque")
+	_expect(sim.world.terrain_at(Vector2i(6, 1)) == Cell.Terrain.MAGMA or _obj(sim, 6, 1) == Cell.Obj.EMERALD,
+		"magma : envahit le vide")
+	sim = _sim([
+		"######",
+		"#.1~##",
+		"######"], 1, {"magma_check_ticks": 1, "magma_grow_percent": 100})
+	_run(sim, 1)
+	_expect(_obj(sim, 3, 1) == Cell.Obj.EMERALD and sim.world.terrain_at(Vector2i(3, 1)) == Cell.Terrain.EMPTY
+		and sim.miners[0].alive, "magma bouché par un mineur : refroidit en émeraudes")
 	sim = _sim([
 		"######",
 		"#1#~~#",

@@ -4,11 +4,12 @@ extends RefCounted
 ##
 ## Toutes les magma_check_ticks, chaque case de magma qui touche de la terre ou du vide a magma_grow_percent
 ## chances de s'étendre sur l'une de ces cases (tirage avec le générateur de la partie : identique partout).
-## Au bout de magma_fast_ticks, il s'étend plus vite (magma_fast_percent). Ce qu'il recouvre meurt : mineur
-## (sauf invulnérable : il attend), créature (le papillon laisse ses cristaux). Il ne recouvre ni objet, ni
-## support, ni mur, ni extraction ; les objets se posent dessus ; la dynamite le détruit ; on ne peut pas y
-## entrer.
-## - Enfermé (plus aucune case à envahir) : il refroidit, chaque case devient une émeraude.
+## Au bout de magma_fast_ticks, il s'étend plus vite (magma_fast_percent). Ce qu'il recouvre meurt : créature
+## (le papillon laisse ses cristaux). Un mineur, lui, le bloque comme un obstacle : le magma ne s'étend pas
+## sur sa case et attend qu'il s'en aille. Il ne recouvre ni objet, ni support, ni mur, ni extraction ; les
+## objets se posent dessus ; la dynamite le détruit ; on ne peut pas y entrer.
+## - Enfermé (plus aucune case à envahir) : il refroidit, chaque case devient une émeraude. Un mineur compte
+##   comme une paroi : boucher le dernier passage avec son mineur change la coulée en émeraudes.
 ## - Trop grand (magma_max_cells cases) : il durcit d'un coup, chaque case devient un rocher.
 
 
@@ -50,9 +51,6 @@ static func step(sim: GameSimulation) -> void:
 		var cr := sim.creature_at(n)
 		if cr != null:
 			CreatureSystem.destroy(sim, cr, "magma")
-		for m in sim.miners:
-			if m.alive and m.cell == n:
-				SpawnSystem.kill(sim, m, "magma")
 	if count >= sim.magma_max_cells:
 		var all := PackedInt32Array()
 		for i in w.terrain.size():
@@ -61,19 +59,24 @@ static func step(sim: GameSimulation) -> void:
 		_turn_into(sim, all, Cell.Obj.ROCK, "magma_harden")
 
 
-## Terre ou vide, sans objet ni support, et pas un mineur invulnérable.
+## Case libre (terre ou vide, sans objet ni support) et sans mineur dessus : le magma peut s'y étendre.
 static func _growable(sim: GameSimulation, c: Vector2i) -> bool:
+	if not _free(sim, c):
+		return false
+	for m in sim.miners:
+		if m.alive and m.cell == c:
+			return false
+	return true
+
+
+## Terre ou vide, sans objet ni support (sans regarder les mineurs).
+static func _free(sim: GameSimulation, c: Vector2i) -> bool:
 	var w := sim.world
 	if not w.in_bounds(c):
 		return false
 	var i := w.idx(c)
 	var t := w.terrain[i]
-	if (t != Cell.Terrain.EMPTY and t != Cell.Terrain.DIRT) or w.obj[i] != Cell.Obj.NONE or w.structure[i] != Cell.Struct.NONE:
-		return false
-	for m in sim.miners:
-		if m.alive and m.cell == c and m.invulnerable > 0:
-			return false
-	return true
+	return (t == Cell.Terrain.EMPTY or t == Cell.Terrain.DIRT) and w.obj[i] == Cell.Obj.NONE and w.structure[i] == Cell.Struct.NONE
 
 
 static func _turn_into(sim: GameSimulation, cells: PackedInt32Array, obj: int, event: String) -> void:

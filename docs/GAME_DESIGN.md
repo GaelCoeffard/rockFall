@@ -59,8 +59,10 @@ Commandes : bouton Interaction / Espace, bouton Étai / E, bouton TNT / F. Les a
 - Case de terrain `~`. Infranchissable pour les mineurs et les créatures ; les objets reposent dessus.
 - Tous les 10 ticks **(défaut)**, chaque case de magma voisine (4 directions) d'une case vide ou de terre
   sans objet s'y étend avec une chance de 4 % **(défaut)**, 10 % après 90 s **(défaut)**.
-- Un mineur (non invulnérable) ou une créature recouvert meurt.
-- Magma enfermé (plus aucune case où s'étendre) : il refroidit en émeraudes.
+- Une créature recouverte meurt. Un mineur bloque le magma comme un obstacle : il ne s'étend pas sur sa case
+  et ne le tue pas (05/12).
+- Magma enfermé (plus aucune case où s'étendre) : il refroidit en émeraudes. Un mineur compte comme une
+  paroi : s'il bouche le dernier passage, la coulée se change en émeraudes.
 - Au-delà de 160 cases **(défaut)**, tout le magma durcit en rochers.
 - La dynamite le détruit (case vide). Les bots l'évitent et se tiennent à distance.
 - Chaque niveau peut changer ces réglages (`rules`, voir LEVEL_FORMAT.md).

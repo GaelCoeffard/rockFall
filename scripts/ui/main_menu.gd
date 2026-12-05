@@ -22,7 +22,6 @@ var _status: Label
 var _avatar: Control
 var _logo: TextureRect
 var _logo_fx: LogoFx
-var _plank_box: Control
 var _who: Control
 var _panel: Control
 var _bottom: Control
@@ -50,8 +49,6 @@ func _ready() -> void:
 	logo.size_flags_stretch_ratio = 0.45
 	box.add_child(logo)
 	_logo_fx = LogoFx.attach(logo)
-	_plank_box = _plank("Ruée vers les cristaux")
-	box.add_child(_plank_box)
 	box.add_child(_flex(0.6))
 
 	# --- Pseudo.
@@ -63,15 +60,24 @@ func _ready() -> void:
 	name_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_col.add_theme_constant_override("separation", 2)
-	name_col.add_child(HomeKit.text("Pseudo", 28))
+	var caption := HomeKit.text("Pseudo", 28)
+	caption.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # le cadre épouse le libellé
+	name_col.add_child(caption)
 	name_edit = UiKit.line_edit(str(Prefs.get_value("name", "Mineur")), 16)
 	name_edit.custom_minimum_size = Vector2(0, 70)
 	name_edit.text_changed.connect(func(t: String) -> void: Prefs.set_value("name", t.strip_edges()))
 	name_col.add_child(name_edit)
 	who.add_child(name_col)
 	# cadre de pierre autour du pseudo, posé sur le sol de la mine (comme le panneau en dessous)
-	var who_frame := HomeKit.stone_panel(who, 14)
-	(who_frame.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_bottom = 14
+	var who_frame := MarginContainer.new()
+	for side: String in ["left", "right", "bottom"]:
+		who_frame.add_theme_constant_override("margin_" + side, 12)
+	who_frame.add_theme_constant_override("margin_top", 8)
+	who_frame.add_child(who)
+	who_frame.draw.connect(func() -> void: _draw_who_frame(who_frame, caption, name_edit))
+	who_frame.resized.connect(who_frame.queue_redraw)
+	who.sort_children.connect(who_frame.queue_redraw)   # positions des enfants connues après leur placement
+	name_col.sort_children.connect(who_frame.queue_redraw)
 	box.add_child(who_frame)
 	_who = who_frame
 
@@ -171,7 +177,7 @@ func _play_intro() -> void:
 	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dark)
-	var hidden: Array[Control] = [_logo, _plank_box, _who, _panel, _bottom]
+	var hidden: Array[Control] = [_logo, _who, _panel, _bottom]
 	hidden.append_array(_intro_items)
 	for c in hidden:
 		c.modulate.a = 0.0
@@ -199,9 +205,6 @@ func _play_intro() -> void:
 	lg.tween_callback(func() -> void: _dust(_logo))
 	lg.tween_property(_logo, "scale", Vector2(1.05, 0.93), 0.06)
 	lg.tween_property(_logo, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var pk := create_tween()
-	pk.tween_interval(0.55)
-	pk.tween_property(_plank_box, "modulate:a", 1.0, 0.2)
 	# 0,6 s : le panneau, puis les boutons l'un après l'autre, avec un léger rebond
 	var pn := create_tween()
 	pn.tween_interval(0.55)
@@ -333,28 +336,6 @@ func _solo_button() -> Button:
 	return b
 
 
-## Planchette de bois sous le logo (StyleBox).
-func _plank(t: String) -> PanelContainer:
-	var p := PanelContainer.new()
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.5, 0.27, 0.1)
-	sb.border_color = Color(0.22, 0.1, 0.03)
-	sb.set_border_width_all(4)
-	sb.border_width_top = 3
-	sb.border_width_bottom = 7
-	sb.set_corner_radius_all(10)
-	sb.shadow_color = Color(1.0, 0.6, 0.2, 0.25)
-	sb.shadow_size = 8
-	sb.content_margin_left = 34
-	sb.content_margin_right = 34
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 6
-	p.add_theme_stylebox_override("panel", sb)
-	var l := HomeKit.text(t, 34)
-	l.add_theme_color_override("font_outline_color", Color(0.2, 0.08, 0.02))
-	p.add_child(l)
-	return p
 
 
 
@@ -364,6 +345,27 @@ func _plank(t: String) -> PanelContainer:
 
 
 
+
+
+## Cadre de pierre du pseudo (maquette) : haut au-dessus de l'avatar et du libellé « Pseudo », puis il redescend
+## en biais pour longer le champ de saisie. Coins coupés comme les boutons.
+func _draw_who_frame(f: Control, caption: Control, field: Control) -> void:
+	var origin := f.get_global_rect().position
+	var c := 12.0
+	var w := f.size.x
+	var h := f.size.y
+	var step_x := caption.get_global_rect().end.x - origin.x + 16.0
+	var low := field.get_global_rect().position.y - origin.y - 10.0
+	var pts := PackedVector2Array([Vector2(0, c), Vector2(c, 0), Vector2(step_x, 0), Vector2(step_x + low, low),
+		Vector2(w - c, low), Vector2(w, low + c), Vector2(w, h - c), Vector2(w - c, h), Vector2(c, h), Vector2(0, h - c)])
+	var shadow := PackedVector2Array()
+	for p in pts:
+		shadow.append(p + Vector2(0, 6))
+	f.draw_colored_polygon(shadow, Color(0, 0, 0, 0.35))
+	f.draw_colored_polygon(pts, Color(0.13, 0.12, 0.18, 0.9))
+	var outline := pts.duplicate()
+	outline.append(pts[0])
+	f.draw_polyline(outline, Color(0.38, 0.37, 0.48), 4.0, true)
 
 
 ## Portrait du joueur (mineur bleu P1 et son chapeau) dans un cadre doré.
