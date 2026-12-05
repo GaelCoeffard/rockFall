@@ -47,12 +47,12 @@ func _ready() -> void:
 	logo.custom_minimum_size = Vector2(0, 150)
 	logo.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	logo.size_flags_stretch_ratio = 0.8
+	logo.size_flags_stretch_ratio = 0.45
 	box.add_child(logo)
 	_logo_fx = LogoFx.attach(logo)
 	_plank_box = _plank("Ruée vers les cristaux")
 	box.add_child(_plank_box)
-	box.add_child(_flex(1.0))
+	box.add_child(_flex(0.6))
 
 	# --- Pseudo.
 	var who := HBoxContainer.new()
@@ -69,8 +69,11 @@ func _ready() -> void:
 	name_edit.text_changed.connect(func(t: String) -> void: Prefs.set_value("name", t.strip_edges()))
 	name_col.add_child(name_edit)
 	who.add_child(name_col)
-	box.add_child(who)
-	_who = who
+	# cadre de pierre autour du pseudo, posé sur le sol de la mine (comme le panneau en dessous)
+	var who_frame := HomeKit.stone_panel(who, 14)
+	(who_frame.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_bottom = 14
+	box.add_child(who_frame)
+	_who = who_frame
 
 	# --- Panneau de pierre : multijoueur, puis aventure et personnalisation.
 	var inner := VBoxContainer.new()

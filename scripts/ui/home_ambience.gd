@@ -5,32 +5,39 @@ extends Control
 ## avec une lumière irrégulière qui déborde sur les parois, lueur dorée qui pulse au fond du tunnel,
 ## éclats sur les cristaux et quelques poussières lumineuses. Tout est dessiné à la main (aucun nœud
 ## par particule) : deux CanvasItem redessinés à chaque image, l'un normal (lanternes), l'autre additif.
-## Les coordonnées sont celles des images (header 1200×736, footer 1200×400), converties à l'affichage.
+## Les coordonnées sont celles des images de l'accueil (header_big 1060×1484, footer_home 2172×724), converties
+## à l'affichage ; les tailles sont en « unités » de l'ancien header (1200 px de large), voir _unit().
 
 const DIR := "res://assets/ui/home/"
 
 ## Lanternes : origine de la découpe dans le header, point d'accroche et centre de la flamme (dans la découpe).
 const LANTERNS := [
-	{"file": "lantern_left.png", "origin": Vector2(40, 78), "pivot": Vector2(86, 2), "flame": Vector2(73, 127)},
-	{"file": "lantern_right.png", "origin": Vector2(1010, 78), "pivot": Vector2(79, 2), "flame": Vector2(75, 127)},
+	{"file": "lantern_big_left.png", "origin": Vector2(54, 70), "pivot": Vector2(61, 0), "flame": Vector2(63, 83)},
+	{"file": "lantern_big_right.png", "origin": Vector2(886, 70), "pivot": Vector2(54, 0), "flame": Vector2(51, 84)},
 ]
-const TUNNEL := Vector2(637, 497)
+const TUNNEL := Vector2(562, 380)
+const UNIT_WIDTH := 1200.0   ## largeur de référence des tailles (ancien header)
 
 ## Cristaux du décor : [position dans l'image, teinte, true = footer].
 const CRYSTALS := [
-	[Vector2(345, 62), Color(0.4, 0.85, 1.0), false], [Vector2(600, 38), Color(1.0, 0.5, 1.0), false],
-	[Vector2(233, 150), Color(1.0, 0.55, 0.95), false], [Vector2(710, 40), Color(0.45, 0.7, 1.0), false],
-	[Vector2(98, 392), Color(0.45, 0.85, 1.0), false], [Vector2(142, 412), Color(0.45, 0.8, 1.0), false],
-	[Vector2(237, 452), Color(1.0, 0.45, 0.45), false], [Vector2(296, 466), Color(0.5, 1.0, 0.5), false],
-	[Vector2(165, 470), Color(0.5, 0.9, 1.0), false], [Vector2(60, 345), Color(1.0, 0.5, 1.0), false],
-	[Vector2(1092, 450), Color(0.9, 0.55, 1.0), false], [Vector2(1135, 468), Color(0.9, 0.55, 1.0), false],
-	[Vector2(880, 482), Color(0.85, 0.5, 1.0), false], [Vector2(460, 512), Color(0.4, 1.0, 0.9), false],
-	[Vector2(832, 512), Color(0.5, 0.7, 1.0), false],
-	# footer : facettes des gros cristaux bleus (gauche) et rouges (droite)
-	[Vector2(58, 200), Color(0.45, 0.9, 1.0), true], [Vector2(88, 262), Color(0.45, 0.9, 1.0), true],
-	[Vector2(160, 288), Color(0.45, 0.9, 1.0), true], [Vector2(14, 282), Color(0.45, 0.9, 1.0), true],
-	[Vector2(1115, 208), Color(1.0, 0.45, 0.5), true], [Vector2(1142, 272), Color(1.0, 0.45, 0.5), true],
-	[Vector2(1024, 270), Color(1.0, 0.45, 0.5), true], [Vector2(1186, 292), Color(1.0, 0.45, 0.5), true],
+	[Vector2(304, 48), Color(0.4, 0.85, 1.0), false], [Vector2(518, 31), Color(1.0, 0.5, 1.0), false],
+	[Vector2(214, 121), Color(1.0, 0.55, 0.95), false], [Vector2(607, 41), Color(0.45, 0.7, 1.0), false],
+	[Vector2(97, 297), Color(0.45, 0.85, 1.0), false], [Vector2(131, 317), Color(0.45, 0.8, 1.0), false],
+	[Vector2(207, 349), Color(1.0, 0.45, 0.45), false], [Vector2(262, 366), Color(0.5, 1.0, 0.5), false],
+	[Vector2(959, 345), Color(0.9, 0.55, 1.0), false], [Vector2(987, 373), Color(0.9, 0.55, 1.0), false],
+	[Vector2(766, 373), Color(0.85, 0.5, 1.0), false], [Vector2(411, 400), Color(0.4, 1.0, 0.9), false],
+	[Vector2(725, 400), Color(0.5, 0.7, 1.0), false], [Vector2(69, 259), Color(1.0, 0.5, 1.0), false],
+	# bas du grand header (sol de la mine, derrière le pseudo et le panneau)
+	[Vector2(48, 840), Color(0.45, 0.8, 1.0), false], [Vector2(948, 945), Color(0.45, 0.8, 1.0), false],
+	[Vector2(1012, 765), Color(1.0, 0.5, 1.0), false], [Vector2(915, 1205), Color(1.0, 0.5, 1.0), false],
+	# footer : gros cristaux bleus (gauche) et rouges (droite), petits cristaux du fond
+	[Vector2(120, 400), Color(0.45, 0.9, 1.0), true], [Vector2(300, 530), Color(0.45, 0.9, 1.0), true],
+	[Vector2(30, 520), Color(0.45, 0.9, 1.0), true], [Vector2(70, 560), Color(0.45, 0.9, 1.0), true],
+	[Vector2(2020, 380), Color(1.0, 0.45, 0.5), true], [Vector2(1840, 480), Color(1.0, 0.45, 0.5), true],
+	[Vector2(2120, 560), Color(1.0, 0.45, 0.5), true], [Vector2(2000, 460), Color(1.0, 0.45, 0.5), true],
+	[Vector2(280, 160), Color(0.45, 0.8, 1.0), true], [Vector2(670, 110), Color(1.0, 0.5, 1.0), true],
+	[Vector2(1560, 190), Color(0.9, 0.5, 1.0), true], [Vector2(1460, 260), Color(0.9, 0.5, 1.0), true],
+	[Vector2(1870, 200), Color(0.45, 0.8, 1.0), true], [Vector2(400, 230), Color(0.45, 0.8, 1.0), true],
 ]
 
 const MOTES := 14   ## poussières lumineuses (peu nombreuses : les menus restent lisibles)
@@ -66,7 +73,7 @@ func _ready() -> void:
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 1.6
 	_noise.seed = randi()
-	_front_tex = load(DIR + "footer_front.png")
+	_front_tex = load(DIR + "footer_home_front.png")
 	for pass_ in [_ground, _front, _solid, _add]:
 		pass_.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pass_.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -187,7 +194,7 @@ func fp(p: Vector2) -> Vector2:
 
 
 func scale_k() -> float:
-	return _scale()
+	return _unit()
 
 
 func glow_tex() -> Texture2D:
@@ -206,9 +213,15 @@ static func _map(layer: Control, p: Vector2) -> Vector2:
 	return layer.position + layer.call("map", p)
 
 
+## Pixels affichés par pixel du header.
 func _scale() -> float:
 	var l: Control = backdrop.header_layer
 	return l.size.x / maxf(l.src.size.x, 1.0)
+
+
+## Pixels affichés par « unité » de taille (largeur de référence UNIT_WIDTH pour tout le header).
+func _unit() -> float:
+	return _scale() * backdrop.header_layer.tex.get_width() / UNIT_WIDTH
 
 
 func _flicker(i: int) -> float:
@@ -247,7 +260,7 @@ func _draw_lanterns(ci: Control) -> void:
 
 
 func _draw_lights(ci: Control) -> void:
-	var s := _scale()
+	var s := _unit()
 	# Lanternes : halo sur les parois, puis cœur de la flamme.
 	for i in LANTERNS.size():
 		var f := _flicker(i) * light

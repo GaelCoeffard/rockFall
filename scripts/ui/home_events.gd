@@ -4,7 +4,8 @@ extends RefCounted
 ## donner l'impression d'une boucle : wagonnet au fond du tunnel, explosion lointaine, scarabée et mineur dans
 ## le footer, papillon près des cristaux, cailloux qui tombent du plafond, éclat éblouissant d'un cristal.
 ## Dessinés par HomeAmbience (passe normale pour les sprites du jeu, passe additive pour les lumières).
-## Coordonnées : celles des images du header (1200×736) et du footer (1200×400).
+## Coordonnées : celles des images de l'accueil (header_big 1060×1484, footer_home 2172×724) ; tailles en unités
+## de HomeAmbience (amb.scale_k()).
 
 const SPRITES := "res://assets/sprites/"
 const FRAME := 128.0
@@ -21,13 +22,13 @@ const SCHEDULE := {
 }
 
 ## Tunnel : ouverture éclairée (le wagonnet la traverse) et sol.
-const TUNNEL_X := Vector2(572, 702)
-const TUNNEL_FLOOR := 529.0
+const TUNNEL_X := Vector2(519, 595)
+const TUNNEL_FLOOR := 409.0
 ## Footer : ligne du sol pour le scarabée et le mineur.
-const GROUND_Y := 252.0
+const GROUND_Y := 600.0   ## pieds du scarabée et du mineur ; footer_home_front masque ce qui est devant
 
 var amb: HomeAmbience
-var _cart: Texture2D = load("res://assets/ui/home/cart.png")
+var _cart: Texture2D = load("res://assets/ui/home/cart_home.png")
 var _beetle: Texture2D = load(SPRITES + "beetle.png")
 var _butterfly: Texture2D = load(SPRITES + "butterfly.png")
 var _explosion: Texture2D = load(SPRITES + "explosion.png")
@@ -89,7 +90,7 @@ func _start(kind: String) -> void:
 			_butterfly_path(e)
 		"pebbles":
 			e.dur = 2.2
-			var x := randf_range(150, 330) if randf() < 0.5 else randf_range(880, 1040)
+			var x := randf_range(140, 300) if randf() < 0.5 else randf_range(765, 920)
 			e.x = x
 			e.stones = []
 			for i in randi_range(3, 6):
@@ -108,15 +109,18 @@ func _start(kind: String) -> void:
 
 ## Papillon : entre par un bord, tourne autour d'un groupe de cristaux, ressort.
 func _butterfly_path(e: Dictionary) -> void:
-	var spots := [[Vector2(110, 400), false], [Vector2(1090, 455), false], [Vector2(85, 235), true],
-		[Vector2(1110, 235), true]]
+	var spots := [[Vector2(117, 324), false], [Vector2(966, 373), false], [Vector2(350, 330), true],
+		[Vector2(1850, 330), true]]
 	var s: Array = spots[randi() % spots.size()]
 	var c: Vector2 = s[0]
-	var left := c.x < 600.0
-	var edge := -80.0 if left else 1280.0
 	e.footer = s[1]
-	e.pts = [Vector2(edge, c.y - randf_range(60, 160)), c + Vector2(randf_range(-40, 140) * (1 if left else -1), -150),
-		c + Vector2(randf_range(-60, 60), -40), Vector2(edge, c.y - randf_range(150, 260))]
+	var wid := 2172.0 if e.footer else 1060.0
+	var u := wid / 1200.0   # écarts exprimés pour une image de 1200 px de large
+	var left := c.x < wid * 0.5
+	var edge := -80.0 * u if left else wid + 80.0 * u
+	e.pts = [Vector2(edge, c.y - randf_range(60, 160) * u),
+		c + Vector2(randf_range(-40, 140) * (1 if left else -1), -150) * u,
+		c + Vector2(randf_range(-60, 60), -40) * u, Vector2(edge, c.y - randf_range(150, 260) * u)]
 
 
 static func _bezier(pts: Array, t: float) -> Vector2:
@@ -149,7 +153,7 @@ func _draw_events(ci: Control, ground: bool) -> void:
 			"cart":
 				# Au loin, dans l'ouverture éclairée du tunnel : sombre, et fondu aux deux bords.
 				var x := lerpf(TUNNEL_X.x, TUNNEL_X.y, k) if e.dir > 0 else lerpf(TUNNEL_X.y, TUNNEL_X.x, k)
-				var w := 64.0
+				var w := 47.0
 				var h := w * _cart.get_height() / _cart.get_width()
 				var bob := sin(e.age * 18.0) * 0.6
 				var a := smoothstep(0.0, 0.22, k) * smoothstep(1.0, 0.78, k)
@@ -169,7 +173,7 @@ func _draw_events(ci: Control, ground: bool) -> void:
 						_sprite(ci, _rock, 0, 0, amb.hp(dp), d.size * s * 1.6, Color(0.8, 0.6, 0.45, da))
 			"beetle":
 				# Traverse le sol du footer, avec une petite pause.
-				var span := 1400.0
+				var span := 2530.0
 				var walk := k
 				var paused := false
 				var pause := 0.08
@@ -179,9 +183,9 @@ func _draw_events(ci: Control, ground: bool) -> void:
 				elif k >= e.pause_at + pause:
 					walk = k - pause
 				walk /= 1.0 - pause
-				var x := -100.0 + span * walk if e.dir > 0 else 1300.0 - span * walk
+				var x := -180.0 + span * walk if e.dir > 0 else 2350.0 - span * walk
 				var frame := 0 if paused else int(e.age * 8.0) % 4
-				_sprite(ci, _beetle, frame, 2 if e.dir > 0 else 1, amb.fp(Vector2(x, GROUND_Y - 30)), 84.0 * s)
+				_sprite(ci, _beetle, frame, 2 if e.dir > 0 else 1, amb.fp(Vector2(x, GROUND_Y - 70)), 84.0 * s)
 			"butterfly":
 				var t := ease(k, -1.4)
 				var p := _bezier(e.pts, t) + Vector2(sin(e.age * 5.0) * 14.0, sin(e.age * 8.0) * 10.0)
@@ -199,7 +203,7 @@ func _draw_events(ci: Control, ground: bool) -> void:
 				for p: Dictionary in e.stones:
 					if e.age < p.delay:
 						continue
-					var a := clampf((520.0 - p.p.y) / 160.0, 0.0, 1.0)   # se perdent dans l'ombre de la grotte
+					var a := clampf((455.0 - p.p.y) / 125.0, 0.0, 1.0)   # se perdent dans l'ombre de la grotte
 					if a <= 0.0:
 						continue
 					var c := amb.hp(p.p)
@@ -215,8 +219,8 @@ func _draw_events(ci: Control, ground: bool) -> void:
 func _draw_miner(ci: Control, e: Dictionary, s: float) -> void:
 	var t: float = e.age
 	var from_left: bool = e.dir > 0
-	var out_x := -70.0 if from_left else 1270.0
-	var stop_x := 400.0 if from_left else 800.0
+	var out_x := -200.0 if from_left else 2370.0
+	var stop_x := 800.0 if from_left else 1370.0
 	var walk_in := 2.2
 	var walk_out := 2.2
 	var x := stop_x
@@ -235,7 +239,7 @@ func _draw_miner(ci: Control, e: Dictionary, s: float) -> void:
 		# face, puis l'autre côté, puis encore l'autre, puis face
 		var seq := [0, 1, 2, 1, 0] if from_left else [0, 2, 1, 2, 0]
 		row = seq[mini(int(look / 0.68), seq.size() - 1)]
-	_sprite(ci, e.tex, frame, row, amb.fp(Vector2(x, GROUND_Y - 58)), 150.0 * s)
+	_sprite(ci, e.tex, frame, row, amb.fp(Vector2(x, GROUND_Y - 125)), 150.0 * s)
 
 
 ## Lumières (passe additive).
