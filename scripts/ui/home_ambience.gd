@@ -203,8 +203,7 @@ func _fp(p: Vector2) -> Vector2:
 
 
 static func _map(layer: Control, p: Vector2) -> Vector2:
-	var src: Rect2 = layer.src
-	return layer.position + (p - src.position) * (layer.size.x / src.size.x)
+	return layer.position + layer.call("map", p)
 
 
 func _scale() -> float:
@@ -233,7 +232,7 @@ func _flame_pos(i: int) -> Vector2:
 func _draw_front(ci: Control) -> void:
 	var l: Control = backdrop.footer_layer
 	if _events.has_ground():
-		ci.draw_texture_rect_region(_front_tex, Rect2(Vector2.ZERO, l.size), l.src)
+		l.paint(ci, _front_tex)
 
 
 func _draw_lanterns(ci: Control) -> void:

@@ -121,7 +121,7 @@ func _ready() -> void:
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.visible = false
 	box.add_child(_status)
-	box.add_child(_flex(0.8))
+	box.add_child(_flex(0.35))
 
 	# --- Bas de page, sur le sol aux cristaux.
 	var bottom := HBoxContainer.new()
