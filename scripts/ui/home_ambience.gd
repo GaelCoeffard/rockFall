@@ -43,8 +43,12 @@ var _t := 0.0
 var _glints: Array[Dictionary] = []   ## {crystal, age, life, size, spin}
 var _next_glint := 0.6
 var _next_footer_glint := 0.3
+var light := 1.0   ## allumage des lanternes (animation d'arrivée) : 0 éteintes, 1 allumées
 var _events: HomeEvents
 var _motes: Array[Dictionary] = []    ## {p (image header), v, age, life, gold}
+var _ground := _Pass.new()   ## scarabée, mineur : derrière le premier plan du footer
+var _front := _Pass.new()    ## premier plan du footer (rochers, cristaux) redessiné par-dessus
+var _front_tex: Texture2D
 var _solid := _Pass.new()
 var _add := _Pass.new()
 
@@ -62,7 +66,8 @@ func _ready() -> void:
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 1.6
 	_noise.seed = randi()
-	for pass_ in [_solid, _add]:
+	_front_tex = load(DIR + "footer_front.png")
+	for pass_ in [_ground, _front, _solid, _add]:
 		pass_.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pass_.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		add_child(pass_)
@@ -70,6 +75,9 @@ func _ready() -> void:
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_add.material = mat
 	_solid.paint = _draw_lanterns
+	_ground.paint = func(ci: Control) -> void: _events.draw_ground(ci)
+	_front.paint = _draw_front
+	_front.material = backdrop.footer_layer.material   # même fondu que le footer
 	_add.paint = _draw_lights
 	for i in MOTES:
 		_motes.append(_new_mote(true))
@@ -118,8 +126,19 @@ func _process(delta: float) -> void:
 		m.p += m.v * delta + Vector2(sin(_t * 0.9 + m.phase) * 6.0, 0.0) * delta
 		if m.age >= m.life:
 			_motes[i] = _new_mote(false)
-	_solid.queue_redraw()
-	_add.queue_redraw()
+	# premier plan calé sur le footer (le shader de fondu travaille en coordonnées locales)
+	_front.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_front.position = backdrop.footer_layer.position
+	_front.size = backdrop.footer_layer.size
+	for pass_: _Pass in [_ground, _front, _solid, _add]:
+		pass_.queue_redraw()
+
+
+## Fin de l'animation d'arrivée : tous les gros cristaux brillent ensemble.
+func burst() -> void:
+	for i in CRYSTALS.size():
+		if i % 3 == 0:
+			glint(i, true)
 
 
 func _random_crystal(footer: bool) -> int:
@@ -211,6 +230,12 @@ func _flame_pos(i: int) -> Vector2:
 	return pivot + (l.flame - l.pivot).rotated(_swing(i))
 
 
+func _draw_front(ci: Control) -> void:
+	var l: Control = backdrop.footer_layer
+	if _events.has_ground():
+		ci.draw_texture_rect_region(_front_tex, Rect2(Vector2.ZERO, l.size), l.src)
+
+
 func _draw_lanterns(ci: Control) -> void:
 	_events.draw_solid(ci)
 	var s := _scale()
@@ -218,7 +243,7 @@ func _draw_lanterns(ci: Control) -> void:
 		var l: Dictionary = LANTERNS[i]
 		var pivot := _hp(l.origin + l.pivot)
 		ci.draw_set_transform(pivot, _swing(i), Vector2(s, s))
-		ci.draw_texture(_lanterns[i], -l.pivot)
+		ci.draw_texture(_lanterns[i], -l.pivot, Color(0.4, 0.33, 0.4).lerp(Color.WHITE, light))
 	ci.draw_set_transform(Vector2.ZERO)
 
 
@@ -226,15 +251,15 @@ func _draw_lights(ci: Control) -> void:
 	var s := _scale()
 	# Lanternes : halo sur les parois, puis cœur de la flamme.
 	for i in LANTERNS.size():
-		var f := _flicker(i)
+		var f := _flicker(i) * light
 		var c := _hp(_flame_pos(i))
 		_blob(ci, c, 300.0 * s, Color(1.0, 0.6, 0.2, 0.13 * f))
 		_blob(ci, c, 95.0 * s, Color(1.0, 0.75, 0.35, 0.4 * f * f))
 	# Fond du tunnel : pulsation lente.
-	var pulse := 0.5 + 0.5 * sin(_t * 0.8)
+	var pulse := (0.5 + 0.5 * sin(_t * 0.8)) * light
 	var tc := _hp(TUNNEL)
-	_blob(ci, tc, 230.0 * s, Color(1.0, 0.7, 0.25, 0.1 + 0.1 * pulse))
-	_blob(ci, tc, 90.0 * s, Color(1.0, 0.85, 0.5, 0.2 + 0.25 * pulse))
+	_blob(ci, tc, 230.0 * s, Color(1.0, 0.7, 0.25, (0.1 + 0.1 * pulse) * light))
+	_blob(ci, tc, 90.0 * s, Color(1.0, 0.85, 0.5, (0.2 + 0.25 * pulse) * light))
 	_events.draw_add(ci)
 	# Poussières.
 	for m in _motes:

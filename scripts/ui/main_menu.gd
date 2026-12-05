@@ -21,6 +21,17 @@ var code_edit: LineEdit
 var _status: Label
 var _avatar: Control
 var _logo: TextureRect
+var _logo_fx: LogoFx
+var _plank_box: Control
+var _who: Control
+var _panel: Control
+var _bottom: Control
+var _intro_items: Array[Control] = []   ## boutons qui apparaissent l'un après l'autre (animation d'arrivée)
+var _t := 0.0
+var _lamp := -1.0         ## âge de l'éclat de la lampe frontale de l'avatar (< 0 : aucun)
+var _next_lamp := 2.0
+
+static var _intro_played := false   ## l'animation d'arrivée ne joue qu'au lancement du jeu
 
 
 func _ready() -> void:
@@ -38,7 +49,9 @@ func _ready() -> void:
 	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	logo.size_flags_stretch_ratio = 0.8
 	box.add_child(logo)
-	box.add_child(_plank("Ruée vers les cristaux"))
+	_logo_fx = LogoFx.attach(logo)
+	_plank_box = _plank("Ruée vers les cristaux")
+	box.add_child(_plank_box)
 	box.add_child(_flex(1.0))
 
 	# --- Pseudo.
@@ -57,6 +70,7 @@ func _ready() -> void:
 	name_col.add_child(name_edit)
 	who.add_child(name_col)
 	box.add_child(who)
+	_who = who
 
 	# --- Panneau de pierre : multijoueur, puis aventure et personnalisation.
 	var inner := VBoxContainer.new()
@@ -92,11 +106,15 @@ func _ready() -> void:
 	play_row.add_child(editor)
 	inner.add_child(play_row)
 	inner.add_child(HomeKit.separator())
-	inner.add_child(_solo_button())
+	var solo := _solo_button()
+	ButtonPulse.add_to(solo)
+	inner.add_child(solo)
 	var settings := HomeKit.button("Réglages", BevelStyle.Kind.STONE, 80, 70, HomeKit.icon("gear", 0.9))
 	settings.pressed.connect(func() -> void: settings_requested.emit())
 	inner.add_child(settings)
-	box.add_child(TabbedPanel.new(HomeKit.tab("Multijoueur"), HomeKit.stone_panel(inner)))
+	_panel = TabbedPanel.new(HomeKit.tab("Multijoueur"), HomeKit.stone_panel(inner))
+	box.add_child(_panel)
+	_intro_items = [create, code_edit, join, looks, editor, solo, settings]
 
 	_status = HomeKit.text("", 26, UiKit.ACCENT)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -118,12 +136,126 @@ func _ready() -> void:
 	adv.pressed.connect(func() -> void: advanced_requested.emit())
 	bottom.add_child(adv)
 	box.add_child(bottom)
+	_bottom = bottom
+	_intro_items.append(adv)
 	_fit_width()
+	if not _intro_played:
+		_intro_played = true
+		_play_intro()
 
 
-func _process(_delta: float) -> void:
-	if Looks.selected() != 0:
-		_avatar.queue_redraw()   # certains chapeaux sont animés (hélice...)
+func _process(delta: float) -> void:
+	_t += delta
+	_next_lamp -= delta
+	if _next_lamp <= 0.0:
+		_next_lamp = randf_range(2.5, 5.0)
+		_lamp = 0.0
+	if _lamp >= 0.0:
+		_lamp += delta
+		if _lamp > 0.6:
+			_lamp = -1.0
+	_avatar.queue_redraw()   # tête qui bouge un peu, lampe qui scintille, chapeaux animés (hélice...)
+
+
+# ---------------------------------------------------------------- animation d'arrivée
+
+## Au lancement du jeu (pas au retour d'un sous-menu) : la mine sort de l'obscurité, les lanternes s'allument,
+## le logo tombe en place dans un peu de poussière, les boutons arrivent l'un après l'autre, puis tout scintille.
+func _play_intro() -> void:
+	var amb := _find_ambience(self)
+	var dark := ColorRect.new()
+	dark.color = Color(0.02, 0.01, 0.04)
+	dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dark)
+	var hidden: Array[Control] = [_logo, _plank_box, _who, _panel, _bottom]
+	hidden.append_array(_intro_items)
+	for c in hidden:
+		c.modulate.a = 0.0
+	if amb != null:
+		amb.light = 0.0
+	await get_tree().process_frame   # mise en page faite : positions finales connues
+	await get_tree().process_frame
+	var tw := create_tween().set_parallel()
+	# 0,0 s : la mine sort de l'obscurité
+	tw.tween_property(dark, "color:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+	tw.chain().tween_callback(dark.queue_free)
+	# 0,2 s : les lanternes s'allument
+	if amb != null:
+		var lt := create_tween()
+		lt.tween_interval(0.2)
+		lt.tween_property(amb, "light", 1.0, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# 0,4 s : le logo descend, se pose avec un petit impact et de la poussière
+	var y0 := _logo.position.y
+	_logo.pivot_offset = Vector2(_logo.size.x * 0.5, _logo.size.y)
+	_logo.position.y = y0 - 60
+	var lg := create_tween()
+	lg.tween_interval(0.4)
+	lg.tween_property(_logo, "modulate:a", 1.0, 0.12)
+	lg.parallel().tween_property(_logo, "position:y", y0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	lg.tween_callback(func() -> void: _dust(_logo))
+	lg.tween_property(_logo, "scale", Vector2(1.05, 0.93), 0.06)
+	lg.tween_property(_logo, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var pk := create_tween()
+	pk.tween_interval(0.55)
+	pk.tween_property(_plank_box, "modulate:a", 1.0, 0.2)
+	# 0,6 s : le panneau, puis les boutons l'un après l'autre, avec un léger rebond
+	var pn := create_tween()
+	pn.tween_interval(0.55)
+	pn.tween_property(_who, "modulate:a", 1.0, 0.2)
+	pn.parallel().tween_property(_panel, "modulate:a", 1.0, 0.2)
+	pn.parallel().tween_property(_bottom, "modulate:a", 1.0, 0.2)
+	for i in _intro_items.size():
+		var c := _intro_items[i]
+		c.pivot_offset = c.size * 0.5
+		c.scale = Vector2(0.8, 0.8)
+		var bt := create_tween()
+		bt.tween_interval(0.62 + i * 0.05)
+		bt.tween_property(c, "modulate:a", 1.0, 0.12)
+		bt.parallel().tween_property(c, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	# 1,0 s : un éclat sur les cristaux termine la séquence
+	var fl := create_tween()
+	fl.tween_interval(1.0)
+	fl.tween_callback(func() -> void:
+		_logo_fx.burst()
+		if amb != null:
+			amb.burst())
+	fl.tween_interval(0.4)
+	fl.tween_callback(_logo_fx.sweep_now)
+
+
+static func _find_ambience(n: Node) -> HomeAmbience:
+	for c in n.get_children():
+		if c is HomeAmbience:
+			return c
+		var r := _find_ambience(c)
+		if r != null:
+			return r
+	return null
+
+
+## Petit nuage de poussière sous le logo quand il se pose.
+func _dust(target: Control) -> void:
+	var puffs := Control.new()
+	puffs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(puffs)
+	var base := target.global_position - global_position + Vector2(target.size.x * 0.5, target.size.y * 0.86)
+	var parts: Array[Dictionary] = []
+	for i in 12:
+		var dir := -1.0 if i % 2 == 0 else 1.0
+		parts.append({"p": base + Vector2(dir * randf_range(20, target.size.x * 0.32), randf_range(-6, 6)),
+			"v": Vector2(dir * randf_range(40, 120), randf_range(-50, -10)), "r": randf_range(10, 20)})
+	var age := [0.0]
+	puffs.draw.connect(func() -> void:
+		var k: float = age[0] / 0.7
+		for p in parts:
+			var pos: Vector2 = p.p + p.v * age[0]
+			puffs.draw_circle(pos, p.r * (1.0 + k), Color(0.75, 0.68, 0.62, 0.45 * (1.0 - k))))
+	var tw := puffs.create_tween()
+	tw.tween_method(func(v: float) -> void:
+		age[0] = v
+		puffs.queue_redraw(), 0.0, 0.7, 0.7)
+	tw.tween_callback(puffs.queue_free)
 
 
 func player_name() -> String:
@@ -254,7 +386,18 @@ func _make_avatar() -> Control:
 		c.draw_style_box(frame, r)
 		var shine := Rect2(r.position + Vector2(8, 8), Vector2(r.size.x - 16, r.size.y * 0.4))
 		c.draw_rect(shine, Color(0.4, 0.7, 1.0, 0.25))
-		HomeKit.draw_head(c, 0, Rect2(r.position + Vector2(8, 10), r.size - Vector2(16, 12)), Looks.selected())
+		var bob := Vector2(sin(_t * 1.3) * 1.2, sin(_t * 2.1) * 1.5)   # la tête bouge à peine
+		var head := Rect2(r.position + Vector2(8, 10) + bob, r.size - Vector2(16, 12))
+		HomeKit.draw_head(c, 0, head, Looks.selected())
+		if _lamp >= 0.0 and Looks.selected() == 0:
+			# éclat de la lampe frontale
+			var a := sin(_lamp / 0.6 * PI)
+			var lp := head.position + head.size * Vector2(0.52, 0.27)
+			c.draw_circle(lp, 14.0 * a, Color(1.0, 0.95, 0.6, 0.35 * a))
+			var pts := PackedVector2Array()
+			for i in 8:
+				pts.append(lp + Vector2.from_angle(i * PI / 4.0 + _lamp) * ((18.0 if i % 2 == 0 else 2.5) * a))
+			c.draw_colored_polygon(pts, Color(1, 1, 0.9, 0.9 * a))
 		c.draw_style_box(rim, r))
 	return c
 

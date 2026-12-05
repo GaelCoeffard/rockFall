@@ -97,7 +97,7 @@ func _start(kind: String) -> void:
 					"delay": i * randf_range(0.05, 0.14), "size": randf_range(22.0, 34.0), "rot": randf() * TAU,
 					"spin": randf_range(-6, 6), "frame": randi() % 4})
 		"miner":
-			e.dur = 6.4
+			e.dur = 7.8
 			e.tex = _miners[randi() % _miners.size()]
 		"flash":
 			e.dur = 0.0   # rien à dessiner ici : c'est un gros éclat de cristal
@@ -131,8 +131,19 @@ func _sprite(ci: Control, tex: Texture2D, col: int, row: int, center: Vector2, s
 
 ## Sprites (passe normale), sous les lanternes.
 func draw_solid(ci: Control) -> void:
+	_draw_events(ci, false)
+
+
+## Événements au sol du footer (scarabée, mineur) : dessinés avant le premier plan du footer, qui les masque.
+func draw_ground(ci: Control) -> void:
+	_draw_events(ci, true)
+
+
+func _draw_events(ci: Control, ground: bool) -> void:
 	var s := amb.scale_k()
 	for e in _live:
+		if (e.kind in ["beetle", "miner"]) != ground:
+			continue
 		var k: float = e.age / e.dur
 		match e.kind:
 			"cart":
@@ -200,14 +211,14 @@ func draw_solid(ci: Control) -> void:
 				_draw_miner(ci, e, s)
 
 
-## Mineur : entre par un bord du footer, s'arrête, regarde à gauche et à droite, puis repart.
+## Mineur : sort de derrière les rochers d'un bord du footer, s'arrête, regarde à gauche et à droite, puis repart.
 func _draw_miner(ci: Control, e: Dictionary, s: float) -> void:
 	var t: float = e.age
 	var from_left: bool = e.dir > 0
 	var out_x := -70.0 if from_left else 1270.0
-	var stop_x := 215.0 if from_left else 985.0
-	var walk_in := 1.5
-	var walk_out := 1.5
+	var stop_x := 400.0 if from_left else 800.0
+	var walk_in := 2.2
+	var walk_out := 2.2
 	var x := stop_x
 	var row := 0
 	var frame := 0
@@ -224,7 +235,7 @@ func _draw_miner(ci: Control, e: Dictionary, s: float) -> void:
 		# face, puis l'autre côté, puis encore l'autre, puis face
 		var seq := [0, 1, 2, 1, 0] if from_left else [0, 2, 1, 2, 0]
 		row = seq[mini(int(look / 0.68), seq.size() - 1)]
-	_sprite(ci, e.tex, frame, row, amb.fp(Vector2(x, GROUND_Y - 52)), 120.0 * s)
+	_sprite(ci, e.tex, frame, row, amb.fp(Vector2(x, GROUND_Y - 58)), 150.0 * s)
 
 
 ## Lumières (passe additive).
@@ -241,3 +252,10 @@ func draw_add(ci: Control) -> void:
 			var r: float = spec[0] * s * (0.8 + 0.4 * k)
 			ci.draw_texture_rect(glow, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false,
 				Color(1.0, 0.65, 0.25, spec[1] * a))
+
+
+func has_ground() -> bool:
+	for e in _live:
+		if e.kind in ["beetle", "miner"]:
+			return true
+	return false
