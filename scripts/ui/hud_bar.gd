@@ -108,7 +108,7 @@ func _draw() -> void:
 		sb.shadow_size = 8
 		draw_style_box(sb, r)
 		var face := Rect2(r.position + Vector2(6, 8), Vector2(52, 52))
-		draw_texture_rect_region(_art.miners[m.slot % _art.miners.size()], face, Rect2(26, 6, 76, 76),
+		draw_texture_rect_region(MinerSkins.texture(m.slot), face, MinerSkins.region_from_old(Rect2(26, 6, 76, 76)),
 			Color(1, 1, 1, 1.0 if m.alive and not m.left else 0.4))
 		_text(r.position + Vector2(64, 34), ORDINALS[mini(i, 3)], 26, Color.WHITE)
 		_text(r.position + Vector2(64, 34), "P%d" % (m.slot + 1), 26, col, HORIZONTAL_ALIGNMENT_RIGHT,

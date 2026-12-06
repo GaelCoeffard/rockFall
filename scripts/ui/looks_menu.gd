@@ -68,13 +68,11 @@ func _show(look: int) -> void:
 
 
 func _draw_preview() -> void:
-	var art := ArtSet.get_set()
 	var s := 300.0
 	var c := Vector2(_preview.size.x * 0.5, _preview.size.y * 0.58)
 	_preview.draw_circle(c, s * 0.62, Color(0.2, 0.7, 1.0, 0.12))
 	var frame := int(Time.get_ticks_msec() / 160.0) % 4
 	var size := s * 1.2
 	var tint := Color.WHITE if Looks.unlocked(_look) else Color(0.35, 0.35, 0.4)
-	_preview.draw_texture_rect_region(art.miners[0], Rect2(c + Vector2(0, -s * 0.08) - Vector2(size, size) * 0.5,
-		Vector2(size, size)), ArtSet.region(frame, 0), tint)
+	MinerSkins.draw(_preview, MinerSkins.texture(0), frame, 0, c + Vector2(0, -s * 0.08), size, tint)
 	Looks.draw(_preview, _look, c + Vector2(0, -s * 0.6), s, Cell.Dir.DOWN, 1.0 if Looks.unlocked(_look) else 0.4)

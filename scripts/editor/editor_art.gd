@@ -79,7 +79,7 @@ static func draw_cell(ci: CanvasItem, ch: String, r: Rect2, cell := Vector2i.ZER
 			_sprite(ci, art.golem, ArtSet.region(0, ArtSet.dir_row(Cell.Dir.LEFT)), c, s * 1.2, Color(0.55, 0.75, 1.25))
 		"1", "2", "3", "4":
 			var slot := int(ch) - 1
-			_sprite(ci, art.miners[slot], ArtSet.region(0, 0), c - Vector2(0, s * 0.08), s * 1.2)
+			MinerSkins.draw(ci, MinerSkins.texture(slot), 0, 0, c - Vector2(0, s * 0.08), s * 1.2)
 			var font := UiKit.bold()
 			var fs := int(s * 0.34)
 			var pos := r.position + Vector2(s * 0.06, s * 0.34)

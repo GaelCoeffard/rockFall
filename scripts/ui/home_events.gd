@@ -40,8 +40,8 @@ var _live: Array[Dictionary] = []
 
 func _init(p_amb: HomeAmbience) -> void:
 	amb = p_amb
-	for c in ["yellow", "blue", "green", "red"]:
-		_miners.append(load(SPRITES + "miner_%s.png" % c))
+	for slot in [3, 0, 2, 1]:   # jaune, bleu, vert, rouge
+		_miners.append(MinerSkins.texture(slot))
 	for kind: String in SCHEDULE:
 		_next[kind] = SCHEDULE[kind][2] + randf() * 2.0
 
@@ -239,7 +239,7 @@ func _draw_miner(ci: Control, e: Dictionary, s: float) -> void:
 		# face, puis l'autre côté, puis encore l'autre, puis face
 		var seq := [0, 1, 2, 1, 0] if from_left else [0, 2, 1, 2, 0]
 		row = seq[mini(int(look / 0.68), seq.size() - 1)]
-	_sprite(ci, e.tex, frame, row, amb.fp(Vector2(x, GROUND_Y - 125)), 150.0 * s)
+	MinerSkins.draw(ci, e.tex, frame, row, amb.fp(Vector2(x, GROUND_Y - 125)), 150.0 * s)
 
 
 ## Lumières (passe additive).

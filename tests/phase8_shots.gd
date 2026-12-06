@@ -129,6 +129,5 @@ class HatGallery extends Control:
 					s = 90.0
 				var sz := s * 1.2
 				var dir: int = [Cell.Dir.DOWN, Cell.Dir.LEFT, Cell.Dir.RIGHT, Cell.Dir.DOWN][look % 4]
-				draw_texture_rect_region(art.miners[look % 4], Rect2(p + Vector2(0, -s * 0.08) - Vector2(sz, sz) * 0.5,
-					Vector2(sz, sz)), ArtSet.region(0, ArtSet.dir_row(dir)))
+				MinerSkins.draw(self, MinerSkins.texture(look % 4), 0, ArtSet.dir_row(dir), p + Vector2(0, -s * 0.08), sz)
 				Looks.draw(self, look, p + Vector2(0, -s * 0.6), s, dir)

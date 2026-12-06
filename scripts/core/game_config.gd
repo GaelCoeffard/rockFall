@@ -10,7 +10,7 @@ const TICK_RATE := 20                          ## ticks logiques par seconde
 const TICK_DT := 1.0 / TICK_RATE               ## durée d'un tick en secondes (affichage uniquement)
 const MOVE_TICKS := 4                          ## ticks par case du mineur : 20 / 4 = 5 cases/s (CdC §6)
 const FALL_TICKS := MOVE_TICKS                 ## ticks par case d'un rocher qui tombe : même vitesse que le mineur,
-                                               ## qui peut fuir vers le bas en creusant puis s'écarter
+											   ## qui peut fuir vers le bas en creusant puis s'écarter
 const FALL_GRACE_TICKS := 4                    ## délai avant la chute quand le soutien disparaît (0,2 s)
 const CRYSTALS_FALL := true                    ## les cristaux tombent, roulent et tuent comme les rochers
 

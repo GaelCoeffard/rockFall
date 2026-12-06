@@ -538,7 +538,7 @@ func _draw_art(sim: GameSimulation, rect: Rect2i, t: float) -> void:
 
 
 func _draw_art_miner(m: Miner, p: Vector2, t: float) -> void:
-	var tex: Texture2D = art.miners[m.slot % art.miners.size()]
+	var tex := MinerSkins.texture(m.slot)
 	var walking := t - m.move_tick + 1.0 < float(session.sim.move_ticks) + 1.0
 	var frame := int(t / 2.0) % 4 if walking else 0
 	var col := Color.WHITE
@@ -549,7 +549,7 @@ func _draw_art_miner(m: Miner, p: Vector2, t: float) -> void:
 	if fade < 1.0:
 		frame = int(Time.get_ticks_msec() / 1000.0 * GameConfig.TICK_RATE / 2.0) % 4   # affichage figé : marche en temps réel
 	var face := m.facing if m.facing != Cell.Dir.NONE else Cell.Dir.DOWN
-	_sprite(tex, ArtSet.region(frame, ArtSet.dir_row(face)), p + Vector2(0, -S * 0.08), S * (0.7 + 0.5 * fade), col)
+	MinerSkins.draw(self, tex, frame, ArtSet.dir_row(face), p + Vector2(0, -S * 0.08), S * (0.7 + 0.5 * fade), col)
 	if fade < 1.0:
 		return   # entre dans la sortie : ni chapeau ni étiquette
 	_draw_extras(m, p)
