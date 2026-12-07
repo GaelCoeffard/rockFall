@@ -42,6 +42,7 @@ func _ready() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
+	scroll.add_child(preload("res://scripts/ui/drag_scroll.gd").new())   # glisser le doigt n'importe où
 	var pad := MarginContainer.new()   # place pour les ombres des panneaux
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["top", "left", "right", "bottom"]:
