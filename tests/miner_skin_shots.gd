@@ -5,6 +5,7 @@ extends SceneTree
 var _out := "user://"
 var _frame := 0
 var _c: Control
+var _skin := 0
 
 
 func _initialize() -> void:
@@ -26,7 +27,7 @@ func _draw() -> void:
 			for f in 4:
 				var center := Vector2(60 + (row * 4 + f) * 72, 110 + slot * 230)
 				_c.draw_rect(Rect2(center - Vector2(s, s) * 0.5, Vector2(s, s)), Color(1, 1, 1, 0.06), false)
-				MinerSkins.draw(_c, MinerSkins.texture(slot), f, row, center, s * 1.2)
+				MinerSkins.draw(_c, MinerSkins.skin_texture(slot, _skin), f, row, center, s * 1.2)
 		# ancien mineur, même carré, pour comparer la taille
 		var old: Texture2D = ArtSet.get_set().miners[slot]
 		_c.draw_texture_rect_region(old, Rect2(Vector2(1200, 110 + slot * 230) - Vector2(s, s) * 0.6, Vector2(s, s) * 1.2),
@@ -39,5 +40,8 @@ func _process(_delta: float) -> bool:
 	_c.queue_redraw()
 	if _frame == 10:
 		root.get_texture().get_image().save_png(_out.path_join("miner_skins.png"))
+		_skin = 1
+	if _frame == 20:
+		root.get_texture().get_image().save_png(_out.path_join("miner_skins_aventurier.png"))
 		quit(0)
 	return false

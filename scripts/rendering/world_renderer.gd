@@ -366,7 +366,7 @@ func _draw_miner(m: Miner, p: Vector2) -> void:
 
 ## Phase 8 : chapeau et bulle du Bouclier, communs aux deux rendus.
 func _draw_extras(m: Miner, p: Vector2, hat_lift := 0.0) -> void:
-	var look := int(looks.get(m.id, 0))
+	var look := _hat(m)
 	if look > 0:
 		Looks.draw(self, look, p + Vector2(0, -S * 0.6 - hat_lift), S, m.facing)
 	if m.shield > 0:
@@ -538,7 +538,7 @@ func _draw_art(sim: GameSimulation, rect: Rect2i, t: float) -> void:
 
 
 func _draw_art_miner(m: Miner, p: Vector2, t: float) -> void:
-	var tex := MinerSkins.texture(m.slot)
+	var tex := MinerSkins.miner_texture(m.slot, m.id)
 	var walking := t - m.move_tick + 1.0 < float(session.sim.move_ticks) + 1.0
 	var frame := int(t / 2.0) % 4 if walking else 0
 	var col := Color.WHITE
@@ -555,7 +555,13 @@ func _draw_art_miner(m: Miner, p: Vector2, t: float) -> void:
 	var lift := MinerSkins.hat_lift(S * 1.2)
 	_draw_extras(m, p, lift)
 	if session.sim.miners.size() > 1:
-		_player_tag(m, p + Vector2(0, -S * (1.02 if int(looks.get(m.id, 0)) > 0 else 0.78) - lift))
+		_player_tag(m, p + Vector2(0, -S * (1.02 if _hat(m) > 0 else 0.78) - lift))
+
+
+## Chapeau (Looks) du mineur, s'il va sur sa tenue.
+func _hat(m: Miner) -> int:
+	var look := int(looks.get(m.id, 0))
+	return look if MinerSkins.allows_hats(int(MinerSkins.by_miner.get(m.id, 0))) else 0
 
 
 ## Étiquette « P2 » à la couleur du joueur, avec une pointe vers le mineur (maquette).

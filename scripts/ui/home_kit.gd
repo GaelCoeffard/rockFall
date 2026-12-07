@@ -172,9 +172,9 @@ static func separator() -> HSeparator:
 
 
 ## Buste du mineur color (0 bleu, 1 rouge, 2 vert, 3 jaune) dans dest, avec le chapeau look (-1 : aucun).
-static func draw_head(ci: CanvasItem, color: int, dest: Rect2, look := -1) -> void:
-	ci.draw_texture_rect_region(MinerSkins.texture(color), dest, MinerSkins.region_from_old(HEAD))
-	if look > 0:
+static func draw_head(ci: CanvasItem, color: int, dest: Rect2, look := -1, skin := 0) -> void:
+	ci.draw_texture_rect_region(MinerSkins.skin_texture(color, skin), dest, MinerSkins.region_from_old(HEAD))
+	if look > 0 and MinerSkins.allows_hats(skin):
 		var k := dest.size.x / HEAD.size.x
 		var top := dest.position + Vector2((64 - HEAD.position.x) * k, (6 - HEAD.position.y) * k)
 		Looks.draw(ci, look, top, 128.0 * k / 1.2)

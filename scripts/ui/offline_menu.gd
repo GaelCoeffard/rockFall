@@ -165,7 +165,7 @@ func _play() -> void:
 	var nick := str(Prefs.get_value("name", "Mineur"))
 	for i in _players:
 		if i == 0 and not _p1_bot:
-			players.append({"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": Looks.selected()})
+			players.append({"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": Looks.selected(), "skin": MinerSkins.selected()})
 		else:
 			var lv := int(_levels[i])
 			players.append({"id": -(i + 1), "name": "Bot %s" % BotController.LEVEL_NAMES[lv], "bot": lv})

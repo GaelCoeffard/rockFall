@@ -12,11 +12,24 @@ const H := 160
 const DIR := "res://assets/sprites/miner/"
 
 ## Catalogue. L'indice sert d'identifiant (c'est lui qui voyagera sur le réseau).
+## Costume : planche + masque de couleur + recoloration par place (tints, voir TINTS).
+## Couvre-chef : planche + masque + corps à utiliser dessous (cheveux coupés à sa forme) ;
+## hats : les chapeaux de la phase 8 (Looks) se posent dessus.
 const COSTUMES := [
-	{"id": "mineur", "name": "Bleu de mineur", "texture": "suit.png", "mask": "suit_mask.png"},
+	{"id": "mineur", "name": "Bleu de mineur", "texture": "suit.png", "mask": "suit_mask.png", "tints": TINTS},
+	{"id": "aventurier", "name": "Aventurier", "texture": "aventurier_suit.png", "mask": "aventurier_suit_mask.png",
+		"tints": TINTS_BROWN},
 ]
 const HELMETS := [
-	{"id": "casque", "name": "Casque à lampe", "texture": "helmet.png", "mask": "helmet_mask.png"},
+	{"id": "casque", "name": "Casque à lampe", "texture": "helmet.png", "mask": "helmet_mask.png",
+		"body": "body.png", "hats": true},
+	{"id": "fedora", "name": "Chapeau d'aventurier", "texture": "aventurier_hat.png",
+		"mask": "aventurier_hat_mask.png", "body": "aventurier_body.png", "hats": false},
+]
+## Tenues proposées dans « Mon mineur » (costume + couvre-chef). Choix gardé dans Prefs « skin ».
+const SKINS := [
+	{"name": "Mineur", "costume": 0, "helmet": 0},
+	{"name": "Aventurier", "costume": 1, "helmet": 1},
 ]
 const NO_HELMET := -1   ## tête nue : corps avec la coiffure d'origine
 const NO_COSTUME := -1
@@ -28,6 +41,13 @@ const TINTS := [
 	Vector4(4.0 / 360.0, 1.15, 0.12, 1.2),
 	Vector4(112.0 / 360.0, 0.95, 0.05, 1.0),
 	Vector4(44.0 / 360.0, 1.15, 0.5, 0.75),
+]
+## Pour une zone brune (veste de l'aventurier) : bleu, rouge, vert, jaune.
+const TINTS_BROWN := [
+	Vector4(220.0 / 360.0, 1.0, 0.06, 1.25),
+	Vector4(2.0 / 360.0, 1.1, 0.05, 1.2),
+	Vector4(112.0 / 360.0, 0.95, 0.04, 1.15),
+	Vector4(48.0 / 360.0, 1.2, 0.22, 1.5),
 ]
 
 ## Correspondance avec l'ancienne vignette carrée de 128 px : le personnage y mesurait 115 px (pieds à
@@ -41,6 +61,30 @@ const NEW_FEET := 151.0
 
 static var _cache := {}
 static var _shader: Shader
+## Tenue de chaque mineur de la partie en cours (id du mineur -> indice de SKINS), rempli par GameScreen.
+static var by_miner := {}
+
+
+## Tenue choisie par le joueur local.
+static func selected() -> int:
+	return clampi(int(Prefs.get_value("skin", 0)), 0, SKINS.size() - 1)
+
+
+## Planche de la tenue skin pour la place slot.
+static func skin_texture(slot: int, skin := 0) -> Texture2D:
+	var k: Dictionary = SKINS[clampi(skin, 0, SKINS.size() - 1)]
+	return texture(slot, int(k.costume), int(k.helmet))
+
+
+## Planche du mineur id dans la partie en cours.
+static func miner_texture(slot: int, id: int) -> Texture2D:
+	return skin_texture(slot, int(by_miner.get(id, 0)))
+
+
+## Les chapeaux de la phase 8 vont-ils sur cette tenue ?
+static func allows_hats(skin: int) -> bool:
+	var k: Dictionary = SKINS[clampi(skin, 0, SKINS.size() - 1)]
+	return bool(HELMETS[int(k.helmet)].hats)
 
 
 ## Planche assemblée pour la place slot (couleur), le costume et le casque donnés.
@@ -59,10 +103,10 @@ static func _bake(slot: int, costume: int, helmet: int) -> Texture2D:
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader
 	var bare := helmet < 0 or helmet >= HELMETS.size()
-	var body: Texture2D = load(DIR + ("body_bare.png" if bare else "body.png"))
+	var body: Texture2D = load(DIR + ("body_bare.png" if bare else str(HELMETS[helmet].body)))
 	mat.set_shader_parameter("body", body)
-	mat.set_shader_parameter("tint", TINTS[slot])
 	var has_suit := costume >= 0 and costume < COSTUMES.size()
+	mat.set_shader_parameter("tint", COSTUMES[costume].tints[slot] if has_suit else TINTS[0])
 	mat.set_shader_parameter("has_suit", has_suit)
 	if has_suit:
 		mat.set_shader_parameter("suit", load(DIR + COSTUMES[costume].texture))

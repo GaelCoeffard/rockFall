@@ -129,8 +129,10 @@ func start() -> void:
 	session.stepped.connect(_on_stepped)
 	renderer.setup(session, focus.id)
 	renderer.looks.clear()
+	MinerSkins.by_miner.clear()
 	for p: Dictionary in players:
 		renderer.looks[int(p.get("id", 0))] = int(p.get("look", 0))
+		MinerSkins.by_miner[int(p.get("id", 0))] = int(p.get("skin", 0))
 	if lights != null:
 		lights.setup(renderer)
 	var s := GameConfig.CELL_PIXELS
