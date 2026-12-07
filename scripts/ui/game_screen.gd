@@ -314,7 +314,8 @@ func _show_results() -> void:
 		var path := level
 		if Adventure.record(path, int(outcome.stars)):
 			var rec := _label(24)
-			rec.text = "Nouveau record ! %d étoile%s au total." % [Adventure.total_stars(), "s" if Adventure.total_stars() > 1 else ""]
+			var total := Adventure.total_stars(track())
+			rec.text = "Nouveau record ! %d étoile%s au total." % [total, "s" if total > 1 else ""]
 			rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			rec.add_theme_color_override("font_color", UiKit.ACCENT)
 			box.add_child(rec)
@@ -378,14 +379,19 @@ func adventure() -> bool:
 	return str(config.get("mode", "rush")) == "adventure"
 
 
+## Parcours solo de la partie (Aventure ou Tutoriel), d'après le dossier du niveau.
+func track() -> String:
+	return Adventure.track_of(str(config.get("level", "")))
+
+
 ## Fin d'un niveau de l'Aventure : niveau suivant (s'il est ouvert), rejouer, liste des niveaux.
 func _adventure_buttons(box: VBoxContainer, win: bool) -> void:
 	var index := int(config.get("adventure_index", 0))
-	var list := Adventure.levels()
+	var list := Adventure.levels(track())
 	if win and index + 1 < list.size():
 		var next := UiKit.button("Niveau suivant", true)
 		next.pressed.connect(func() -> void:
-			config = AdventureMenu.level_config(index + 1)
+			config = AdventureMenu.level_config(index + 1, track())
 			_round = 0
 			start())
 		box.add_child(next)

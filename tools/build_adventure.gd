@@ -1,6 +1,6 @@
 extends SceneTree
-## Construit les niveaux de l'Aventure solo (phase 8) : data/levels/adventure/NN.json.
-##   godot --headless --path . --script res://tools/build_adventure.gd -- [dossier, data/levels/adventure]
+## Construit les niveaux de l'Aventure solo (phase 8) : data/levels/tutorial/NN.json.
+##   godot --headless --path . --script res://tools/build_adventure.gd -- [dossier, data/levels/tutorial]
 ##
 ## Niveaux dessinés à la main pour RockFall (aucun plan repris d'un autre jeu), 3 chapitres (5, 5 et 6). Chaque niveau
 ## a un départ (1), une sortie (X) qui s'ouvre au quota, une durée et un conseil. bonus_extra (facultatif) : butin
@@ -289,7 +289,7 @@ const LEVELS := [
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
-	var out := args[0] if args.size() > 0 else "res://data/levels/adventure"
+	var out := args[0] if args.size() > 0 else "res://data/levels/tutorial"
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out) if out.begins_with("res://") else out)
 	var failures := 0
 	for i in LEVELS.size():

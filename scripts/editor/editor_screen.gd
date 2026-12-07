@@ -449,7 +449,7 @@ func _official_settings(box: VBoxContainer) -> void:
 		data["chapter"] = t.strip_edges()
 		_changed())
 	box.add_child(chapter)
-	if path.begins_with(LevelData.ADVENTURE_DIR):
+	if path.begins_with(LevelData.ADVENTURE_DIR) or path.begins_with(LevelData.TUTORIAL_DIR):
 		box.add_child(UiKit.label("Fichier : " + path, 22))
 		return
 	var target := UserLevels.next_adventure_path()

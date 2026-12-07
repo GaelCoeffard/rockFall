@@ -61,13 +61,15 @@ func show_main_menu() -> void:
 func show_solo() -> void:
 	var menu := SoloMenu.new()
 	menu.adventure_requested.connect(show_adventure)
+	menu.tutorial_requested.connect(show_adventure.bind(Adventure.TUTORIAL))
 	menu.free_requested.connect(show_offline_menu)
 	menu.back_requested.connect(show_main_menu)
 	_swap(menu)
 
 
-func show_adventure() -> void:
-	var menu := AdventureMenu.new()
+## Liste des niveaux d'un parcours solo : Aventure (par défaut) ou Tutoriel (Adventure.TRACKS).
+func show_adventure(track := Adventure.ADVENTURE) -> void:
+	var menu := AdventureMenu.new(track)
 	menu.play_requested.connect(start_game)
 	menu.back_requested.connect(show_solo)
 	_swap(menu)
@@ -139,7 +141,7 @@ func start_game(config: Dictionary) -> void:
 	game.menu_requested.connect(show_offline_menu)
 	game.lobby_requested.connect(show_lobby)
 	game.quit_requested.connect(_leave_online)
-	game.adventure_requested.connect(show_adventure)
+	game.adventure_requested.connect(func() -> void: show_adventure(game.track()))
 	game.editor_requested.connect(func() -> void: _back_to_editor(game.config))
 	_swap(game)
 
@@ -204,7 +206,7 @@ func _notification(what: int) -> void:
 		elif g.from_editor():
 			_back_to_editor(g.config)
 		elif g.adventure():
-			show_adventure()
+			show_adventure(g.track())
 		else:
 			show_offline_menu()
 	elif current is LobbyMenu:

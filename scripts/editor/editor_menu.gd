@@ -109,12 +109,13 @@ func _ready() -> void:
 	bottom.add_child(back)
 
 
-## Niveaux du jeu qu'on peut copier : Aventure puis séries (difficulté 1 à 5) et grottes de data/levels.
+## Niveaux du jeu qu'on peut copier : Aventure, Tutoriel, puis séries (difficulté 1 à 5) et grottes de data/levels.
 func _templates() -> Array:
 	var out := []
-	var levels := Adventure.levels()
-	for i in levels.size():
-		out.append(["Aventure %d · %s" % [i + 1, LevelData.load_json(levels[i]).name], levels[i]])
+	for t: String in [Adventure.ADVENTURE, Adventure.TUTORIAL]:
+		var levels := Adventure.levels(t)
+		for i in levels.size():
+			out.append(["%s %d · %s" % [Adventure.TITLES[t], i + 1, LevelData.load_json(levels[i]).name], levels[i]])
 	for f: String in LevelData.series_files():
 		out.append([LevelData.load_json(f).name, f])
 	for entry: Array in LevelData.menu_entries():

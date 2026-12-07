@@ -1,54 +1,90 @@
 class_name Adventure
 extends RefCounted
-## Progression de l'Aventure solo (phase 8), enregistrée sur l'appareil (user://prefs.cfg, clé « adventure ») :
-## meilleures étoiles par niveau (nom de fichier -> 0..3). Un niveau s'ouvre quand le précédent est réussi.
+## Progression du solo (phase 8), enregistrée sur l'appareil (user://prefs.cfg) : meilleures étoiles par niveau
+## (nom de fichier -> 0..3), une liste par parcours. Un niveau s'ouvre quand le précédent du même parcours est réussi.
+## Parcours (07/12) : « adventure » = les niveaux de Gaël (data/levels/adventure, clé « adventure ») ;
+## « tutorial » = les 16 niveaux d'apprentissage (data/levels/tutorial, clé « tutorial »).
+## Les chapeaux (Looks) se débloquent avec les étoiles des deux parcours réunis.
+
+const ADVENTURE := "adventure"
+const TUTORIAL := "tutorial"
+const TRACKS := [TUTORIAL, ADVENTURE]
+const TITLES := {ADVENTURE: "Aventure", TUTORIAL: "Tutoriel"}
 
 
-static func levels() -> Array:
-	return LevelData.adventure_files()
+static func levels(track := ADVENTURE) -> Array:
+	return LevelData.tutorial_files() if track == TUTORIAL else LevelData.adventure_files()
 
 
-static func _progress() -> Dictionary:
-	var d: Variant = Prefs.get_value("adventure", {})
+## Parcours d'un niveau, d'après son dossier.
+static func track_of(path: String) -> String:
+	return TUTORIAL if path.begins_with(LevelData.TUTORIAL_DIR) else ADVENTURE
+
+
+static func _progress(track: String) -> Dictionary:
+	_migrate()
+	var d: Variant = Prefs.get_value(track, {})
+	return d if d is Dictionary else {}
+
+
+## Anciennes progressions : 03/12, « Le mur des alchimistes » s'insère en 15 (l'ancien 15 devient le 16) ;
+## 07/12, les niveaux NN.json passent de l'Aventure au Tutoriel (leurs étoiles suivent).
+static func _migrate() -> void:
+	var layout := int(Prefs.get_value("adventure_layout", 1))
+	if layout >= 3:
+		return
+	var d: Variant = Prefs.get_value(ADVENTURE, {})
 	if not d is Dictionary:
-		return {}
-	if int(Prefs.get_value("adventure_layout", 1)) < 2:
-		# 03/12 : « Le mur des alchimistes » s'insère en 15 ; l'ancien dernier niveau (15) devient le 16.
-		if d.has("15.json"):
-			d["16.json"] = d["15.json"]
-			d.erase("15.json")
-			Prefs.set_value("adventure", d)
-		Prefs.set_value("adventure_layout", 2)
-	return d
+		d = {}
+	if layout < 2 and d.has("15.json"):
+		d["16.json"] = d["15.json"]
+		d.erase("15.json")
+	var tuto: Variant = Prefs.get_value(TUTORIAL, {})
+	if not tuto is Dictionary:
+		tuto = {}
+	var re := RegEx.create_from_string("^\\d+\\.json$")
+	for key: String in d.keys():
+		if re.search(key) != null:
+			tuto[key] = maxi(int(tuto.get(key, 0)), int(d[key]))
+			d.erase(key)
+	Prefs.set_value(ADVENTURE, d)
+	Prefs.set_value(TUTORIAL, tuto)
+	Prefs.set_value("adventure_layout", 3)
 
 
 static func stars(path: String) -> int:
-	return int(_progress().get(path.get_file(), 0))
+	return int(_progress(track_of(path)).get(path.get_file(), 0))
 
 
-static func total_stars() -> int:
+## Étoiles gagnées : d'un parcours, ou des deux (track vide).
+static func total_stars(track := "") -> int:
 	var total := 0
-	for v in _progress().values():
-		total += int(v)
+	for t: String in ([track] if track != "" else TRACKS):
+		for v in _progress(t).values():
+			total += int(v)
 	return total
 
 
-static func max_stars() -> int:
-	return levels().size() * 3
+static func max_stars(track := "") -> int:
+	var total := 0
+	for t: String in ([track] if track != "" else TRACKS):
+		total += levels(t).size() * 3
+	return total
 
 
 ## Niveau jouable : le premier, ou celui qui suit un niveau réussi.
-static func is_open(index: int) -> bool:
-	var list := levels()
+static func is_open(index: int, track := ADVENTURE) -> bool:
+	var list := levels(track)
 	return index == 0 or (index > 0 and index < list.size() and stars(list[index - 1]) > 0)
 
 
 ## Garde le meilleur résultat. Renvoie true si c'est un nouveau record.
 static func record(path: String, n: int) -> bool:
-	var d := _progress()
+	var track := track_of(path)
+	var d := _progress(track)
 	var key := path.get_file()
 	if n <= int(d.get(key, 0)):
 		return false
 	d[key] = n
-	Prefs.set_value("adventure", d)
+	Prefs.set_value(track, d)
 	return true

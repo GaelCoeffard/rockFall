@@ -1,8 +1,10 @@
 class_name SoloMenu
 extends Control
-## Écran « Solo » (03/12) : on choisit entre l'Aventure (niveaux, étoiles, chapeaux à débloquer) et une
-## partie libre contre des bots (OfflineMenu : mode, grotte, durée, nombre de joueurs).
+## Écran « Solo » (03/12) : on choisit entre le Tutoriel (07/12 : les niveaux d'apprentissage), l'Aventure
+## (niveaux, étoiles, chapeaux à débloquer) et une partie libre contre des bots (OfflineMenu : mode, grotte,
+## durée, nombre de joueurs).
 
+signal tutorial_requested
 signal adventure_requested
 signal free_requested
 signal back_requested
@@ -13,19 +15,15 @@ func _ready() -> void:
 	box.add_child(HomeKit.title_plate("Solo", "gamepad"))
 	box.add_child(HomeKit.flex(1.0))
 
+	var tutorial := _choice("Tutoriel", BevelStyle.Kind.STONE, "pickaxes",
+		"Apprends les règles en 16 grottes : rochers, bêtes, étais, dynamite, magma…")
+	_add_stars(tutorial, Adventure.TUTORIAL, BevelStyle.Kind.STONE)
+	tutorial.get_meta("button").pressed.connect(func() -> void: tutorial_requested.emit())
+	box.add_child(tutorial)
+
 	var adventure := _choice("Aventure", BevelStyle.Kind.GREEN, "scroll",
 		"Des grottes à finir une à une, avec des étoiles et des chapeaux à gagner.")
-	var stars := HomeKit.text("%d / %d" % [Adventure.total_stars(), Adventure.max_stars()], 34)
-	stars.add_theme_color_override("font_outline_color", BevelStyle.PALETTES[BevelStyle.Kind.GREEN].outline)
-	stars.add_theme_constant_override("outline_size", 10)
-	var line: HBoxContainer = adventure.get_meta("line")
-	var star := Control.new()
-	star.custom_minimum_size = Vector2(42, 42)
-	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	star.draw.connect(func() -> void: StarRow.draw_star(star, star.size * 0.5, 21.0, true))
-	line.add_child(star)
-	line.add_child(stars)
+	_add_stars(adventure, Adventure.ADVENTURE, BevelStyle.Kind.GREEN)
 	adventure.get_meta("button").pressed.connect(func() -> void: adventure_requested.emit())
 	box.add_child(adventure)
 
@@ -40,6 +38,21 @@ func _ready() -> void:
 	back.custom_minimum_size.x = 400
 	back.pressed.connect(func() -> void: back_requested.emit())
 	box.add_child(back)
+
+
+## Étoile et compteur « gagnées / possibles » du parcours, à droite du titre d'un choix.
+func _add_stars(choice: VBoxContainer, track: String, kind: BevelStyle.Kind) -> void:
+	var count := HomeKit.text("%d / %d" % [Adventure.total_stars(track), Adventure.max_stars(track)], 34)
+	count.add_theme_color_override("font_outline_color", BevelStyle.PALETTES[kind].outline)
+	count.add_theme_constant_override("outline_size", 10)
+	var line: HBoxContainer = choice.get_meta("line")
+	var star := Control.new()
+	star.custom_minimum_size = Vector2(42, 42)
+	star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	star.draw.connect(func() -> void: StarRow.draw_star(star, star.size * 0.5, 21.0, true))
+	line.add_child(star)
+	line.add_child(count)
 
 
 ## Grand bouton (illustration à gauche, titre centré) suivi d'une phrase d'explication.

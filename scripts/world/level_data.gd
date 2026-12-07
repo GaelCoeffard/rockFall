@@ -93,18 +93,29 @@ static func sim_options(level: String, seed_value: int, duration_ticks: int, mod
 
 # --- Aventure solo (phase 8) ----------------------------------------------------------------------
 
-## Niveaux de l'Aventure : data/levels/adventure/NN.json (tools/build_adventure.gd), dans l'ordre.
+## Niveaux de l'Aventure : data/levels/adventure/original-*.json (les niveaux de Gaël), dans l'ordre.
 const ADVENTURE_DIR := "res://data/levels/adventure"
+## Niveaux du Tutoriel (07/12, ex-Aventure 01 à 16) : data/levels/tutorial/NN.json (tools/build_adventure.gd).
+const TUTORIAL_DIR := "res://data/levels/tutorial"
 
 
 static func adventure_files() -> Array:
+	return json_files(ADVENTURE_DIR)
+
+
+static func tutorial_files() -> Array:
+	return json_files(TUTORIAL_DIR)
+
+
+## Fichiers .json d'un dossier de res:// (aussi après export : suffixe .remap), triés.
+static func json_files(dir_path: String) -> Array:
 	var out := []
-	var dir := DirAccess.open(ADVENTURE_DIR)
+	var dir := DirAccess.open(dir_path)
 	if dir != null:
 		for f in dir.get_files():
 			var file := f.trim_suffix(".remap")
 			if file.ends_with(".json"):
-				out.append(ADVENTURE_DIR.path_join(file))
+				out.append(dir_path.path_join(file))
 	out.sort()
 	return out
 

@@ -2,6 +2,7 @@ class_name AdventureMenu
 extends Control
 ## Aventure solo (CdC §10, §18) : liste des niveaux par chapitre, avec les étoiles gagnées. Un niveau s'ouvre
 ## quand le précédent est réussi (Adventure). Choisir un niveau montre son conseil puis le lance.
+## Sert aussi au Tutoriel (07/12) : track = Adventure.TUTORIAL.
 
 signal play_requested(config: Dictionary)
 signal back_requested
@@ -9,11 +10,16 @@ signal back_requested
 var _info: Label
 var _play: Button
 var _chosen := -1
+var track := Adventure.ADVENTURE
 
 
-## Configuration de GameScreen pour le niveau index de l'Aventure.
-static func level_config(index: int) -> Dictionary:
-	var path: String = Adventure.levels()[index]
+func _init(t := Adventure.ADVENTURE) -> void:
+	track = t
+
+
+## Configuration de GameScreen pour le niveau index d'un parcours (Aventure ou Tutoriel).
+static func level_config(index: int, t := Adventure.ADVENTURE) -> Dictionary:
+	var path: String = Adventure.levels(t)[index]
 	var data := LevelData.load_json(path)
 	var nick := str(Prefs.get_value("name", "Mineur"))
 	return {
@@ -32,8 +38,8 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiKit.background(self)
 	var box := UiKit.column(self, 14)
-	box.add_child(UiKit.title("Aventure", 60))
-	var total := UiKit.label("★ %d / %d étoiles" % [Adventure.total_stars(), Adventure.max_stars()], 30, UiKit.ACCENT)
+	box.add_child(UiKit.title(Adventure.TITLES[track], 60))
+	var total := UiKit.label("★ %d / %d étoiles" % [Adventure.total_stars(track), Adventure.max_stars(track)], 30, UiKit.ACCENT)
 	total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(total)
 	var scroll := ScrollContainer.new()
@@ -44,7 +50,7 @@ func _ready() -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 10)
 	scroll.add_child(list)
-	var levels := Adventure.levels()
+	var levels := Adventure.levels(track)
 	var chapter := ""
 	var first_open := -1
 	for i in levels.size():
@@ -53,7 +59,7 @@ func _ready() -> void:
 			chapter = str(data.chapter)
 			var head := UiKit.label(chapter, 30, Color(0.6, 0.85, 1.0))
 			list.add_child(head)
-		var open := Adventure.is_open(i)
+		var open := Adventure.is_open(i, track)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
 		var b := UiKit.button("%d. %s" % [i + 1, data.name] if open else "%d. ???" % (i + 1))
@@ -76,7 +82,7 @@ func _ready() -> void:
 	_play = UiKit.button("Jouer", true)
 	_play.pressed.connect(func() -> void:
 		if _chosen >= 0:
-			play_requested.emit(level_config(_chosen)))
+			play_requested.emit(level_config(_chosen, track)))
 	box.add_child(_play)
 	var back := UiKit.button("Retour")
 	back.pressed.connect(func() -> void: back_requested.emit())
@@ -90,7 +96,7 @@ func _ready() -> void:
 
 func _choose(index: int) -> void:
 	_chosen = index
-	var data := LevelData.load_json(Adventure.levels()[index])
+	var data := LevelData.load_json(Adventure.levels(track)[index])
 	var secs := int(data.get("time_s", 150))
 	_info.text = "%s\nQuota : %d cristaux  ·  %d:%02d  ·  ★★★ à %d\n%s" % [data.name, int(data.quota), secs / 60, secs % 60,
 		int(data.bonus), str(data.hint)]

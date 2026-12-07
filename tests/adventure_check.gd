@@ -10,7 +10,7 @@ const SEEDS := 4
 
 
 func _init() -> void:
-	var files := LevelData.adventure_files()
+	var files := LevelData.tutorial_files()
 	var failures := 0
 	var solved_levels := 0
 	for i in files.size():
@@ -37,7 +37,7 @@ func _init() -> void:
 
 
 func _play(path: String, seed_value: int) -> Dictionary:
-	var cfg := AdventureMenu.level_config(LevelData.adventure_files().find(path))
+	var cfg := AdventureMenu.level_config(LevelData.tutorial_files().find(path), Adventure.TUTORIAL)
 	var world := LevelData.load_world(path)
 	var options := LevelData.sim_options(path, 1, int(cfg.duration_ticks), "adventure")
 	var sim := GameSimulation.new(world, [{"id": -1, "name": "Bot"}], seed_value, options)

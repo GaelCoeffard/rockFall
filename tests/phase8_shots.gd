@@ -49,7 +49,7 @@ func _process(_delta: float) -> bool:
 			_shot("p8_hats.png")
 		34:
 			_shot("p8_looks.png")
-			var cfg := AdventureMenu.level_config(11)   # Caisses mystère
+			var cfg := AdventureMenu.level_config(11, Adventure.TUTORIAL)   # Caisses mystère
 			cfg.players[0].look = 3
 			_main.start_game(cfg)
 		40:
