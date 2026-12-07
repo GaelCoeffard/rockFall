@@ -38,10 +38,10 @@ func _draw() -> void:
 func _process(_delta: float) -> bool:
 	_frame += 1
 	_c.queue_redraw()
-	if _frame == 10:
-		root.get_texture().get_image().save_png(_out.path_join("miner_skins.png"))
-		_skin = 1
-	if _frame == 20:
-		root.get_texture().get_image().save_png(_out.path_join("miner_skins_aventurier.png"))
-		quit(0)
+	if _frame % 10 == 0:
+		var names := ["", "_aventurier", "_viking", "_chevalier"]
+		root.get_texture().get_image().save_png(_out.path_join("miner_skins%s.png" % names[_skin]))
+		_skin += 1
+		if _skin >= names.size():
+			quit(0)
 	return false

@@ -19,17 +19,26 @@ const COSTUMES := [
 	{"id": "mineur", "name": "Bleu de mineur", "texture": "suit.png", "mask": "suit_mask.png", "tints": TINTS},
 	{"id": "aventurier", "name": "Aventurier", "texture": "aventurier_suit.png", "mask": "aventurier_suit_mask.png",
 		"tints": TINTS_BROWN},
+	{"id": "viking", "name": "Viking", "texture": "viking_suit.png", "mask": "viking_suit_mask.png", "tints": TINTS},
+	{"id": "chevalier", "name": "Chevalier", "texture": "chevalier_suit.png", "mask": "chevalier_suit_mask.png",
+		"tints": TINTS},
 ]
 const HELMETS := [
 	{"id": "casque", "name": "Casque à lampe", "texture": "helmet.png", "mask": "helmet_mask.png",
 		"body": "body.png", "hats": true},
 	{"id": "fedora", "name": "Chapeau d'aventurier", "texture": "aventurier_hat.png",
 		"mask": "aventurier_hat_mask.png", "body": "aventurier_body.png", "hats": false},
+	{"id": "cornes", "name": "Casque à cornes", "texture": "viking_hat.png", "mask": "viking_hat_mask.png",
+		"body": "viking_body.png", "hats": false},
+	{"id": "heaume", "name": "Heaume à plumet", "texture": "chevalier_hat.png", "mask": "chevalier_hat_mask.png",
+		"body": "chevalier_body.png", "hats": false},
 ]
 ## Tenues proposées dans « Mon mineur » (costume + couvre-chef). Choix gardé dans Prefs « skin ».
 const SKINS := [
 	{"name": "Mineur", "costume": 0, "helmet": 0},
 	{"name": "Aventurier", "costume": 1, "helmet": 1},
+	{"name": "Viking", "costume": 2, "helmet": 2},
+	{"name": "Chevalier", "costume": 3, "helmet": 3},
 ]
 const NO_HELMET := -1   ## tête nue : corps avec la coiffure d'origine
 const NO_COSTUME := -1
