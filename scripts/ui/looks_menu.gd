@@ -75,4 +75,4 @@ func _draw_preview() -> void:
 	var size := s * 1.2
 	var tint := Color.WHITE if Looks.unlocked(_look) else Color(0.35, 0.35, 0.4)
 	MinerSkins.draw(_preview, MinerSkins.texture(0), frame, 0, c + Vector2(0, -s * 0.08), size, tint)
-	Looks.draw(_preview, _look, c + Vector2(0, -s * 0.6), s, Cell.Dir.DOWN, 1.0 if Looks.unlocked(_look) else 0.4)
+	Looks.draw(_preview, _look, c + Vector2(0, -s * 0.6 - MinerSkins.hat_lift(size)), s, Cell.Dir.DOWN, 1.0 if Looks.unlocked(_look) else 0.4)

@@ -365,10 +365,10 @@ func _draw_miner(m: Miner, p: Vector2) -> void:
 
 
 ## Phase 8 : chapeau et bulle du Bouclier, communs aux deux rendus.
-func _draw_extras(m: Miner, p: Vector2) -> void:
+func _draw_extras(m: Miner, p: Vector2, hat_lift := 0.0) -> void:
 	var look := int(looks.get(m.id, 0))
 	if look > 0:
-		Looks.draw(self, look, p + Vector2(0, -S * 0.6), S, m.facing)
+		Looks.draw(self, look, p + Vector2(0, -S * 0.6 - hat_lift), S, m.facing)
 	if m.shield > 0:
 		var blink := m.shield > GameConfig.TICK_RATE or (Time.get_ticks_msec() % 200) < 120
 		if blink:
@@ -552,9 +552,10 @@ func _draw_art_miner(m: Miner, p: Vector2, t: float) -> void:
 	MinerSkins.draw(self, tex, frame, ArtSet.dir_row(face), p + Vector2(0, -S * 0.08), S * (0.7 + 0.5 * fade), col)
 	if fade < 1.0:
 		return   # entre dans la sortie : ni chapeau ni étiquette
-	_draw_extras(m, p)
+	var lift := MinerSkins.hat_lift(S * 1.2)
+	_draw_extras(m, p, lift)
 	if session.sim.miners.size() > 1:
-		_player_tag(m, p + Vector2(0, -S * (1.02 if int(looks.get(m.id, 0)) > 0 else 0.78)))
+		_player_tag(m, p + Vector2(0, -S * (1.02 if int(looks.get(m.id, 0)) > 0 else 0.78) - lift))
 
 
 ## Étiquette « P2 » à la couleur du joueur, avec une pointe vers le mineur (maquette).

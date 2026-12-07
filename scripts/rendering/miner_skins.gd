@@ -30,9 +30,12 @@ const TINTS := [
 	Vector4(44.0 / 360.0, 1.15, 0.5, 0.75),
 ]
 
-## Correspondance avec l'ancienne vignette carrée de 128 px, pour garder la même taille à l'écran :
-## le personnage y mesurait 115 px (pieds à y = 121) ; il mesure 131 px ici (pieds à y = 151).
-const SCALE := 0.88
+## Correspondance avec l'ancienne vignette carrée de 128 px : le personnage y mesurait 115 px (pieds à
+## y = 121) ; il mesure 131 px ici (pieds à y = 151, casque à y = 20). BASE_SCALE donne la même hauteur que
+## l'ancien ; SCALE l'agrandit (07/12 : un peu plus grand, demandé par Gaël). Les pieds restent en place.
+const BASE_SCALE := 0.88
+const SCALE := 1.0
+const HELMET_TOP := 20.0
 const OLD_FEET := 121.0
 const NEW_FEET := 151.0
 
@@ -99,8 +102,13 @@ static func dest_rect(center: Vector2, size: float) -> Rect2:
 	return Rect2(center.x - W * k * 0.5, top, W * k, H * k)
 
 
+## Remontée du haut du casque (et donc des chapeaux) due à l'agrandissement, pour un carré de size pixels.
+static func hat_lift(size: float) -> float:
+	return (NEW_FEET - HELMET_TOP) * (SCALE - BASE_SCALE) * size / 128.0
+
+
 ## Équivalent, dans la case (col, row) de la nouvelle planche, d'une région de l'ancienne vignette 128 px
-## (bustes du HUD et des menus).
+## (bustes du HUD et des menus, cadrés comme avant : BASE_SCALE).
 static func region_from_old(old: Rect2, col := 0, row := 0) -> Rect2:
-	var p := Vector2(64.0 + (old.position.x - 64.0) / SCALE, NEW_FEET + (old.position.y - OLD_FEET) / SCALE)
-	return Rect2(p + Vector2(col * W, row * H), old.size / SCALE)
+	var p := Vector2(64.0 + (old.position.x - 64.0) / BASE_SCALE, NEW_FEET + (old.position.y - OLD_FEET) / BASE_SCALE)
+	return Rect2(p + Vector2(col * W, row * H), old.size / BASE_SCALE)

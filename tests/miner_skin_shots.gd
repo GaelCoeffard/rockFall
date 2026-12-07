@@ -31,7 +31,7 @@ func _draw() -> void:
 		var old: Texture2D = ArtSet.get_set().miners[slot]
 		_c.draw_texture_rect_region(old, Rect2(Vector2(1200, 110 + slot * 230) - Vector2(s, s) * 0.6, Vector2(s, s) * 1.2),
 			ArtSet.region(0, 0))
-		Looks.draw(_c, 3, Vector2(60, 110 + slot * 230) + Vector2(0, -s * 0.6), s)
+		Looks.draw(_c, 3, Vector2(60, 110 + slot * 230) + Vector2(0, -s * 0.6 - MinerSkins.hat_lift(s * 1.2)), s)
 
 
 func _process(_delta: float) -> bool:

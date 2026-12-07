@@ -130,4 +130,4 @@ class HatGallery extends Control:
 				var sz := s * 1.2
 				var dir: int = [Cell.Dir.DOWN, Cell.Dir.LEFT, Cell.Dir.RIGHT, Cell.Dir.DOWN][look % 4]
 				MinerSkins.draw(self, MinerSkins.texture(look % 4), 0, ArtSet.dir_row(dir), p + Vector2(0, -s * 0.08), sz)
-				Looks.draw(self, look, p + Vector2(0, -s * 0.6), s, dir)
+				Looks.draw(self, look, p + Vector2(0, -s * 0.6 - MinerSkins.hat_lift(sz)), s, dir)
