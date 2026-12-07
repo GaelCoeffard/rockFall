@@ -21,7 +21,8 @@ const DIM := Color(0.85, 0.82, 0.9)
 static var _last_section := "miner"   ## l'onglet ouvert la dernière fois (gardé pendant la session)
 
 var _section := ""
-var _look := 0          ## chapeau montré dans l'aperçu (peut être verrouillé : il n'est alors pas enregistré)
+var _costume := 0       ## tenue montrée dans l'aperçu (peut être verrouillée : elle n'est alors pas enregistrée)
+var _helmet := 0        ## couvre-chef montré dans l'aperçu (idem)
 var _tabs: HBoxContainer
 var _content: VBoxContainer
 var _scroll: ScrollContainer
@@ -36,7 +37,8 @@ func _init(section := "") -> void:
 
 
 func _ready() -> void:
-	_look = Looks.selected()
+	_costume = MinerSkins.selected_costume()
+	_helmet = MinerSkins.selected_helmet()
 	if _section.is_empty() or _index_of(_section) < 0:
 		_section = _last_section
 	var box := HomeKit.page(self, 10)
@@ -51,6 +53,7 @@ func _ready() -> void:
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(_scroll)
+	_scroll.add_child(preload("res://scripts/ui/drag_scroll.gd").new())   # glisser le doigt n'importe où
 	var pad := MarginContainer.new()   # place pour les ombres des panneaux
 	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side: String in ["left", "right", "top", "bottom"]:
@@ -76,14 +79,14 @@ func _process(_delta: float) -> void:
 
 # ---------------------------------------------------------------- carte d'identité
 
-## Grand portrait, pseudo modifiable, étoiles de l'Aventure et chapeaux débloqués.
+## Grand portrait, pseudo modifiable, étoiles de l'Aventure et tenues débloquées.
 func _identity_card() -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	_portrait = Control.new()
 	_portrait.custom_minimum_size = Vector2(150, 150)
 	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_portrait.draw.connect(func() -> void: draw_portrait(_portrait, Looks.selected(), MinerSkins.selected()))
+	_portrait.draw.connect(func() -> void: draw_portrait(_portrait, MinerSkins.selected()))
 	row.add_child(_portrait)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -103,16 +106,13 @@ func _identity_card() -> Control:
 
 
 func _update_counters() -> void:
-	var hats := 0
-	for i in Looks.COUNT:
-		if Looks.unlocked(i):
-			hats += 1
-	_counters.text = "★ %d / %d étoiles    Chapeaux %d / %d" % [Adventure.total_stars(), Adventure.max_stars(),
-		hats, Looks.COUNT]
+	_counters.text = "★ %d / %d étoiles    Tenues %d / %d" % [Adventure.total_stars(), Adventure.max_stars(),
+		MinerSkins.unlocked_count(), MinerSkins.item_count()]
 
 
-## Portrait du joueur (mineur bleu, tenue et chapeau) dans un cadre doré ; aussi utilisé par l'accueil.
-static func draw_portrait(c: Control, look: int, skin: int, bob := Vector2.ZERO) -> void:
+## Portrait du joueur (mineur bleu dans sa tenue look, code MinerSkins) dans un cadre doré ; aussi utilisé par
+## l'accueil.
+static func draw_portrait(c: Control, look: int, bob := Vector2.ZERO) -> void:
 	var r := Rect2(Vector2.ZERO, c.size)
 	var k := r.size.x / 112.0
 	var frame := StyleBoxFlat.new()
@@ -124,7 +124,7 @@ static func draw_portrait(c: Control, look: int, skin: int, bob := Vector2.ZERO)
 	frame.shadow_size = int(8 * k)
 	c.draw_style_box(frame, r)
 	c.draw_rect(Rect2(r.position + Vector2(8, 8) * k, Vector2(r.size.x - 16 * k, r.size.y * 0.4)), Color(0.4, 0.7, 1.0, 0.25))
-	HomeKit.draw_head(c, 0, Rect2(r.position + Vector2(8, 10) * k + bob, r.size - Vector2(16, 12) * k), look, skin)
+	HomeKit.draw_head(c, 0, Rect2(r.position + Vector2(8, 10) * k + bob, r.size - Vector2(16, 12) * k), look)
 	var rim := StyleBoxFlat.new()
 	rim.draw_center = false
 	rim.border_color = Color(0.4, 0.2, 0.02)
@@ -184,6 +184,9 @@ func _section_panel(title: String, icon_name: String, inner: Control) -> Control
 
 # ---------------------------------------------------------------- section « Mon mineur »
 
+## Tenue et couvre-chef se choisissent séparément et se mélangent (MinerSkins), sauf une tenue complète
+## (astronaute) qui garde son casque. Chacun se débloque par le Tutoriel ou l'Aventure : une vignette
+## verrouillée se montre quand même dans l'aperçu, avec sa condition, mais n'est pas enregistrée.
 func _build_miner(box: VBoxContainer) -> void:
 	_preview = Control.new()
 	_preview.custom_minimum_size = Vector2(0, 300)
@@ -195,37 +198,44 @@ func _build_miner(box: VBoxContainer) -> void:
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_hint)
 
-	# Tenues : toutes libres, enregistrées dès qu'on les touche.
-	var skins := _grid()
-	for i in MinerSkins.SKINS.size():
-		var t := _tile(MinerSkins.SKINS[i].name, i == MinerSkins.selected(), "",
-			func(c: Control, r: Rect2) -> void: _draw_miner(c, r, i, 0, false))
+	var costumes := _grid()
+	for i in MinerSkins.COSTUMES.size():
+		var c: Dictionary = MinerSkins.COSTUMES[i]
+		var locked := not MinerSkins.costume_unlocked(i)
+		var look := MinerSkins.code(i, 0)
+		var t := _tile(c.name, i == _costume, c.name if locked else "",
+			func(ci: Control, r: Rect2) -> void: _draw_miner(ci, r, look, locked))
 		t.pressed.connect(func() -> void:
-			if i != MinerSkins.selected():
-				Achievements.unlock("new_look")
-			Prefs.set_value("skin", i)
-			_refresh_miner())
-		skins.add_child(t)
-	box.add_child(_section_panel("Tenue", "group", skins))
-
-	# Chapeaux : débloqués par les étoiles de l'Aventure ; un chapeau verrouillé se montre dans l'aperçu.
-	var hats := _grid()
-	var skin := MinerSkins.selected()
-	for i in Looks.COUNT:
-		var locked := "" if Looks.unlocked(i) else "%d ★" % Looks.STARS_NEEDED[i]
-		var t := _tile(Looks.NAMES[i], i == _look, locked,
-			func(c: Control, r: Rect2) -> void: _draw_miner(c, r, 0, i, not locked.is_empty()))
-		if not MinerSkins.allows_hats(skin) and i > 0:
-			t.modulate = Color(1, 1, 1, 0.55)
-		t.pressed.connect(func() -> void:
-			_look = i
-			if Looks.unlocked(i):
-				if i != Looks.selected():
+			_costume = i
+			if not locked:
+				if i != MinerSkins.selected_costume():
 					Achievements.unlock("new_look")
-				Prefs.set_value("look", i)
+				Prefs.set_value("costume", i)
 			_refresh_miner())
-		hats.add_child(t)
-	box.add_child(_section_panel("Chapeau", "pickaxes", hats))
+		costumes.add_child(t)
+	box.add_child(_section_panel("Tenue", "group", costumes))
+
+	var full: bool = MinerSkins.COSTUMES[_costume].get("full", false)
+	var helmets := _grid()
+	for i in MinerSkins.HELMETS.size():
+		var h: Dictionary = MinerSkins.HELMETS[i]
+		if h.get("hidden", false):
+			continue
+		var locked := not MinerSkins.helmet_unlocked(i)
+		var look := MinerSkins.code(0, i)
+		var t := _tile(h.name, i == _helmet and not full, h.name if locked else "",
+			func(ci: Control, r: Rect2) -> void: _draw_miner(ci, r, look, locked))
+		if full:
+			t.modulate = Color(1, 1, 1, 0.45)
+		t.pressed.connect(func() -> void:
+			_helmet = i
+			if not locked:
+				if i != MinerSkins.selected_helmet():
+					Achievements.unlock("new_look")
+				Prefs.set_value("helmet", i)
+			_refresh_miner())
+		helmets.add_child(t)
+	box.add_child(_section_panel("Couvre-chef", "pickaxes", helmets))
 	_update_hint()
 
 
@@ -233,19 +243,24 @@ func _refresh_miner() -> void:
 	var y := _scroll.scroll_vertical
 	_open("miner")
 	_portrait.queue_redraw()
+	_update_counters()
 	await get_tree().process_frame
 	_scroll.scroll_vertical = y
 
 
+## Sous l'aperçu : la tenue montrée, ou ce qu'il faut faire pour débloquer ce qui est encore verrouillé.
 func _update_hint() -> void:
-	var skin := MinerSkins.selected()
-	if not Looks.unlocked(_look):
-		_hint.text = "%s : se débloque avec %d étoiles de l'Aventure (tu en as %d)." % [Looks.NAMES[_look],
-			Looks.STARS_NEEDED[_look], Adventure.total_stars()]
-	elif not MinerSkins.allows_hats(skin) and _look > 0:
-		_hint.text = "La tenue %s garde son propre chapeau." % MinerSkins.SKINS[skin].name
-	else:
-		_hint.text = "%s, %s" % [MinerSkins.SKINS[skin].name, Looks.NAMES[_look].to_lower()]
+	var c: Dictionary = MinerSkins.COSTUMES[_costume]
+	var full: bool = c.get("full", false)
+	var h: Dictionary = MinerSkins.HELMETS[MinerSkins.helmet_of(MinerSkins.code(_costume, _helmet))]
+	var lines := []
+	if not MinerSkins.costume_unlocked(_costume):
+		lines.append("%s : %s." % [c.name, MinerSkins.unlock_text(c.unlock)])
+	if not full and not MinerSkins.helmet_unlocked(_helmet):
+		lines.append("%s : %s." % [h.name, MinerSkins.unlock_text(h.unlock)])
+	if lines.is_empty():
+		lines.append("%s, %s" % [c.name, h.name.to_lower()] if not full else "%s (tenue complète, avec son casque)" % c.name)
+	_hint.text = "\n".join(lines)
 
 
 func _grid() -> GridContainer:
@@ -299,17 +314,13 @@ func _tile(caption: String, selected: bool, locked: String, draw_fn: Callable) -
 	return b
 
 
-## Mineur en pied (image de face) dans la vignette r, avec sa tenue et un chapeau ; assombri si verrouillé.
-## Mêmes proportions que l'aperçu (_draw_preview), le chapeau dépasse un peu vers le haut.
-static func _draw_miner(c: CanvasItem, r: Rect2, skin: int, look: int, locked: bool) -> void:
+## Mineur en pied (image de face) dans la vignette r, dans la tenue look (code MinerSkins) ; assombri si
+## verrouillé. Mêmes proportions que l'aperçu (_draw_preview).
+static func _draw_miner(c: CanvasItem, r: Rect2, look: int, locked: bool) -> void:
 	var s := r.size.y * 0.78
 	var center := r.get_center() + Vector2(0, r.size.y * 0.3)
-	var size := s * 1.2
-	MinerSkins.draw(c, MinerSkins.skin_texture(0, skin), 0, 0, center + Vector2(0, -s * 0.08), size,
+	MinerSkins.draw(c, MinerSkins.skin_texture(0, look), 0, 0, center + Vector2(0, -s * 0.08), s * 1.2,
 		Color(0.45, 0.43, 0.5) if locked else Color.WHITE)
-	if look > 0 and MinerSkins.allows_hats(skin):
-		Looks.draw(c, look, center + Vector2(0, -s * 0.6 - MinerSkins.hat_lift(size)), s, Cell.Dir.DOWN,
-			0.55 if locked else 1.0)
 
 
 ## Cadenas dessiné en code (centre c, demi-largeur s).
@@ -326,13 +337,10 @@ func _draw_preview() -> void:
 	var c := Vector2(_preview.size.x * 0.5, _preview.size.y * 0.6)
 	_preview.draw_circle(c, s * 0.62, Color(0.2, 0.7, 1.0, 0.12))
 	var frame := int(Time.get_ticks_msec() / 160.0) % 4
-	var size := s * 1.2
-	var skin := MinerSkins.selected()
-	var open := Looks.unlocked(_look)
-	MinerSkins.draw(_preview, MinerSkins.skin_texture(0, skin), frame, 0, c + Vector2(0, -s * 0.08), size)
-	if MinerSkins.allows_hats(skin):
-		Looks.draw(_preview, _look, c + Vector2(0, -s * 0.6 - MinerSkins.hat_lift(size)), s, Cell.Dir.DOWN,
-			1.0 if open else 0.4)
+	var open := MinerSkins.costume_unlocked(_costume) and MinerSkins.helmet_unlocked(
+		MinerSkins.helmet_of(MinerSkins.code(_costume, _helmet)))
+	MinerSkins.draw(_preview, MinerSkins.skin_texture(0, MinerSkins.code(_costume, _helmet)), frame, 0,
+		c + Vector2(0, -s * 0.08), s * 1.2, Color.WHITE if open else Color(0.45, 0.43, 0.5))
 
 
 # ---------------------------------------------------------------- section « Succès »

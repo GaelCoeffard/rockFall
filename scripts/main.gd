@@ -55,11 +55,11 @@ func show_main_menu() -> void:
 		var n := menu.player_name()
 		_with_connection(func() -> void:
 			_creating = true
-			Net.create_room(n, Looks.selected())))
+			Net.create_room(n, MinerSkins.selected())))
 	menu.join_requested.connect(func(code: String) -> void:
 		_creating = false
 		var n := menu.player_name()
-		_with_connection(func() -> void: Net.join_room(code, n, Looks.selected())))
+		_with_connection(func() -> void: Net.join_room(code, n, MinerSkins.selected())))
 	menu.advanced_requested.connect(show_advanced)
 	menu.settings_requested.connect(show_settings)
 	menu.profile_requested.connect(show_profile)

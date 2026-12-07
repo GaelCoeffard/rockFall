@@ -255,7 +255,7 @@ func is_host() -> bool:
 	return room_host != 0 and room_host == my_id()
 
 
-## look : chapeau choisi (Looks), montré aux autres joueurs.
+## look : tenue choisie (code MinerSkins : costume * 8 + couvre-chef), montrée aux autres joueurs.
 func create_room(player_name: String, look := 0) -> void:
 	_srv_create_room.rpc_id(1, player_name, look)
 
@@ -590,7 +590,7 @@ func _srv_create_room(player_name: String, look: int) -> void:
 		"host": id,
 		"players": [id],     # ordre des places P1..P4
 		"names": {id: _clean_name(player_name, {})},
-		"looks": {id: clampi(look, 0, Looks.COUNT - 1)},
+		"looks": {id: clampi(look, 0, 255)},
 		"bots": {},          # bot_id -> niveau
 		"next_bot": -1,
 		"settings": {"level": levels[0] if not levels.is_empty() else "", "duration_min": 5, "mode": "rush",
@@ -624,7 +624,7 @@ func _srv_join_room(code: String, player_name: String, look: int) -> void:
 		return
 	_leave_room(id)
 	room.names[id] = _clean_name(player_name, room)
-	room.looks[id] = clampi(look, 0, Looks.COUNT - 1)
+	room.looks[id] = clampi(look, 0, 255)
 	room.players.append(id)
 	_peer_room[id] = code
 	_cl_room_joined.rpc_id(id, code)

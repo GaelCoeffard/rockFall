@@ -56,7 +56,7 @@ static func _catalog() -> Array:
 		_d("constellation", "progress", "Constellation", "Gagner 100 étoiles (Aventure et Tutoriel)", 100, "", "stars"),
 		_d("milky_way", "progress", "Voie lactée", "Gagner toutes les étoiles : %d", -1, "", "stars"),
 		_d("flawless", "progress", "Sans faute", "3 étoiles sur 10 niveaux d'affilée", 10, "best_streak"),
-		_d("collector", "progress", "Collectionneur", "Débloquer tous les chapeaux", -1, "", "hats"),
+		_d("collector", "progress", "Collectionneur", "Débloquer toutes les tenues et tous les couvre-chefs", -1, "", "hats"),
 	]
 	# Aventure : un succès par difficulté finie, un autre avec 3 étoiles partout.
 	for d in 5:
@@ -291,7 +291,7 @@ static func goal(id: String) -> int:
 	if calc == "stars":
 		return Adventure.max_stars()
 	if calc == "hats":
-		return Looks.COUNT
+		return MinerSkins.item_count()
 	if calc.begins_with("diff_"):
 		return difficulty_levels(int(calc.get_slice(":", 1))).size() * (3 if calc.begins_with("diff_stars") else 1)
 	return 1
@@ -320,10 +320,7 @@ static func progress(id: String) -> int:
 		"stars":
 			return mini(Adventure.total_stars(), goal(id))
 		"hats":
-			var n := 0
-			for i in Looks.COUNT:
-				n += int(Looks.unlocked(i))
-			return n
+			return MinerSkins.unlocked_count()
 	if calc.begins_with("diff_done"):
 		return _finished(difficulty_levels(int(calc.get_slice(":", 1))))
 	if calc.begins_with("diff_stars"):
@@ -352,7 +349,7 @@ static func difficulty_levels(d: int) -> Array:
 		return p.get_file().begins_with(prefix))
 
 
-## Recalcule les succès de progression (étoiles, niveaux, chapeaux) : après un niveau solo, à l'ouverture du
+## Recalcule les succès de progression (étoiles, niveaux, tenues) : après un niveau solo, à l'ouverture du
 ## profil (rattrape la progression faite avant l'arrivée des succès).
 static func check_progress() -> void:
 	for a: Dictionary in CATALOG:

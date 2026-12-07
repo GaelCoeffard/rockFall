@@ -30,7 +30,7 @@ static func level_config(index: int, t := Adventure.ADVENTURE) -> Dictionary:
 		# Graine tirée à chaque essai : caisses mystère et taupes changent d'une tentative à l'autre
 		# (avant le 04/12, toujours 1 + index : la même caisse donnait toujours le même gadget).
 		"seed": randi() & 0x7FFFFFFF,
-		"players": [{"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": Looks.selected(), "skin": MinerSkins.selected()}],
+		"players": [{"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": MinerSkins.selected()}],
 	}
 
 

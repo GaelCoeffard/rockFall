@@ -160,7 +160,7 @@ static func play_config(path: String, back: String) -> Dictionary:
 	var data := LevelData.load_json(path)
 	var rows: PackedStringArray = data.get("rows", PackedStringArray())
 	var nick := str(Prefs.get_value("name", "Mineur"))
-	var players := [{"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": Looks.selected(), "skin": MinerSkins.selected()}]
+	var players := [{"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": MinerSkins.selected()}]
 	var adventure := is_adventure(Array(rows))
 	if not adventure:
 		var world := GridWorld.from_rows(rows)

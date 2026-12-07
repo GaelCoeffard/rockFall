@@ -382,9 +382,9 @@ func _make_avatar() -> Button:
 	c.draw.connect(func() -> void:
 		var r := Rect2(Vector2.ZERO, c.size)
 		var bob := Vector2(sin(_t * 1.3) * 1.2, sin(_t * 2.1) * 1.5)   # la tête bouge à peine
-		ProfileMenu.draw_portrait(c, Looks.selected(), MinerSkins.selected(), bob)
+		ProfileMenu.draw_portrait(c, MinerSkins.selected(), bob)
 		var head := Rect2(r.position + Vector2(8, 10) + bob, r.size - Vector2(16, 12))
-		if _lamp >= 0.0 and Looks.selected() == 0 and MinerSkins.selected() == 0:
+		if _lamp >= 0.0 and MinerSkins.selected_helmet() == 0:
 			# éclat de la lampe frontale
 			var a := sin(_lamp / 0.6 * PI)
 			var lp := head.position + head.size * Vector2(0.52, 0.27)

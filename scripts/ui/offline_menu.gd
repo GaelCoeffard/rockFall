@@ -125,7 +125,7 @@ func _selector(caption: String, icon_name: String, options: Array, index: int, o
 		face.custom_minimum_size = Vector2(56, 56)
 		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		face.draw.connect(func() -> void:
-			HomeKit.draw_avatar(face, avatar, Looks.selected() if avatar == 0 and not _p1_bot else 0))
+			HomeKit.draw_avatar(face, avatar, MinerSkins.selected() if avatar == 0 and not _p1_bot else 0))
 		_faces.append(face)
 		var line := row.get_child(0)
 		line.add_child(face)
@@ -165,7 +165,7 @@ func _play() -> void:
 	var nick := str(Prefs.get_value("name", "Mineur"))
 	for i in _players:
 		if i == 0 and not _p1_bot:
-			players.append({"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": Looks.selected(), "skin": MinerSkins.selected()})
+			players.append({"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": MinerSkins.selected()})
 		else:
 			var lv := int(_levels[i])
 			players.append({"id": -(i + 1), "name": "Bot %s" % BotController.LEVEL_NAMES[lv], "bot": lv})

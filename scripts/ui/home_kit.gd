@@ -171,13 +171,9 @@ static func separator() -> HSeparator:
 	return s
 
 
-## Buste du mineur color (0 bleu, 1 rouge, 2 vert, 3 jaune) dans dest, avec le chapeau look (-1 : aucun).
-static func draw_head(ci: CanvasItem, color: int, dest: Rect2, look := -1, skin := 0) -> void:
-	ci.draw_texture_rect_region(MinerSkins.skin_texture(color, skin), dest, MinerSkins.region_from_old(HEAD))
-	if look > 0 and MinerSkins.allows_hats(skin):
-		var k := dest.size.x / HEAD.size.x
-		var top := dest.position + Vector2((64 - HEAD.position.x) * k, (6 - HEAD.position.y) * k)
-		Looks.draw(ci, look, top, 128.0 * k / 1.2)
+## Buste du mineur color (0 bleu, 1 rouge, 2 vert, 3 jaune) dans dest, avec la tenue look (code MinerSkins).
+static func draw_head(ci: CanvasItem, color: int, dest: Rect2, look := 0) -> void:
+	ci.draw_texture_rect_region(MinerSkins.skin_texture(color, maxi(look, 0)), dest, MinerSkins.region_from_old(HEAD))
 
 
 ## Illustration (assets/ui/home/icons/name.png) pour la zone d'icône d'un bouton : ajustée à la zone sans la
@@ -293,7 +289,7 @@ static func title_plate(t: String, icon_name := "pickaxes") -> Control:
 	return wrap
 
 
-## Avatar d'une place : cadre doré à coins coupés et buste du mineur ; look < 0 : place libre.
+## Avatar d'une place : cadre doré à coins coupés et buste du mineur dans sa tenue look ; look < 0 : place libre.
 static func draw_avatar(c: Control, i: int, look: int) -> void:
 	var r := Rect2(Vector2.ZERO, c.size)
 	if look < 0:   # silhouette dans un cercle pointillé

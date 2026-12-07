@@ -1,5 +1,6 @@
 shader_type canvas_item;
-// Assemble une planche de mineur : corps + costume + casque, le costume et le casque recolorés à la couleur
+// Assemble une planche de mineur : corps (éventuellement masqué sous le menton par body_mask, pour les
+// costumes qui le recouvrent entièrement) + costume + casque, le costume et le casque recolorés à la couleur
 // du joueur là où leur masque est blanc (teinte remplacée, ombres conservées). Rendu une seule fois dans un
 // SubViewport par MinerSkins ; blend_disabled pour écrire un alpha « droit » (non prémultiplié).
 render_mode unshaded, blend_disabled;
@@ -9,11 +10,14 @@ uniform sampler2D suit : filter_linear;
 uniform sampler2D suit_mask : filter_linear;
 uniform sampler2D helmet : filter_linear;
 uniform sampler2D helmet_mask : filter_linear;
+uniform sampler2D body_mask : filter_linear;
+uniform bool has_body_mask = false;
 uniform bool has_suit = true;
 uniform bool has_helmet = true;
 // x : teinte cible (0..1, négative = couleurs d'origine), y : facteur de saturation,
 // z, w : nouvelle valeur = z + valeur d'origine * w
 uniform vec4 tint = vec4(-1.0, 1.0, 0.0, 1.0);
+uniform vec4 helmet_tint = vec4(-1.0, 1.0, 0.0, 1.0);
 
 vec3 rgb2hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -29,12 +33,12 @@ vec3 hsv2rgb(vec3 c) {
 	return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
 }
 
-vec4 recolor(vec4 c, float w) {
-	if (tint.x < 0.0 || w <= 0.0) {
+vec4 recolor(vec4 c, float w, vec4 tn) {
+	if (tn.x < 0.0 || w <= 0.0) {
 		return c;
 	}
 	vec3 h = rgb2hsv(c.rgb);
-	vec3 n = hsv2rgb(vec3(tint.x, clamp(h.y * tint.y, 0.0, 1.0), clamp(tint.z + h.z * tint.w, 0.0, 1.0)));
+	vec3 n = hsv2rgb(vec3(tn.x, clamp(h.y * tn.y, 0.0, 1.0), clamp(tn.z + h.z * tn.w, 0.0, 1.0)));
 	return vec4(mix(c.rgb, n, w), c.a);
 }
 
@@ -46,11 +50,14 @@ vec4 over(vec4 top, vec4 bot) {
 
 void fragment() {
 	vec4 o = texture(body, UV);
+	if (has_body_mask) {
+		o.a *= texture(body_mask, UV).r;
+	}
 	if (has_suit) {
-		o = over(recolor(texture(suit, UV), texture(suit_mask, UV).r), o);
+		o = over(recolor(texture(suit, UV), texture(suit_mask, UV).r, tint), o);
 	}
 	if (has_helmet) {
-		o = over(recolor(texture(helmet, UV), texture(helmet_mask, UV).r), o);
+		o = over(recolor(texture(helmet, UV), texture(helmet_mask, UV).r, helmet_tint), o);
 	}
 	COLOR = o;
 }

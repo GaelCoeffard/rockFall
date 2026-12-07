@@ -50,7 +50,7 @@ func _process(_delta: float) -> bool:
 		34:
 			_shot("p8_looks.png")
 			var cfg := AdventureMenu.level_config(11, Adventure.TUTORIAL)   # Caisses mystère
-			cfg.players[0].look = 3
+			cfg.players[0].look = MinerSkins.code(2, 1)
 			_main.start_game(cfg)
 		40:
 			var g = _main.current
@@ -120,14 +120,8 @@ class HatGallery extends Control:
 
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.1, 0.07, 0.1))
-		var art := ArtSet.get_set()
-		for look in Looks.COUNT:
-			for big in 2:
-				var s := 128.0 if big == 0 else 200.0
-				var p := Vector2(110 + (look % 4) * 170, 120 + int(look / 4) * 300 + big * 0) + Vector2(0, big * 150)
-				if big == 1:
-					s = 90.0
-				var sz := s * 1.2
-				var dir: int = [Cell.Dir.DOWN, Cell.Dir.LEFT, Cell.Dir.RIGHT, Cell.Dir.DOWN][look % 4]
-				MinerSkins.draw(self, MinerSkins.texture(look % 4), 0, ArtSet.dir_row(dir), p + Vector2(0, -s * 0.08), sz)
-				Looks.draw(self, look, p + Vector2(0, -s * 0.6 - MinerSkins.hat_lift(sz)), s, dir)
+		for i in 8:
+			var look := MinerSkins.code(i % 5, i / 2 % 4)
+			var p := Vector2(110 + (i % 4) * 170, 160 + int(i / 4) * 300)
+			var dir: int = [Cell.Dir.DOWN, Cell.Dir.LEFT, Cell.Dir.RIGHT, Cell.Dir.UP][i % 4]
+			MinerSkins.draw(self, MinerSkins.skin_texture(i % 4, look), 0, ArtSet.dir_row(dir), p, 154.0)

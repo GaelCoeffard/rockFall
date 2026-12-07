@@ -6,6 +6,8 @@ var _out := "user://"
 var _frame := 0
 var _c: Control
 var _skin := 0
+## Tenues capturées (codes MinerSkins) : les 5 tenues complètes, puis des mélanges.
+const LOOKS := [0, 9, 18, 27, 32, 2, 11, 24, 17, 1]
 
 
 func _initialize() -> void:
@@ -27,21 +29,19 @@ func _draw() -> void:
 			for f in 4:
 				var center := Vector2(60 + (row * 4 + f) * 72, 110 + slot * 230)
 				_c.draw_rect(Rect2(center - Vector2(s, s) * 0.5, Vector2(s, s)), Color(1, 1, 1, 0.06), false)
-				MinerSkins.draw(_c, MinerSkins.skin_texture(slot, _skin), f, row, center, s * 1.2)
+				MinerSkins.draw(_c, MinerSkins.skin_texture(slot, LOOKS[mini(_skin, LOOKS.size() - 1)]), f, row, center, s * 1.2)
 		# ancien mineur, même carré, pour comparer la taille
 		var old: Texture2D = ArtSet.get_set().miners[slot]
 		_c.draw_texture_rect_region(old, Rect2(Vector2(1200, 110 + slot * 230) - Vector2(s, s) * 0.6, Vector2(s, s) * 1.2),
 			ArtSet.region(0, 0))
-		Looks.draw(_c, 3, Vector2(60, 110 + slot * 230) + Vector2(0, -s * 0.6 - MinerSkins.hat_lift(s * 1.2)), s)
 
 
 func _process(_delta: float) -> bool:
 	_frame += 1
 	_c.queue_redraw()
 	if _frame % 10 == 0:
-		var names := ["", "_aventurier", "_viking", "_chevalier"]
-		root.get_texture().get_image().save_png(_out.path_join("miner_skins%s.png" % names[_skin]))
+		root.get_texture().get_image().save_png(_out.path_join("miner_skins_%d.png" % LOOKS[_skin]))
 		_skin += 1
-		if _skin >= names.size():
+		if _skin >= LOOKS.size():
 			quit(0)
 	return false

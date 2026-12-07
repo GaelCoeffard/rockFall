@@ -32,7 +32,6 @@ var session: GameSession
 var local_id := 1
 var art: ArtSet = null       ## direction artistique (phase 6) ; null : rendu provisoire en formes simples
 var golems := false          ## grotte avec du magma : les scarabées prennent l'apparence du golem de lave
-var looks := {}              ## id du mineur -> chapeau (Looks), phase 8
 var shake := 0.0             ## secousse de la Survie : amplitude en pixels, lue par la caméra (GameScreen)
 var _motions := {}          ## index de case d'arrivée -> {from: Vector2i, start: int, ticks: int}
 var _flashes: Array[Dictionary] = []   ## effets temporaires : {cell, kind, start}
@@ -364,11 +363,8 @@ func _draw_miner(m: Miner, p: Vector2) -> void:
 	_draw_extras(m, p)
 
 
-## Phase 8 : chapeau et bulle du Bouclier, communs aux deux rendus.
-func _draw_extras(m: Miner, p: Vector2, hat_lift := 0.0) -> void:
-	var look := _hat(m)
-	if look > 0:
-		Looks.draw(self, look, p + Vector2(0, -S * 0.6 - hat_lift), S, m.facing)
+## Phase 8 : bulle du Bouclier, commune aux deux rendus.
+func _draw_extras(m: Miner, p: Vector2) -> void:
 	if m.shield > 0:
 		var blink := m.shield > GameConfig.TICK_RATE or (Time.get_ticks_msec() % 200) < 120
 		if blink:
@@ -553,15 +549,9 @@ func _draw_art_miner(m: Miner, p: Vector2, t: float) -> void:
 	if fade < 1.0:
 		return   # entre dans la sortie : ni chapeau ni étiquette
 	var lift := MinerSkins.hat_lift(S * 1.2)
-	_draw_extras(m, p, lift)
+	_draw_extras(m, p)
 	if session.sim.miners.size() > 1:
-		_player_tag(m, p + Vector2(0, -S * (1.02 if _hat(m) > 0 else 0.78) - lift))
-
-
-## Chapeau (Looks) du mineur, s'il va sur sa tenue.
-func _hat(m: Miner) -> int:
-	var look := int(looks.get(m.id, 0))
-	return look if MinerSkins.allows_hats(int(MinerSkins.by_miner.get(m.id, 0))) else 0
+		_player_tag(m, p + Vector2(0, -S * 0.78 - lift))
 
 
 ## Étiquette « P2 » à la couleur du joueur, avec une pointe vers le mineur (maquette).

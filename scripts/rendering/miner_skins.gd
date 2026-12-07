@@ -11,34 +11,40 @@ const W := 128
 const H := 160
 const DIR := "res://assets/sprites/miner/"
 
-## Catalogue. L'indice sert d'identifiant (c'est lui qui voyagera sur le réseau).
-## Costume : planche + masque de couleur + recoloration par place (tints, voir TINTS).
-## Couvre-chef : planche + masque + corps à utiliser dessous (cheveux coupés à sa forme) ;
-## hats : les chapeaux de la phase 8 (Looks) se posent dessus.
+## Catalogue. L'indice sert d'identifiant ; la tenue d'un joueur voyage sous la forme d'un code
+## costume * 8 + couvre-chef (champ « look » des joueurs, voir code()).
+## Costume : planche + masque de couleur + recoloration par place (tints, voir TINTS) ; body_mask : masque du
+## corps de base (noir sous le menton) pour les costumes dessinés en entier ; full : tenue complète, avec son
+## propre couvre-chef (helmet) qu'on ne peut pas changer.
+## Couvre-chef : planche + masque + corps à utiliser dessous (cheveux coupés à sa forme) ; hidden : pas
+## proposé seul.
+## unlock : condition de déblocage (voir unlocked()) : [] libre ; ["tuto"] tutoriel terminé ;
+## ["level", fichier, étoiles] ; ["diff", difficulté, étoiles] tous les niveaux de la difficulté.
 const COSTUMES := [
-	{"id": "mineur", "name": "Bleu de mineur", "texture": "suit.png", "mask": "suit_mask.png", "tints": TINTS},
-	{"id": "aventurier", "name": "Aventurier", "texture": "aventurier_suit.png", "mask": "aventurier_suit_mask.png",
-		"tints": TINTS_BROWN},
-	{"id": "viking", "name": "Viking", "texture": "viking_suit.png", "mask": "viking_suit_mask.png", "tints": TINTS},
-	{"id": "chevalier", "name": "Chevalier", "texture": "chevalier_suit.png", "mask": "chevalier_suit_mask.png",
-		"tints": TINTS},
+	{"id": "mineur", "name": "Mineur", "texture": "suit.png", "mask": "suit_mask.png", "tints": TINTS,
+		"unlock": []},
+	{"id": "aventurier", "name": "Aventurier", "texture": "aventurier_suit.png",
+		"mask": "aventurier_suit_mask.png", "tints": TINTS_BROWN, "unlock": ["level", "original-1-005.json", 3]},
+	{"id": "viking", "name": "Viking", "texture": "viking_suit.png", "mask": "viking_suit_mask.png",
+		"body_mask": "viking_body_mask.png", "tints": TINTS, "unlock": ["diff", 1, 1]},
+	{"id": "chevalier", "name": "Chevalier", "texture": "chevalier_suit.png",
+		"mask": "chevalier_suit_mask.png", "body_mask": "chevalier_body_mask.png", "tints": TINTS,
+		"unlock": ["diff", 2, 1]},
+	{"id": "astronaute", "name": "Astronaute", "texture": "astronaute_suit.png",
+		"mask": "astronaute_suit_mask.png", "tints": TINTS, "full": true, "helmet": 4, "unlock": ["diff", 5, 1]},
 ]
 const HELMETS := [
 	{"id": "casque", "name": "Casque à lampe", "texture": "helmet.png", "mask": "helmet_mask.png",
-		"body": "body.png", "hats": true},
+		"body": "body.png", "tints": TINTS, "unlock": []},
 	{"id": "fedora", "name": "Chapeau d'aventurier", "texture": "aventurier_hat.png",
-		"mask": "aventurier_hat_mask.png", "body": "aventurier_body.png", "hats": false},
+		"mask": "aventurier_hat_mask.png", "body": "aventurier_body.png", "tints": TINTS, "unlock": ["tuto"]},
 	{"id": "cornes", "name": "Casque à cornes", "texture": "viking_hat.png", "mask": "viking_hat_mask.png",
-		"body": "viking_body.png", "hats": false},
+		"body": "viking_body.png", "tints": TINTS, "unlock": ["diff", 1, 3]},
 	{"id": "heaume", "name": "Heaume à plumet", "texture": "chevalier_hat.png", "mask": "chevalier_hat_mask.png",
-		"body": "chevalier_body.png", "hats": false},
-]
-## Tenues proposées dans « Mon mineur » (costume + couvre-chef). Choix gardé dans Prefs « skin ».
-const SKINS := [
-	{"name": "Mineur", "costume": 0, "helmet": 0},
-	{"name": "Aventurier", "costume": 1, "helmet": 1},
-	{"name": "Viking", "costume": 2, "helmet": 2},
-	{"name": "Chevalier", "costume": 3, "helmet": 3},
+		"body": "chevalier_body.png", "tints": TINTS, "unlock": ["diff", 2, 3]},
+	## Casque intégral : dessiné avec la combinaison, le corps de base est vide (rien ne dépasse).
+	{"id": "spatial", "name": "Casque spatial", "texture": "astronaute_hat.png", "mask": "astronaute_hat_mask.png",
+		"body": "astronaute_body.png", "tints": TINTS, "hidden": true, "unlock": ["diff", 5, 1]},
 ]
 const NO_HELMET := -1   ## tête nue : corps avec la coiffure d'origine
 const NO_COSTUME := -1
@@ -70,30 +76,129 @@ const NEW_FEET := 151.0
 
 static var _cache := {}
 static var _shader: Shader
-## Tenue de chaque mineur de la partie en cours (id du mineur -> indice de SKINS), rempli par GameScreen.
+## Tenue de chaque mineur de la partie en cours (id du mineur -> code, voir code()), rempli par GameScreen.
 static var by_miner := {}
 
 
-## Tenue choisie par le joueur local.
+## Code de tenue (costume, couvre-chef) : c'est lui qui est enregistré pour chaque joueur (« look »).
+static func code(costume: int, helmet: int) -> int:
+	return costume * 8 + helmet
+
+
+static func costume_of(look: int) -> int:
+	var c := look / 8
+	return c if look >= 0 and c < COSTUMES.size() else 0
+
+
+## Couvre-chef du code look ; une tenue complète impose le sien.
+static func helmet_of(look: int) -> int:
+	var c: Dictionary = COSTUMES[costume_of(look)]
+	if c.get("full", false):
+		return int(c.helmet)
+	var h := look % 8 if look >= 0 else 0
+	return h if h < HELMETS.size() and not HELMETS[h].get("hidden", false) else 0
+
+
+## Tenue du joueur local (code), limitée à ce qui est débloqué.
 static func selected() -> int:
-	return clampi(int(Prefs.get_value("skin", 0)), 0, SKINS.size() - 1)
+	return code(selected_costume(), selected_helmet())
 
 
-## Planche de la tenue skin pour la place slot.
-static func skin_texture(slot: int, skin := 0) -> Texture2D:
-	var k: Dictionary = SKINS[clampi(skin, 0, SKINS.size() - 1)]
-	return texture(slot, int(k.costume), int(k.helmet))
+static func selected_costume() -> int:
+	_migrate()
+	var c := int(Prefs.get_value("costume", 0))
+	return c if c >= 0 and c < COSTUMES.size() and costume_unlocked(c) else 0
+
+
+static func selected_helmet() -> int:
+	_migrate()
+	var h := int(Prefs.get_value("helmet", 0))
+	return helmet_of(code(selected_costume(), h if h >= 0 and h < HELMETS.size() and helmet_unlocked(h) else 0))
+
+
+## Avant le 07/12 au soir : une seule clé « skin » (tenue complète). « look » (chapeaux) n'est plus utilisé.
+static func _migrate() -> void:
+	if int(Prefs.get_value("costume", -1)) >= 0:
+		return
+	var skin := clampi(int(Prefs.get_value("skin", 0)), 0, COSTUMES.size() - 1)
+	Prefs.set_value("costume", skin)
+	Prefs.set_value("helmet", skin if skin < 4 else 0)
+
+
+static func costume_unlocked(i: int) -> bool:
+	return unlocked(COSTUMES[i].unlock)
+
+
+static func helmet_unlocked(i: int) -> bool:
+	return unlocked(HELMETS[i].unlock)
+
+
+## Condition de déblocage remplie ? (progression de l'Aventure : rétroactif, rien n'est enregistré à part)
+static func unlocked(u: Array) -> bool:
+	if u.is_empty():
+		return true
+	match str(u[0]):
+		"tuto":
+			return _all_done(Adventure.levels(Adventure.TUTORIAL), 1)
+		"level":
+			return Adventure.stars(str(u[1])) >= int(u[2])
+		"diff":
+			var prefix := "original-%d-" % int(u[1])
+			return _all_done(Adventure.levels(Adventure.ADVENTURE).filter(func(path: String) -> bool:
+				return path.get_file().begins_with(prefix)), int(u[2]))
+	return false
+
+
+static func _all_done(list: Array, min_stars: int) -> bool:
+	for path: String in list:
+		if Adventure.stars(path) < min_stars:
+			return false
+	return not list.is_empty()
+
+
+## Éléments débloqués / proposés (tenues + couvre-chefs choisis à part), pour le profil et les succès.
+static func unlocked_count() -> int:
+	var n := 0
+	for i in COSTUMES.size():
+		n += int(costume_unlocked(i))
+	for i in HELMETS.size():
+		n += int(not HELMETS[i].get("hidden", false) and helmet_unlocked(i))
+	return n
+
+
+static func item_count() -> int:
+	var n := COSTUMES.size()
+	for h: Dictionary in HELMETS:
+		n += int(not h.get("hidden", false))
+	return n
+
+
+## Condition de déblocage, en clair.
+static func unlock_text(u: Array) -> String:
+	if u.is_empty():
+		return "Disponible dès le début"
+	match str(u[0]):
+		"tuto":
+			return "Termine le Tutoriel"
+		"level":
+			var f := str(u[1]).get_basename().split("-")
+			var txt := "Termine le niveau %d de la difficulté %d" % [int(f[2]), int(f[1])]
+			return txt + " avec 3 étoiles" if int(u[2]) >= 3 else txt
+		"diff":
+			if int(u[2]) >= 3:
+				return "Termine tous les niveaux de la difficulté %d avec 3 étoiles" % int(u[1])
+			return "Termine la difficulté %d de l'Aventure" % int(u[1])
+	return ""
+
+
+## Planche de la tenue look (code) pour la place slot.
+static func skin_texture(slot: int, look := 0) -> Texture2D:
+	return texture(slot, costume_of(look), helmet_of(look))
 
 
 ## Planche du mineur id dans la partie en cours.
 static func miner_texture(slot: int, id: int) -> Texture2D:
 	return skin_texture(slot, int(by_miner.get(id, 0)))
-
-
-## Les chapeaux de la phase 8 vont-ils sur cette tenue ?
-static func allows_hats(skin: int) -> bool:
-	var k: Dictionary = SKINS[clampi(skin, 0, SKINS.size() - 1)]
-	return bool(HELMETS[int(k.helmet)].hats)
 
 
 ## Planche assemblée pour la place slot (couleur), le costume et le casque donnés.
@@ -117,11 +222,16 @@ static func _bake(slot: int, costume: int, helmet: int) -> Texture2D:
 	var has_suit := costume >= 0 and costume < COSTUMES.size()
 	mat.set_shader_parameter("tint", COSTUMES[costume].tints[slot] if has_suit else TINTS[0])
 	mat.set_shader_parameter("has_suit", has_suit)
+	var has_body_mask: bool = has_suit and COSTUMES[costume].has("body_mask")
+	mat.set_shader_parameter("has_body_mask", has_body_mask)
+	if has_body_mask:
+		mat.set_shader_parameter("body_mask", load(DIR + COSTUMES[costume].body_mask))
 	if has_suit:
 		mat.set_shader_parameter("suit", load(DIR + COSTUMES[costume].texture))
 		mat.set_shader_parameter("suit_mask", load(DIR + COSTUMES[costume].mask))
 	mat.set_shader_parameter("has_helmet", not bare)
 	if not bare:
+		mat.set_shader_parameter("helmet_tint", HELMETS[helmet].tints[slot])
 		mat.set_shader_parameter("helmet", load(DIR + HELMETS[helmet].texture))
 		mat.set_shader_parameter("helmet_mask", load(DIR + HELMETS[helmet].mask))
 	var vp := SubViewport.new()
