@@ -21,6 +21,9 @@ extends GameSession
 ##   fraction : l'animation est aussi fluide que hors ligne.
 ## L'affichage lit sim et alpha comme hors ligne.
 
+## Événements de chaque tick de la copie confirmée (sûrs, contrairement à ceux de la prédiction) : succès.
+signal confirmed_stepped(events: Array[Dictionary])
+
 const MAX_STEPS_ONLINE := 40  ## ticks confirmés joués au plus par image
 const CLOCK_GAIN := 0.15      ## correction de vitesse de l'horloge par tick d'écart (lissé)
 const CLOCK_MAX_RATE := 0.12  ## vitesse de l'horloge : ±12 % au plus
@@ -164,6 +167,8 @@ func _apply(data: PackedByteArray) -> void:
 	for id in f.leaves:
 		confirmed.leave(id)
 	confirmed.step(f.inputs)
+	if not confirmed.events.is_empty():
+		confirmed_stepped.emit(confirmed.events.duplicate())
 	_last_inputs = f.inputs
 	# Accusé du serveur : mes commandes jusqu'à ce numéro sont dans la copie confirmée.
 	var ticks: Array = Net.acks.keys()

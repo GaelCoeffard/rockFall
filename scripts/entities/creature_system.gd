@@ -35,8 +35,11 @@ static func step(sim: GameSimulation) -> void:
 		if not cr.alive or cr.kind == Cell.Creature.MOLE:
 			continue
 		for m in sim.miners:
-			if m.alive and m.cell == cr.cell and m.invulnerable == 0:
-				SpawnSystem.kill(sim, m, "creature")
+			if m.alive and m.cell == cr.cell:
+				if m.invulnerable == 0:
+					SpawnSystem.kill(sim, m, "creature")
+				elif m.shield > 0:
+					sim.emit("shield_block", {"miner": m.id, "cell": m.cell, "cause": "creature"})
 	sim.creatures = sim.creatures.filter(func(cr: Creature) -> bool: return cr.alive)
 
 

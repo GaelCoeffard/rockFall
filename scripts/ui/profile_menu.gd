@@ -13,7 +13,7 @@ signal back_requested
 ## Sections du profil, dans l'ordre des onglets. « soon » : section prévue mais pas encore disponible.
 const SECTIONS := [
 	{"id": "miner", "title": "Mon mineur", "icon": "pickaxes"},
-	{"id": "achievements", "title": "Succès", "icon": "flag", "soon": true},
+	{"id": "achievements", "title": "Succès", "icon": "flag"},
 ]
 const TILE := Vector2(148, 170)   ## vignette de tenue ou de chapeau
 const DIM := Color(0.85, 0.82, 0.9)
@@ -201,6 +201,8 @@ func _build_miner(box: VBoxContainer) -> void:
 		var t := _tile(MinerSkins.SKINS[i].name, i == MinerSkins.selected(), "",
 			func(c: Control, r: Rect2) -> void: _draw_miner(c, r, i, 0, false))
 		t.pressed.connect(func() -> void:
+			if i != MinerSkins.selected():
+				Achievements.unlock("new_look")
 			Prefs.set_value("skin", i)
 			_refresh_miner())
 		skins.add_child(t)
@@ -218,6 +220,8 @@ func _build_miner(box: VBoxContainer) -> void:
 		t.pressed.connect(func() -> void:
 			_look = i
 			if Looks.unlocked(i):
+				if i != Looks.selected():
+					Achievements.unlock("new_look")
 				Prefs.set_value("look", i)
 			_refresh_miner())
 		hats.add_child(t)
@@ -331,26 +335,127 @@ func _draw_preview() -> void:
 			1.0 if open else 0.4)
 
 
-# ---------------------------------------------------------------- section « Succès » (à venir)
+# ---------------------------------------------------------------- section « Succès »
 
-## Emplacement réservé : les succès viendront ici (liste, progression, récompenses).
+## Succès (Achievements) : un résumé, puis un panneau par groupe (Achievements.GROUPS) ; chaque succès avec
+## sa médaille, sa description et sa progression (ou la date de déblocage).
 func _build_achievements(box: VBoxContainer) -> void:
-	var inner := VBoxContainer.new()
-	inner.add_theme_constant_override("separation", 14)
-	var trophy := Control.new()
-	trophy.custom_minimum_size = Vector2(0, 150)
-	trophy.draw.connect(func() -> void:
-		var c := Vector2(trophy.size.x * 0.5, 75)
-		trophy.draw_circle(c, 64, Color(1.0, 0.75, 0.2, 0.12))
-		StarRow.draw_star(trophy, c, 52.0, false)
-		_draw_lock(trophy, c + Vector2(44, 36), 18.0))
-	inner.add_child(trophy)
-	var t := HomeKit.text("Les succès arrivent bientôt", 32)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	inner.add_child(t)
-	var about := HomeKit.text("Ils apparaîtront ici, avec ta progression et les récompenses à gagner.", 24, DIM)
-	about.add_theme_constant_override("outline_size", 6)
-	about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	inner.add_child(about)
-	box.add_child(_section_panel("Succès", "flag", inner))
+	Achievements.check_progress()   # rattrape la progression solo faite avant l'arrivée des succès
+	var total := Achievements.CATALOG.size()
+	var done := Achievements.unlocked_count()
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 18)
+	var medal := Control.new()
+	medal.custom_minimum_size = Vector2(110, 110)
+	medal.draw.connect(func() -> void: AchievementToast.draw_medal(medal, medal.size * 0.5 - Vector2(0, 8), 44.0, true))
+	head.add_child(medal)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 8)
+	var count := HomeKit.text("%d / %d succès" % [done, total], 36, HomeKit.VALUE)
+	count.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
+	col.add_child(count)
+	col.add_child(_bar(float(done) / maxf(1.0, total), 22.0))
+	head.add_child(col)
+	box.add_child(HomeKit.stone_panel(head, 18))
+	for g: Array in Achievements.GROUPS:
+		var list := VBoxContainer.new()
+		list.add_theme_constant_override("separation", 10)
+		var got := 0
+		var n := 0
+		for a: Dictionary in Achievements.CATALOG:
+			if a.group != g[0]:
+				continue
+			n += 1
+			got += int(Achievements.is_unlocked(a.id))
+			list.add_child(_achievement_row(a))
+		box.add_child(_section_panel("%s  %d/%d" % [g[1], got, n], g[2], list))
+
+
+func _achievement_row(a: Dictionary) -> Control:
+	var id: String = a.id
+	var open := Achievements.is_unlocked(id)
+	var panel := PanelContainer.new()
+	var sb := HomeKit.inset(Color(0.2, 0.15, 0.05, 0.9) if open else Color(0.07, 0.06, 0.11, 0.85), 14, 10)
+	if open:
+		sb.border_color = Color(0.85, 0.6, 0.15)
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
+	panel.add_theme_stylebox_override("panel", sb)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	panel.add_child(row)
+	var medal := Control.new()
+	medal.custom_minimum_size = Vector2(72, 72)
+	medal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	medal.draw.connect(func() -> void: AchievementToast.draw_medal(medal, medal.size * 0.5 - Vector2(0, 6), 28.0, open))
+	row.add_child(medal)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 2)
+	row.add_child(col)
+	var title := HomeKit.text(str(a.title), 30, HomeKit.CREAM if open else Color(0.85, 0.83, 0.9))
+	col.add_child(title)
+	var desc := HomeKit.text(Achievements.description(id), 22, DIM)
+	desc.add_theme_constant_override("outline_size", 6)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(desc)
+	var goal := Achievements.goal(id)
+	if open:
+		var when := Time.get_date_dict_from_unix_time(Achievements.unlocked_at(id))
+		var date := HomeKit.text("Débloqué le %02d/%02d/%d" % [when.day, when.month, when.year], 20, HomeKit.VALUE)
+		date.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
+		date.add_theme_constant_override("outline_size", 6)
+		col.add_child(date)
+	elif goal > 1:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 10)
+		var value := Achievements.progress(id)
+		var bar := _bar(float(value) / goal, 14.0)
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(bar)
+		var num := HomeKit.text("%s / %s" % [_num(value), _num(goal)], 20, Color(0.8, 0.78, 0.86))
+		num.add_theme_constant_override("outline_size", 6)
+		line.add_child(num)
+		col.add_child(line)
+	return panel
+
+
+## Nombre avec espace des milliers (1 000).
+static func _num(n: int) -> String:
+	var s := str(n)
+	var out := ""
+	while s.length() > 3:
+		out = " " + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return s + out
+
+
+## Barre de progression dorée (part 0..1).
+func _bar(part: float, h: float) -> Control:
+	var bar := Control.new()
+	bar.custom_minimum_size = Vector2(0, h)
+	bar.draw.connect(func() -> void:
+		var r := Rect2(Vector2.ZERO, bar.size)
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.04, 0.03, 0.07, 0.95)
+		bg.border_color = Color(0.3, 0.29, 0.4)
+		bg.set_border_width_all(2)
+		bg.set_corner_radius_all(int(h * 0.5))
+		bar.draw_style_box(bg, r)
+		var k := clampf(part, 0.0, 1.0)
+		if k > 0.0:
+			var fill := StyleBoxFlat.new()
+			fill.bg_color = Color(1.0, 0.72, 0.15)
+			fill.set_corner_radius_all(int(h * 0.5))
+			var fw := maxf(h, (r.size.x - 4) * k)
+			bar.draw_style_box(fill, Rect2(Vector2(2, 2), Vector2(fw, r.size.y - 4)))
+			bar.draw_rect(Rect2(Vector2(2 + h * 0.3, 3), Vector2(maxf(0.0, fw - h * 0.6), (r.size.y - 4) * 0.3)),
+				Color(1, 1, 0.85, 0.35)))
+	return bar
+
+
+func _exit_tree() -> void:
+	Achievements.save()

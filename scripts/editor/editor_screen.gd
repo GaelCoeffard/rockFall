@@ -276,12 +276,16 @@ func _run_check() -> void:
 # --- Enregistrer, tester, quitter --------------------------------------------------------------------------
 
 func save() -> void:
-	if path == "":
+	var created := path == ""
+	if created:
 		path = UserLevels.new_path(str(data.get("name", "")))
 	var err := UserLevels.write(path, level())
 	if err != OK:
 		_set_status("Échec de l'enregistrement (%s)." % error_string(err))
 		return
+	if created and UserLevels.is_user_level(path):
+		Achievements.add("levels_created")   # Architecte, Bâtisseur
+		Achievements.save()
 	dirty = false
 	_quit_armed = false
 	_save_draft()

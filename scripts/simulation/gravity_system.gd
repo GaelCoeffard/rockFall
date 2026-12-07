@@ -89,6 +89,8 @@ static func _fall(sim: GameSimulation, c: Vector2i) -> void:
 	var victim := sim.miner_at(below)
 	if victim != null:
 		if victim.invulnerable > 0:
+			if victim.shield > 0:
+				sim.emit("shield_block", {"miner": victim.id, "cell": victim.cell, "cause": "rock"})
 			w.state[w.idx(c)] = Cell.State.IDLE
 			w.timer[w.idx(c)] = 0
 			return

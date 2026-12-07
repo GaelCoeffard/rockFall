@@ -4,6 +4,7 @@ extends Node
 
 var current: Node
 var _pending := Callable()       ## action à faire dès que la connexion au serveur est établie
+var _creating := false           ## un salon est demandé au serveur (succès « Hôte » quand il est ouvert)
 
 
 func _ready() -> void:
@@ -13,11 +14,17 @@ func _ready() -> void:
 	Settings.apply()   # images/s, volumes
 	add_child(MusicPlayer.new())
 	add_child(SfxPlayer.new())
+	add_child(AchievementToast.new())
 	get_tree().set_quit_on_go_back(false)
 	Net.connected.connect(_on_connected)
 	Net.connection_failed.connect(_on_connection_failed)
 	Net.disconnected.connect(_on_disconnected)
-	Net.room_joined.connect(func(_code: String) -> void: show_lobby())
+	Net.room_joined.connect(func(_code: String) -> void:
+		if _creating:
+			_creating = false
+			Achievements.unlock("host")
+			Achievements.save()
+		show_lobby())
 	Net.error_received.connect(_status)
 	Net.match_started.connect(start_game)
 	Net.match_ended.connect(_on_match_ended)
@@ -46,8 +53,11 @@ func show_main_menu() -> void:
 	menu.solo_requested.connect(show_solo)
 	menu.create_requested.connect(func() -> void:
 		var n := menu.player_name()
-		_with_connection(func() -> void: Net.create_room(n, Looks.selected())))
+		_with_connection(func() -> void:
+			_creating = true
+			Net.create_room(n, Looks.selected())))
 	menu.join_requested.connect(func(code: String) -> void:
+		_creating = false
 		var n := menu.player_name()
 		_with_connection(func() -> void: Net.join_room(code, n, Looks.selected())))
 	menu.advanced_requested.connect(show_advanced)

@@ -61,9 +61,12 @@ static func _try_move(sim: GameSimulation, m: Miner, dir: int) -> void:
 	m.move_tick = sim.tick
 	m.cooldown = sim.move_ticks
 	sim.emit("move", {"miner": m.id, "from": m.from_cell, "to": target})
-	if sim.creature_at(target) != null and m.invulnerable == 0:
-		SpawnSystem.kill(sim, m, "creature")
-		return
+	if sim.creature_at(target) != null:
+		if m.invulnerable == 0:
+			SpawnSystem.kill(sim, m, "creature")
+			return
+		if m.shield > 0:
+			sim.emit("shield_block", {"miner": m.id, "cell": target, "cause": "creature"})
 	if ter == Cell.Terrain.EXTRACTION and m.carried > 0:
 		LootSystem.secure(sim, m)
 

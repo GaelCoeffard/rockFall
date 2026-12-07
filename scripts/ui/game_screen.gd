@@ -45,6 +45,7 @@ var _camera_cells := GameConfig.CAMERA_WIDTH_CELLS
 var _perf_time := 0.0
 var _last_seconds := -1        ## dernière seconde affichée (tic-tac des 10 dernières secondes)
 var _magma_check := 0.0       ## délai avant de remesurer la distance au magma (ambiance sonore)
+var tracker: AchievementTracker   ## succès du joueur local pendant la partie (null : il ne joue pas)
 
 
 func _ready() -> void:
@@ -127,6 +128,7 @@ func start() -> void:
 		session.setup(sim, controllers)
 	session.paused = false
 	session.stepped.connect(_on_stepped)
+	_start_tracker(sim)
 	renderer.setup(session, focus.id)
 	renderer.looks.clear()
 	MinerSkins.by_miner.clear()
@@ -148,6 +150,25 @@ func start() -> void:
 	SfxPlayer.magma(0.0)
 	_magma_check = 0.0
 	_last_seconds = -1
+
+
+## Succès : suivi du joueur local (pas quand on regarde des bots). En ligne, sur la copie confirmée.
+func _start_tracker(sim: GameSimulation) -> void:
+	if tracker != null:
+		tracker.finish()
+	tracker = null
+	if session is NetSession and (session as NetSession).confirmed_stepped.is_connected(_on_confirmed):
+		(session as NetSession).confirmed_stepped.disconnect(_on_confirmed)
+	if controller.miner == null:
+		return
+	tracker = AchievementTracker.new(sim, controller.miner.id, online(), from_editor())
+	if online():
+		(session as NetSession).confirmed_stepped.connect(_on_confirmed)
+
+
+func _on_confirmed(events: Array[Dictionary]) -> void:
+	if tracker != null:
+		tracker.on_events(events)
 
 
 # --- Interface ------------------------------------------------------------------
@@ -291,6 +312,8 @@ func _show_results() -> void:
 	results.add_child(box)
 	var sim := session.sim
 	var outcome := sim.mode.result(sim, focus)
+	if tracker != null:
+		tracker.finish()
 	if controller.miner != null:
 		SfxPlayer.play("win" if outcome.win else "defeat")
 		MusicPlayer.duck(3.0 if outcome.win else 1.5)
@@ -312,7 +335,9 @@ func _show_results() -> void:
 		return
 	if adventure():
 		var path := level
-		if Adventure.record(path, int(outcome.stars)):
+		var record := Adventure.record(path, int(outcome.stars))
+		Achievements.check_progress()
+		if record:
 			var rec := _label(24)
 			var total := Adventure.total_stars(track())
 			rec.text = "Nouveau record ! %d étoile%s au total." % [total, "s" if total > 1 else ""]
@@ -412,6 +437,8 @@ func _center_results() -> void:
 
 func _on_stepped(events: Array[Dictionary]) -> void:
 	var me := controller.miner
+	if tracker != null and not online():
+		tracker.on_events(events)
 	for e in events:
 		if e.type == "game_over":
 			_show_results()
@@ -512,6 +539,7 @@ func _update_magma(delta: float) -> void:
 
 func _exit_tree() -> void:
 	SfxPlayer.magma(0.0)
+	Achievements.save()
 
 
 ## Retours haptiques pour le joueur local (réglage « Vibrations »).

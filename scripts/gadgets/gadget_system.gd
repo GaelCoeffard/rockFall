@@ -218,8 +218,11 @@ static func explode(sim: GameSimulation, first: Charge) -> void:
 				CreatureSystem.destroy(sim, cr, "explosion")
 		for c in cells:
 			for m in sim.miners:
-				if m.alive and m.cell == c and m.invulnerable == 0:
-					SpawnSystem.kill(sim, m, "explosion", ch.owner)
+				if m.alive and m.cell == c:
+					if m.invulnerable == 0:
+						SpawnSystem.kill(sim, m, "explosion", ch.owner)
+					elif m.shield > 0:
+						sim.emit("shield_block", {"miner": m.id, "cell": c, "cause": "explosion"})
 		# 3. Réaction en chaîne.
 		for other in sim.charges:
 			if cells.has(other.cell) and not queue.has(other):
