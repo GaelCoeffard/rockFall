@@ -52,7 +52,7 @@ func show_main_menu() -> void:
 		_with_connection(func() -> void: Net.join_room(code, n, Looks.selected())))
 	menu.advanced_requested.connect(show_advanced)
 	menu.settings_requested.connect(show_settings)
-	menu.looks_requested.connect(show_looks)
+	menu.profile_requested.connect(show_profile)
 	menu.editor_requested.connect(show_editor_menu)
 	_swap(menu)
 
@@ -98,8 +98,9 @@ func _back_to_editor(config: Dictionary) -> void:
 		show_editor_menu()
 
 
-func show_looks() -> void:
-	var menu := LooksMenu.new()
+## Profil du joueur (pseudo, tenue, chapeaux ; plus tard les succès). section : onglet à ouvrir (« » : le dernier).
+func show_profile(section := "") -> void:
+	var menu := ProfileMenu.new(section)
 	menu.back_requested.connect(show_main_menu)
 	_swap(menu)
 

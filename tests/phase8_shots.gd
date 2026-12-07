@@ -40,7 +40,7 @@ func _process(_delta: float) -> bool:
 			_main.show_adventure()
 		28:
 			_shot("p8_adventure_menu.png")
-			_main.show_looks()
+			_main.show_profile()
 		31:
 			# Galerie des chapeaux, dessinés sur le mineur à la taille du jeu (× 2) et en grand.
 			var gallery := HatGallery.new()

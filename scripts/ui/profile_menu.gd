@@ -1,0 +1,356 @@
+class_name ProfileMenu
+extends Control
+## Profil du joueur (07/12) : on y arrive en touchant le portrait de l'accueil. Il remplace l'ancien écran
+## « Mon mineur » (LooksMenu).
+## En haut, la carte d'identité : grand portrait, pseudo (modifiable) et compteurs. En dessous, des onglets,
+## un par section du profil (SECTIONS). Pour ajouter une section, par exemple les succès :
+##   1. une entrée dans SECTIONS (id, titre, icône de assets/ui/home/icons) ;
+##   2. une méthode _build_<id>(box: VBoxContainer) qui remplit la section ;
+##   3. pour ouvrir le profil directement sur cette section : ProfileMenu.new("<id>") (Main.show_profile).
+
+signal back_requested
+
+## Sections du profil, dans l'ordre des onglets. « soon » : section prévue mais pas encore disponible.
+const SECTIONS := [
+	{"id": "miner", "title": "Mon mineur", "icon": "pickaxes"},
+	{"id": "achievements", "title": "Succès", "icon": "flag", "soon": true},
+]
+const TILE := Vector2(148, 170)   ## vignette de tenue ou de chapeau
+const DIM := Color(0.85, 0.82, 0.9)
+
+static var _last_section := "miner"   ## l'onglet ouvert la dernière fois (gardé pendant la session)
+
+var _section := ""
+var _look := 0          ## chapeau montré dans l'aperçu (peut être verrouillé : il n'est alors pas enregistré)
+var _tabs: HBoxContainer
+var _content: VBoxContainer
+var _scroll: ScrollContainer
+var _hint: Label
+var _portrait: Control
+var _preview: Control
+var _counters: Label
+
+
+func _init(section := "") -> void:
+	_section = section
+
+
+func _ready() -> void:
+	_look = Looks.selected()
+	if _section.is_empty() or _index_of(_section) < 0:
+		_section = _last_section
+	var box := HomeKit.page(self, 10)
+	box.add_child(HomeKit.title_plate("Profil", "trio"))
+	box.add_child(_identity_card())
+
+	_tabs = HBoxContainer.new()
+	_tabs.add_theme_constant_override("separation", 10)
+	box.add_child(_tabs)
+
+	_scroll = ScrollContainer.new()
+	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(_scroll)
+	var pad := MarginContainer.new()   # place pour les ombres des panneaux
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side: String in ["left", "right", "top", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, 4)
+	_scroll.add_child(pad)
+	_content = VBoxContainer.new()
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_theme_constant_override("separation", 12)
+	pad.add_child(_content)
+
+	var back := HomeKit.button("Retour", BevelStyle.Kind.GOLD, 78)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.custom_minimum_size.x = 400
+	back.pressed.connect(func() -> void: back_requested.emit())
+	box.add_child(back)
+	_open(_section)
+
+
+func _process(_delta: float) -> void:
+	if _preview != null and is_instance_valid(_preview):
+		_preview.queue_redraw()
+
+
+# ---------------------------------------------------------------- carte d'identité
+
+## Grand portrait, pseudo modifiable, étoiles de l'Aventure et chapeaux débloqués.
+func _identity_card() -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	_portrait = Control.new()
+	_portrait.custom_minimum_size = Vector2(150, 150)
+	_portrait.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_portrait.draw.connect(func() -> void: draw_portrait(_portrait, Looks.selected(), MinerSkins.selected()))
+	row.add_child(_portrait)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 6)
+	col.add_child(HomeKit.text("Pseudo", 28))
+	var name_edit := UiKit.line_edit(str(Prefs.get_value("name", "Mineur")), 16)
+	name_edit.custom_minimum_size = Vector2(0, 70)
+	name_edit.text_changed.connect(func(t: String) -> void: Prefs.set_value("name", t.strip_edges()))
+	col.add_child(name_edit)
+	_counters = HomeKit.text("", 26, HomeKit.VALUE)
+	_counters.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
+	col.add_child(_counters)
+	row.add_child(col)
+	_update_counters()
+	return HomeKit.stone_panel(row, 16)
+
+
+func _update_counters() -> void:
+	var hats := 0
+	for i in Looks.COUNT:
+		if Looks.unlocked(i):
+			hats += 1
+	_counters.text = "★ %d / %d étoiles    Chapeaux %d / %d" % [Adventure.total_stars(), Adventure.max_stars(),
+		hats, Looks.COUNT]
+
+
+## Portrait du joueur (mineur bleu, tenue et chapeau) dans un cadre doré ; aussi utilisé par l'accueil.
+static func draw_portrait(c: Control, look: int, skin: int, bob := Vector2.ZERO) -> void:
+	var r := Rect2(Vector2.ZERO, c.size)
+	var k := r.size.x / 112.0
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = Color(0.13, 0.36, 0.7)
+	frame.border_color = Color(1.0, 0.72, 0.15)
+	frame.set_border_width_all(int(6 * k))
+	frame.set_corner_radius_all(int(22 * k))
+	frame.shadow_color = Color(1.0, 0.7, 0.2, 0.4)
+	frame.shadow_size = int(8 * k)
+	c.draw_style_box(frame, r)
+	c.draw_rect(Rect2(r.position + Vector2(8, 8) * k, Vector2(r.size.x - 16 * k, r.size.y * 0.4)), Color(0.4, 0.7, 1.0, 0.25))
+	HomeKit.draw_head(c, 0, Rect2(r.position + Vector2(8, 10) * k + bob, r.size - Vector2(16, 12) * k), look, skin)
+	var rim := StyleBoxFlat.new()
+	rim.draw_center = false
+	rim.border_color = Color(0.4, 0.2, 0.02)
+	rim.set_border_width_all(3)
+	rim.set_corner_radius_all(int(24 * k))
+	rim.set_expand_margin_all(3)
+	c.draw_style_box(rim, r)
+
+
+# ---------------------------------------------------------------- onglets
+
+func _index_of(id: String) -> int:
+	for i in SECTIONS.size():
+		if SECTIONS[i].id == id:
+			return i
+	return -1
+
+
+func _open(id: String) -> void:
+	_section = id
+	_last_section = id
+	for c in _tabs.get_children():
+		_tabs.remove_child(c)
+		c.queue_free()
+	for s: Dictionary in SECTIONS:
+		var active: bool = s.id == id
+		var b := HomeKit.button(s.title, BevelStyle.Kind.GOLD if active else BevelStyle.Kind.STONE, 72, 58,
+			HomeKit.icon(s.icon, 0.85))
+		b.add_theme_font_size_override("font_size", 30)
+		if s.get("soon", false):
+			b.add_child(_soon_badge())
+		b.pressed.connect(_open.bind(s.id))
+		_tabs.add_child(b)
+	for c in _content.get_children():
+		_content.remove_child(c)
+		c.queue_free()
+	_preview = null
+	call("_build_" + id, _content)
+	_scroll.scroll_vertical = 0
+
+
+## Petite étiquette « bientôt » dans le coin d'un onglet.
+func _soon_badge() -> Control:
+	var l := HomeKit.text("bientôt", 18, Color(1.0, 0.85, 0.4))
+	l.add_theme_constant_override("outline_size", 6)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	l.offset_left = -84
+	l.offset_top = -6
+	l.offset_right = -10
+	return l
+
+
+func _section_panel(title: String, icon_name: String, inner: Control) -> Control:
+	return TabbedPanel.new(HomeKit.tab(title, icon_name), HomeKit.stone_panel(inner, 40), 20.0)
+
+
+# ---------------------------------------------------------------- section « Mon mineur »
+
+func _build_miner(box: VBoxContainer) -> void:
+	_preview = Control.new()
+	_preview.custom_minimum_size = Vector2(0, 300)
+	_preview.draw.connect(_draw_preview)
+	box.add_child(_preview)
+	_hint = HomeKit.text("", 24, DIM)
+	_hint.add_theme_constant_override("outline_size", 6)
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(_hint)
+
+	# Tenues : toutes libres, enregistrées dès qu'on les touche.
+	var skins := _grid()
+	for i in MinerSkins.SKINS.size():
+		var t := _tile(MinerSkins.SKINS[i].name, i == MinerSkins.selected(), "",
+			func(c: Control, r: Rect2) -> void: _draw_miner(c, r, i, 0, false))
+		t.pressed.connect(func() -> void:
+			Prefs.set_value("skin", i)
+			_refresh_miner())
+		skins.add_child(t)
+	box.add_child(_section_panel("Tenue", "group", skins))
+
+	# Chapeaux : débloqués par les étoiles de l'Aventure ; un chapeau verrouillé se montre dans l'aperçu.
+	var hats := _grid()
+	var skin := MinerSkins.selected()
+	for i in Looks.COUNT:
+		var locked := "" if Looks.unlocked(i) else "%d ★" % Looks.STARS_NEEDED[i]
+		var t := _tile(Looks.NAMES[i], i == _look, locked,
+			func(c: Control, r: Rect2) -> void: _draw_miner(c, r, 0, i, not locked.is_empty()))
+		if not MinerSkins.allows_hats(skin) and i > 0:
+			t.modulate = Color(1, 1, 1, 0.55)
+		t.pressed.connect(func() -> void:
+			_look = i
+			if Looks.unlocked(i):
+				Prefs.set_value("look", i)
+			_refresh_miner())
+		hats.add_child(t)
+	box.add_child(_section_panel("Chapeau", "pickaxes", hats))
+	_update_hint()
+
+
+func _refresh_miner() -> void:
+	var y := _scroll.scroll_vertical
+	_open("miner")
+	_portrait.queue_redraw()
+	await get_tree().process_frame
+	_scroll.scroll_vertical = y
+
+
+func _update_hint() -> void:
+	var skin := MinerSkins.selected()
+	if not Looks.unlocked(_look):
+		_hint.text = "%s : se débloque avec %d étoiles de l'Aventure (tu en as %d)." % [Looks.NAMES[_look],
+			Looks.STARS_NEEDED[_look], Adventure.total_stars()]
+	elif not MinerSkins.allows_hats(skin) and _look > 0:
+		_hint.text = "La tenue %s garde son propre chapeau." % MinerSkins.SKINS[skin].name
+	else:
+		_hint.text = "%s, %s" % [MinerSkins.SKINS[skin].name, Looks.NAMES[_look].to_lower()]
+
+
+func _grid() -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 12)
+	g.add_theme_constant_override("v_separation", 12)
+	return g
+
+
+## Vignette à toucher : dessin (draw_fn(control, rect)), nom dessous, cadre doré si choisie,
+## cadenas et nombre d'étoiles si verrouillée.
+func _tile(caption: String, selected: bool, locked: String, draw_fn: Callable) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = TILE
+	b.clip_contents = true   # le mineur est cadré en buste, ses pieds passent sous le nom
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := HomeKit.inset(Color(0.07, 0.06, 0.11, 0.9) if not selected else Color(0.2, 0.15, 0.05, 0.95), 16, 0)
+	if selected:
+		sb.border_color = Color(1.0, 0.72, 0.15)
+		sb.set_border_width_all(4)
+	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
+		var s := sb.duplicate() as StyleBoxFlat
+		if st == "hover" and not selected:
+			s.border_color = Color(0.55, 0.54, 0.7)
+		if st == "focus":
+			s.draw_center = false
+		b.add_theme_stylebox_override(st, s)
+	b.draw.connect(func() -> void:
+		var w := b.size.x
+		var side := minf(w - 24, b.size.y - 54)
+		var r := Rect2(Vector2((w - side) * 0.5, 10), Vector2(side, side))
+		draw_fn.call(b, r)
+		if not locked.is_empty():
+			_draw_lock(b, Vector2(w - 26, 30), 13.0))
+	var lab := HomeKit.text(caption if locked.is_empty() else locked, 20,
+		HomeKit.VALUE if selected else (HomeKit.CREAM if locked.is_empty() else Color(0.75, 0.72, 0.8)))
+	lab.add_theme_constant_override("outline_size", 6)
+	lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lab.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	lab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lab.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lab.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	lab.offset_left = 4
+	lab.offset_right = -4
+	lab.offset_bottom = -6
+	b.add_child(lab)
+	b.resized.connect(func() -> void: b.pivot_offset = b.size * 0.5)
+	b.button_down.connect(func() -> void: HomeKit._squash(b, 0.94, 0.05, Tween.TRANS_QUAD))
+	b.button_up.connect(func() -> void: HomeKit._squash(b, 1.0, 0.22, Tween.TRANS_BACK))
+	return b
+
+
+## Mineur en pied (image de face) dans la vignette r, avec sa tenue et un chapeau ; assombri si verrouillé.
+## Mêmes proportions que l'aperçu (_draw_preview), le chapeau dépasse un peu vers le haut.
+static func _draw_miner(c: CanvasItem, r: Rect2, skin: int, look: int, locked: bool) -> void:
+	var s := r.size.y * 0.78
+	var center := r.get_center() + Vector2(0, r.size.y * 0.3)
+	var size := s * 1.2
+	MinerSkins.draw(c, MinerSkins.skin_texture(0, skin), 0, 0, center + Vector2(0, -s * 0.08), size,
+		Color(0.45, 0.43, 0.5) if locked else Color.WHITE)
+	if look > 0 and MinerSkins.allows_hats(skin):
+		Looks.draw(c, look, center + Vector2(0, -s * 0.6 - MinerSkins.hat_lift(size)), s, Cell.Dir.DOWN,
+			0.55 if locked else 1.0)
+
+
+## Cadenas dessiné en code (centre c, demi-largeur s).
+static func _draw_lock(ci: CanvasItem, c: Vector2, s: float) -> void:
+	ci.draw_arc(c + Vector2(0, -s * 0.55), s * 0.62, PI, TAU, 16, Color(0.78, 0.76, 0.85), s * 0.28, true)
+	var body := Rect2(c + Vector2(-s, -s * 0.5), Vector2(s * 2, s * 1.6))
+	ci.draw_rect(body, Color(0.95, 0.72, 0.2))
+	ci.draw_rect(body, Color(0.4, 0.2, 0.02), false, 3.0)
+	ci.draw_circle(c + Vector2(0, s * 0.2), s * 0.22, Color(0.3, 0.15, 0.02))
+
+
+func _draw_preview() -> void:
+	var s := 220.0
+	var c := Vector2(_preview.size.x * 0.5, _preview.size.y * 0.6)
+	_preview.draw_circle(c, s * 0.62, Color(0.2, 0.7, 1.0, 0.12))
+	var frame := int(Time.get_ticks_msec() / 160.0) % 4
+	var size := s * 1.2
+	var skin := MinerSkins.selected()
+	var open := Looks.unlocked(_look)
+	MinerSkins.draw(_preview, MinerSkins.skin_texture(0, skin), frame, 0, c + Vector2(0, -s * 0.08), size)
+	if MinerSkins.allows_hats(skin):
+		Looks.draw(_preview, _look, c + Vector2(0, -s * 0.6 - MinerSkins.hat_lift(size)), s, Cell.Dir.DOWN,
+			1.0 if open else 0.4)
+
+
+# ---------------------------------------------------------------- section « Succès » (à venir)
+
+## Emplacement réservé : les succès viendront ici (liste, progression, récompenses).
+func _build_achievements(box: VBoxContainer) -> void:
+	var inner := VBoxContainer.new()
+	inner.add_theme_constant_override("separation", 14)
+	var trophy := Control.new()
+	trophy.custom_minimum_size = Vector2(0, 150)
+	trophy.draw.connect(func() -> void:
+		var c := Vector2(trophy.size.x * 0.5, 75)
+		trophy.draw_circle(c, 64, Color(1.0, 0.75, 0.2, 0.12))
+		StarRow.draw_star(trophy, c, 52.0, false)
+		_draw_lock(trophy, c + Vector2(44, 36), 18.0))
+	inner.add_child(trophy)
+	var t := HomeKit.text("Les succès arrivent bientôt", 32)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	inner.add_child(t)
+	var about := HomeKit.text("Ils apparaîtront ici, avec ta progression et les récompenses à gagner.", 24, DIM)
+	about.add_theme_constant_override("outline_size", 6)
+	about.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inner.add_child(about)
+	box.add_child(_section_panel("Succès", "flag", inner))
