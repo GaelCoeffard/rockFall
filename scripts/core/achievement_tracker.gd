@@ -92,7 +92,7 @@ func on_events(events: Array) -> void:
 					Achievements.add("magic")
 			"explosion":
 				explosions.append(e)
-				if int(e.owner) == me_id:
+				if int(e.owner) == me_id and e.get("source", "dynamite") == "dynamite":
 					Achievements.add("tnt")
 			"shield_block":
 				if mine:

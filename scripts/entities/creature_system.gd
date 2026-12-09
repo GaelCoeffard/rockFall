@@ -5,7 +5,7 @@ extends RefCounted
 ## Scarabée : longe les parois en gardant le mur à sa gauche (essaie gauche, tout droit, droite,
 ## demi-tour). Papillon de cristal : même principe, mur à droite. Les deux tuent au contact
 ## (même case) et meurent écrasés par un objet qui tombe ; le papillon se transforme alors en
-## cristaux sur les cases libres les plus proches. Ils ne se déplacent que dans les galeries vides.
+## cristaux sur les cases libres les plus proches, le scarabée explose en 3 × 3 comme une dynamite. Ils ne se déplacent que dans les galeries vides.
 ##
 ## Phase 8 :
 ## - Chasseur : plus lent qu'un mineur ; s'il en voit un à HUNTER_RANGE cases ou moins (Manhattan), il fait
@@ -133,12 +133,15 @@ static func _can_enter(sim: GameSimulation, c: Vector2i) -> bool:
 	return sim.world.is_open_for_object(c) and sim.creature_at(c) == null
 
 
-## Écrasée par un objet ou prise dans une explosion.
-static func destroy(sim: GameSimulation, cr: Creature, cause: String) -> void:
+## Écrasée par un objet, prise dans une explosion ou dans le magma. Un scarabée explose alors en 3 × 3
+## comme une dynamite (GadgetSystem.creature_blast) ; owner : poseur de la dynamite en cause, 0 sinon.
+static func destroy(sim: GameSimulation, cr: Creature, cause: String, owner: int = 0) -> void:
 	if not cr.alive:
 		return
 	cr.alive = false
 	sim.emit("creature_death", {"cell": cr.cell, "kind": cr.kind, "cause": cause})
+	if cr.kind == Cell.Creature.BEETLE:
+		GadgetSystem.creature_blast(sim, cr.cell, owner)
 	if cr.kind == Cell.Creature.BUTTERFLY:
 		var drop := GameConfig.BUTTERFLY_DROP
 		var cells := sim.nearest_free_cells(cr.cell, drop.size())

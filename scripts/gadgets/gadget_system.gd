@@ -8,6 +8,7 @@ extends RefCounted
 ## Dynamite : posée sur la case du mineur, explose après la mèche sur une zone carrée ; détruit terre,
 ## murs fissurés, supports, rochers et créatures, élimine les mineurs ; cristaux, murs et extractions
 ## résistent ; une charge prise dans une explosion explose aussitôt (réaction en chaîne).
+## Scarabée détruit : explose exactement comme une dynamite (creature_blast).
 ##
 ## Gadgets spéciaux (phase 8) : la caisse mystère donne un gadget tiré au sort (générateur de la partie) ;
 ## le mineur n'en porte qu'un, une nouvelle caisse le remplace. Bouton Gadget / G pour l'utiliser :
@@ -199,14 +200,32 @@ static func step(sim: GameSimulation) -> void:
 
 ## Explose une charge, puis les charges prises dans la zone (file d'attente, ordre déterministe).
 static func explode(sim: GameSimulation, first: Charge) -> void:
-	var queue: Array[Charge] = [first]
+	_run_blasts(sim, [{"cell": first.cell, "owner": first.owner, "charge": first}])
+
+
+## Explosion d'un scarabée détruit (écrasé, pris dans une explosion ou dans le magma), comme dans les niveaux
+## originaux : même zone et mêmes effets que la dynamite (murs fissurés détruits, murs normaux intacts).
+## owner : poseur de la dynamite qui l'a déclenchée (0 sinon), pour les succès.
+static func creature_blast(sim: GameSimulation, center: Vector2i, owner: int = 0) -> void:
+	_run_blasts(sim, [{"cell": center, "owner": owner, "creature": true}])
+
+
+## Une explosion par entrée : {cell, owner, charge (dynamite) ou creature (scarabée)}. Les charges prises
+## dans la zone s'ajoutent à la file ; un scarabée pris dans la zone explose aussitôt (CreatureSystem.destroy).
+static func _run_blasts(sim: GameSimulation, queue: Array) -> void:
 	while not queue.is_empty():
-		var ch: Charge = queue.pop_front()
-		if not sim.charges.has(ch):
-			continue
-		sim.charges.erase(ch)
-		var cells := _zone(sim, ch.cell)
-		sim.emit("explosion", {"cell": ch.cell, "radius": sim.dynamite_radius, "owner": ch.owner})
+		var b: Dictionary = queue.pop_front()
+		var ch: Charge = b.get("charge")
+		if ch != null:
+			if not sim.charges.has(ch):
+				continue
+			sim.charges.erase(ch)
+		var by_creature: bool = b.get("creature", false)
+		var center: Vector2i = b.cell
+		var owner: int = b.owner
+		var cells := _zone(sim, center)
+		sim.emit("explosion", {"cell": center, "radius": sim.dynamite_radius, "owner": owner,
+				"source": "creature" if by_creature else "dynamite"})
 		# 1. Décor et objets.
 		for c in cells:
 			_blast_cell(sim, c)
@@ -215,18 +234,18 @@ static func explode(sim: GameSimulation, first: Charge) -> void:
 		for c in cells:
 			var cr := sim.creature_at(c)
 			if cr != null:
-				CreatureSystem.destroy(sim, cr, "explosion")
+				CreatureSystem.destroy(sim, cr, "explosion", owner)
 		for c in cells:
 			for m in sim.miners:
 				if m.alive and m.cell == c:
 					if m.invulnerable == 0:
-						SpawnSystem.kill(sim, m, "explosion", ch.owner)
+						SpawnSystem.kill(sim, m, "explosion", owner)
 					elif m.shield > 0:
 						sim.emit("shield_block", {"miner": m.id, "cell": c, "cause": "explosion"})
 		# 3. Réaction en chaîne.
 		for other in sim.charges:
-			if cells.has(other.cell) and not queue.has(other):
-				queue.append(other)
+			if cells.has(other.cell) and not queue.any(func(q: Dictionary) -> bool: return q.get("charge") == other):
+				queue.append({"cell": other.cell, "owner": other.owner, "charge": other})
 
 
 static func _zone(sim: GameSimulation, center: Vector2i) -> Array[Vector2i]:

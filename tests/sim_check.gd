@@ -47,6 +47,7 @@ func _init() -> void:
 	_check_pickups()
 	_check_beetle()
 	_check_butterfly_crushed()
+	_check_beetle_explodes()
 	_check_creature_kills()
 	_check_game_over_and_ranking()
 	# Corrections de Gaël (29/11)
@@ -713,6 +714,63 @@ func _check_butterfly_crushed() -> void:
 		expected += Cell.crystal_value(o)
 	_expect(count == GameConfig.BUTTERFLY_DROP.size() and value == expected, "papillon : se transforme en cristaux (%d, valeur %d)" % [count, value])
 	_expect(_obj(sim, 3, 3) == Cell.Obj.ROCK, "papillon : le rocher prend sa case")
+
+
+## Niveaux originaux : un scarabée détruit explose en 3 × 3 exactement comme une dynamite : murs fissurés
+## détruits, murs normaux, murs magiques et extractions intacts, mineurs de la zone tués, charges déclenchées.
+func _check_beetle_explodes() -> void:
+	var sim := _sim([
+		"#######",
+		"#..O..#",
+		"#.....#",
+		"#..b..#",
+		"#M%#%E#",
+		"#######"], 0, {"creature_move_ticks": 1000})
+	sim.creatures[0].cooldown = 1000
+	var events: Array[Dictionary] = []
+	for t in 8:
+		_run(sim, 1)
+		events.append_array(sim.events)
+	var w := sim.world
+	var blasts := events.filter(func(e: Dictionary) -> bool: return e.type == "explosion")
+	_expect(sim.creatures.is_empty() and blasts.size() == 1 and blasts[0].cell == Vector2i(3, 3)
+		and blasts[0].source == "creature", "scarabée écrasé : explose (%d explosion(s))" % blasts.size())
+	_expect(w.terrain_at(Vector2i(2, 4)) == Cell.Terrain.EMPTY and w.terrain_at(Vector2i(4, 4)) == Cell.Terrain.EMPTY,
+		"scarabée : l'explosion détruit les murs fissurés")
+	_expect(w.terrain_at(Vector2i(3, 4)) == Cell.Terrain.WALL, "scarabée : les murs normaux résistent")
+	_expect(w.terrain_at(Vector2i(1, 4)) == Cell.Terrain.MAGIC_WALL and w.terrain_at(Vector2i(5, 4)) == Cell.Terrain.EXTRACTION,
+		"scarabée : zone 3 × 3 seulement")
+	_expect(_obj(sim, 3, 3) == Cell.Obj.NONE, "scarabée : le rocher qui l'écrase est détruit")
+	# Mineur et dynamite dans la zone.
+	sim = _sim([
+		"######",
+		"#b%:1#",
+		"#O.:.#",
+		"######"], 1, {"creature_move_ticks": 1000})
+	sim.creatures[0].cooldown = 1000
+	sim.miners[0].cell = Vector2i(2, 2)
+	sim.miners[0].invulnerable = 0
+	sim.charges.append(Charge.new(Vector2i(2, 1), 100, 1, 0))
+	CreatureSystem.destroy(sim, sim.creatures[0], "crushed")
+	w = sim.world
+	_expect(w.terrain_at(Vector2i(2, 1)) == Cell.Terrain.EMPTY and _obj(sim, 1, 2) == Cell.Obj.NONE,
+		"scarabée : mur fissuré et rocher détruits")
+	_expect(not sim.miners[0].alive, "scarabée : l'explosion tue le mineur de la zone")
+	_expect(sim.charges.is_empty() and w.terrain_at(Vector2i(3, 2)) == Cell.Terrain.EMPTY,
+		"scarabée : déclenche la dynamite de la zone (réaction en chaîne)")
+	# Dynamite → scarabée → scarabée : la chaîne passe par les scarabées.
+	sim = _sim([
+		"########",
+		"#..bb%%#",
+		"########"], 0, {"creature_move_ticks": 1000})
+	for cr in sim.creatures:
+		cr.cooldown = 1000
+	sim.charges.append(Charge.new(Vector2i(2, 1), 1, 1, 0))
+	_run(sim, 1)
+	var n := sim.events.filter(func(e: Dictionary) -> bool: return e.type == "explosion").size()
+	_expect(n == 3 and sim.creatures.is_empty(), "réaction en chaîne dynamite → scarabée → scarabée (%d)" % n)
+	_expect(sim.world.terrain_at(Vector2i(5, 1)) == Cell.Terrain.EMPTY and sim.world.terrain_at(Vector2i(6, 1)) == Cell.Terrain.CRACKED_WALL,
+		"chaîne : mur fissuré détruit par le second scarabée, pas au-delà")
 
 
 func _check_creature_kills() -> void:
