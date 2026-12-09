@@ -46,6 +46,23 @@ const HELMETS := [
 	{"id": "spatial", "name": "Casque spatial", "texture": "astronaute_hat.png", "mask": "astronaute_hat_mask.png",
 		"body": "astronaute_body.png", "tints": TINTS, "hidden": true, "unlock": ["diff", 5, 1]},
 ]
+## Corps (09/12) : homme ou femme. Les planches de la femme sont dans femme/ (mêmes cases que le mineur) :
+## body_<couvre-chef>.png (cheveux coupés à sa forme, body_nue.png tête nue), hair_<couvre-chef>.png (cheveux
+## longs, dessinés sous le costume de face et par-dessus de profil et de dos), <costume>_suit.png,
+## <couvre-chef>_hat.png (+ _mask.png) et body_mask.png. Produites par
+## /mnt/project-files/art/calques_mineur/femme/outils à partir des planches du mineur.
+## Teintes de peau : prévues (TONES), une seule pour l'instant. Pour en ajouter une, ajouter une entrée à TONES
+## (et ses planches, ou une recoloration de la peau dans le shader) : le code look la transporte déjà.
+const GENDERS := [
+	{"id": "homme", "name": "Homme", "dir": ""},
+	{"id": "femme", "name": "Femme", "dir": "femme/"},
+]
+const TONES := [
+	{"id": "claire", "name": "Claire"},
+]
+## Tête de la femme par rapport à celle du mineur (image de face, cases de 128 x 160) : échelle, point du
+## mineur, point correspondant (entre les yeux). Sert à placer ce qui suit la tête (éclat de lampe...).
+const FEMME_HEAD := [0.89, Vector2(67.75, 70.0), Vector2(67.0, 56.0)]
 const NO_HELMET := -1   ## tête nue : corps avec la coiffure d'origine
 const NO_COSTUME := -1
 
@@ -80,13 +97,32 @@ static var _shader: Shader
 static var by_miner := {}
 
 
-## Code de tenue (costume, couvre-chef) : c'est lui qui est enregistré pour chaque joueur (« look »).
-static func code(costume: int, helmet: int) -> int:
-	return costume * 8 + helmet
+## Code de tenue (costume, couvre-chef, corps) : c'est lui qui est enregistré pour chaque joueur (« look »)
+## et transmis aux autres joueurs : corps * 256 + costume * 8 + couvre-chef.
+static func code(costume: int, helmet: int, body := 0) -> int:
+	return body * 256 + costume * 8 + helmet
+
+
+## Corps : genre + teinte * GENDERS.size() (voir body_code).
+static func body_code(gender: int, tone := 0) -> int:
+	return clampi(gender, 0, GENDERS.size() - 1) + clampi(tone, 0, TONES.size() - 1) * GENDERS.size()
+
+
+static func body_of(look: int) -> int:
+	var b := look / 256 if look >= 0 else 0
+	return b if b < GENDERS.size() * TONES.size() else 0
+
+
+static func gender_of(look: int) -> int:
+	return body_of(look) % GENDERS.size()
+
+
+static func tone_of(look: int) -> int:
+	return body_of(look) / GENDERS.size()
 
 
 static func costume_of(look: int) -> int:
-	var c := look / 8
+	var c := (look % 256) / 8
 	return c if look >= 0 and c < COSTUMES.size() else 0
 
 
@@ -101,7 +137,23 @@ static func helmet_of(look: int) -> int:
 
 ## Tenue du joueur local (code), limitée à ce qui est débloqué.
 static func selected() -> int:
-	return code(selected_costume(), selected_helmet())
+	return code(selected_costume(), selected_helmet(), selected_body())
+
+
+## Corps du joueur local (Prefs « gender » et « tone »).
+static func selected_body() -> int:
+	return body_code(int(Prefs.get_value("gender", 0)), int(Prefs.get_value("tone", 0)))
+
+
+static func selected_gender() -> int:
+	return gender_of(code(0, 0, selected_body()))
+
+
+## Point p d'une case de face (tête du mineur) à l'endroit correspondant sur la tête du corps de look.
+static func head_point(p: Vector2, look: int) -> Vector2:
+	if gender_of(look) == 0:
+		return p
+	return FEMME_HEAD[2] + (p - FEMME_HEAD[1]) * float(FEMME_HEAD[0])
 
 
 static func selected_costume() -> int:
@@ -193,7 +245,7 @@ static func unlock_text(u: Array) -> String:
 
 ## Planche de la tenue look (code) pour la place slot.
 static func skin_texture(slot: int, look := 0) -> Texture2D:
-	return texture(slot, costume_of(look), helmet_of(look))
+	return texture(slot, costume_of(look), helmet_of(look), body_of(look))
 
 
 ## Planche du mineur id dans la partie en cours.
@@ -201,39 +253,53 @@ static func miner_texture(slot: int, id: int) -> Texture2D:
 	return skin_texture(slot, int(by_miner.get(id, 0)))
 
 
-## Planche assemblée pour la place slot (couleur), le costume et le casque donnés.
-static func texture(slot: int, costume := 0, helmet := 0) -> Texture2D:
-	var key := "%d:%d:%d" % [posmod(slot, TINTS.size()), costume, helmet]
+## Planche assemblée pour la place slot (couleur), le costume, le casque et le corps donnés.
+static func texture(slot: int, costume := 0, helmet := 0, body := 0) -> Texture2D:
+	var key := "%d:%d:%d:%d" % [posmod(slot, TINTS.size()), costume, helmet, body]
 	if _cache.has(key):
 		return _cache[key]
-	var tex := _bake(posmod(slot, TINTS.size()), costume, helmet)
+	var tex := _bake(posmod(slot, TINTS.size()), costume, helmet, body)
 	_cache[key] = tex
 	return tex
 
 
-static func _bake(slot: int, costume: int, helmet: int) -> Texture2D:
+static func _bake(slot: int, costume: int, helmet: int, body_id := 0) -> Texture2D:
 	if _shader == null:
 		_shader = load("res://shaders/miner_skin.gdshader")
 	var mat := ShaderMaterial.new()
 	mat.shader = _shader
 	var bare := helmet < 0 or helmet >= HELMETS.size()
-	var body: Texture2D = load(DIR + ("body_bare.png" if bare else str(HELMETS[helmet].body)))
-	mat.set_shader_parameter("body", body)
 	var has_suit := costume >= 0 and costume < COSTUMES.size()
+	var gender := body_id % GENDERS.size()
+	var dir := DIR + str(GENDERS[gender].dir)
+	var femme := gender == 1
+	# (teinte de peau : body_id / GENDERS.size(), à brancher ici quand il y en aura plusieurs)
+	var body: Texture2D
+	if femme:
+		var hid: String = "nue" if bare else str(HELMETS[helmet].id)
+		body = load(dir + "body_%s.png" % hid)
+		mat.set_shader_parameter("hair", load(dir + "hair_%s.png" % hid))
+		mat.set_shader_parameter("has_hair", true)
+	else:
+		body = load(DIR + ("body_bare.png" if bare else str(HELMETS[helmet].body)))
+		mat.set_shader_parameter("has_hair", false)
+	mat.set_shader_parameter("body", body)
 	mat.set_shader_parameter("tint", COSTUMES[costume].tints[slot] if has_suit else TINTS[0])
 	mat.set_shader_parameter("has_suit", has_suit)
 	var has_body_mask: bool = has_suit and COSTUMES[costume].has("body_mask")
 	mat.set_shader_parameter("has_body_mask", has_body_mask)
 	if has_body_mask:
-		mat.set_shader_parameter("body_mask", load(DIR + COSTUMES[costume].body_mask))
+		mat.set_shader_parameter("body_mask", load(dir + "body_mask.png" if femme else DIR + COSTUMES[costume].body_mask))
 	if has_suit:
-		mat.set_shader_parameter("suit", load(DIR + COSTUMES[costume].texture))
-		mat.set_shader_parameter("suit_mask", load(DIR + COSTUMES[costume].mask))
+		var c: Dictionary = COSTUMES[costume]
+		mat.set_shader_parameter("suit", load(dir + "%s_suit.png" % c.id if femme else DIR + c.texture))
+		mat.set_shader_parameter("suit_mask", load(dir + "%s_suit_mask.png" % c.id if femme else DIR + c.mask))
 	mat.set_shader_parameter("has_helmet", not bare)
 	if not bare:
-		mat.set_shader_parameter("helmet_tint", HELMETS[helmet].tints[slot])
-		mat.set_shader_parameter("helmet", load(DIR + HELMETS[helmet].texture))
-		mat.set_shader_parameter("helmet_mask", load(DIR + HELMETS[helmet].mask))
+		var h: Dictionary = HELMETS[helmet]
+		mat.set_shader_parameter("helmet_tint", h.tints[slot])
+		mat.set_shader_parameter("helmet", load(dir + "%s_hat.png" % h.id if femme else DIR + h.texture))
+		mat.set_shader_parameter("helmet_mask", load(dir + "%s_hat_mask.png" % h.id if femme else DIR + h.mask))
 	var vp := SubViewport.new()
 	vp.size = Vector2i(body.get_width(), body.get_height())
 	vp.transparent_bg = true

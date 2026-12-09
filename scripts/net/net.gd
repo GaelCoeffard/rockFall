@@ -36,7 +36,7 @@ const DURATIONS := [1, 2, 3, 5, 8]   ## minutes acceptées par le serveur (1 : t
 ## Version du protocole réseau : À INCRÉMENTER à chaque modification des RPC ou des règles partagées
 ## (net.gd, net_frame.gd, simulation, game_config.gd…). Client et serveur doivent avoir la même.
 ## La vérification passe par des paquets bruts (send_bytes), indépendants des RPC.
-const PROTOCOL_VERSION := 11   # 11 : le scarabée détruit explose en 3 × 3 ; 10 : le mineur bloque le magma ; 9 : caisses à gadget imposé ; 8 : les objets roulent sur les murs ; 7 : mur magique ; 6 : phase 8 (modes, gadgets spéciaux, créatures, chapeaux)
+const PROTOCOL_VERSION := 12   # 12 : tenue avec le corps (homme/femme), look jusqu'à 65535 ; 11 : le scarabée détruit explose en 3 × 3 ; 10 : le mineur bloque le magma ; 9 : caisses à gadget imposé ; 8 : les objets roulent sur les murs ; 7 : mur magique ; 6 : phase 8 (modes, gadgets spéciaux, créatures, chapeaux)
 const HANDSHAKE_PREFIX := "ROCKFALL "
 const HANDSHAKE_TIMEOUT := 4.0
 
@@ -255,7 +255,7 @@ func is_host() -> bool:
 	return room_host != 0 and room_host == my_id()
 
 
-## look : tenue choisie (code MinerSkins : costume * 8 + couvre-chef), montrée aux autres joueurs.
+## look : tenue choisie (code MinerSkins : corps * 256 + costume * 8 + couvre-chef), montrée aux autres joueurs.
 func create_room(player_name: String, look := 0) -> void:
 	_srv_create_room.rpc_id(1, player_name, look)
 
@@ -590,7 +590,7 @@ func _srv_create_room(player_name: String, look: int) -> void:
 		"host": id,
 		"players": [id],     # ordre des places P1..P4
 		"names": {id: _clean_name(player_name, {})},
-		"looks": {id: clampi(look, 0, 255)},
+		"looks": {id: clampi(look, 0, 65535)},
 		"bots": {},          # bot_id -> niveau
 		"next_bot": -1,
 		"settings": {"level": levels[0] if not levels.is_empty() else "", "duration_min": 5, "mode": "rush",
@@ -624,7 +624,7 @@ func _srv_join_room(code: String, player_name: String, look: int) -> void:
 		return
 	_leave_room(id)
 	room.names[id] = _clean_name(player_name, room)
-	room.looks[id] = clampi(look, 0, 255)
+	room.looks[id] = clampi(look, 0, 65535)
 	room.players.append(id)
 	_peer_room[id] = code
 	_cl_room_joined.rpc_id(id, code)

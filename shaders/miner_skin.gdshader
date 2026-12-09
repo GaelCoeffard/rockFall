@@ -1,5 +1,5 @@
 shader_type canvas_item;
-// Assemble une planche de mineur : corps (éventuellement masqué sous le menton par body_mask, pour les
+// Assemble une planche de mineur : corps (+ cheveux longs pour la femme) (éventuellement masqué sous le menton par body_mask, pour les
 // costumes qui le recouvrent entièrement) + costume + casque, le costume et le casque recolorés à la couleur
 // du joueur là où leur masque est blanc (teinte remplacée, ombres conservées). Rendu une seule fois dans un
 // SubViewport par MinerSkins ; blend_disabled pour écrire un alpha « droit » (non prémultiplié).
@@ -11,6 +11,9 @@ uniform sampler2D suit_mask : filter_linear;
 uniform sampler2D helmet : filter_linear;
 uniform sampler2D helmet_mask : filter_linear;
 uniform sampler2D body_mask : filter_linear;
+// Cheveux longs (corps féminin) : sous le costume de face (1re ligne de la planche), par-dessus de profil et de dos.
+uniform sampler2D hair : filter_linear;
+uniform bool has_hair = false;
 uniform bool has_body_mask = false;
 uniform bool has_suit = true;
 uniform bool has_helmet = true;
@@ -53,8 +56,15 @@ void fragment() {
 	if (has_body_mask) {
 		o.a *= texture(body_mask, UV).r;
 	}
+	bool hair_over = UV.y >= 0.25;   // lignes 2 à 4 : profils et dos
+	if (has_hair && !hair_over) {
+		o = over(texture(hair, UV), o);
+	}
 	if (has_suit) {
 		o = over(recolor(texture(suit, UV), texture(suit_mask, UV).r, tint), o);
+	}
+	if (has_hair && hair_over) {
+		o = over(texture(hair, UV), o);
 	}
 	if (has_helmet) {
 		o = over(recolor(texture(helmet, UV), texture(helmet_mask, UV).r, helmet_tint), o);

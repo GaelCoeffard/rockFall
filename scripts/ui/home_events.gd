@@ -40,8 +40,10 @@ var _live: Array[Dictionary] = []
 
 func _init(p_amb: HomeAmbience) -> void:
 	amb = p_amb
-	for slot in [3, 0, 2, 1]:   # jaune, bleu, vert, rouge
-		_miners.append(MinerSkins.texture(slot))
+	var i := 0
+	for slot in [3, 0, 2, 1]:   # jaune, bleu, vert, rouge ; un sur deux est une femme
+		_miners.append(MinerSkins.texture(slot, 0, 0, MinerSkins.body_code(i % 2)))
+		i += 1
 	for kind: String in SCHEDULE:
 		_next[kind] = SCHEDULE[kind][2] + randf() * 2.0
 

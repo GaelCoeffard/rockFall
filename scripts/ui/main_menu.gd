@@ -389,7 +389,10 @@ func _make_avatar() -> Button:
 		if _lamp >= 0.0 and MinerSkins.selected_helmet() == 0:
 			# éclat de la lampe frontale
 			var a := sin(_lamp / 0.6 * PI)
-			var lp := head.position + head.size * Vector2(0.52, 0.27)
+			# position de la lampe sur la tête du mineur, déplacée sur celle de la femme si besoin
+			var reg := MinerSkins.region_from_old(HomeKit.HEAD)
+			var lc := MinerSkins.head_point(reg.position + reg.size * Vector2(0.52, 0.27), MinerSkins.selected())
+			var lp := head.position + (lc - reg.position) / reg.size * head.size
 			c.draw_circle(lp, 14.0 * a, Color(1.0, 0.95, 0.6, 0.35 * a))
 			var pts := PackedVector2Array()
 			for i in 8:

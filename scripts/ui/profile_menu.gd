@@ -23,6 +23,7 @@ static var _last_section := "miner"   ## l'onglet ouvert la dernière fois (gard
 var _section := ""
 var _costume := 0       ## tenue montrée dans l'aperçu (peut être verrouillée : elle n'est alors pas enregistrée)
 var _helmet := 0        ## couvre-chef montré dans l'aperçu (idem)
+var _body := 0          ## corps (homme / femme, MinerSkins.body_code), toujours disponible
 var _tabs: HBoxContainer
 var _content: VBoxContainer
 var _scroll: ScrollContainer
@@ -39,6 +40,7 @@ func _init(section := "") -> void:
 func _ready() -> void:
 	_costume = MinerSkins.selected_costume()
 	_helmet = MinerSkins.selected_helmet()
+	_body = MinerSkins.selected_body()
 	if _section.is_empty() or _index_of(_section) < 0:
 		_section = _last_section
 	var box := HomeKit.page(self, 10)
@@ -198,11 +200,27 @@ func _build_miner(box: VBoxContainer) -> void:
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(_hint)
 
+	# Personnage : homme ou femme (les teintes de peau viendront ici, MinerSkins.TONES)
+	var people := _grid()
+	for g in MinerSkins.GENDERS.size():
+		var body := MinerSkins.body_code(g, MinerSkins.tone_of(MinerSkins.code(0, 0, _body)))
+		var look_g := MinerSkins.code(_costume, _helmet, body)
+		var t := _tile(MinerSkins.GENDERS[g].name, body == _body, "",
+			func(ci: Control, r: Rect2) -> void: _draw_miner(ci, r, look_g, false))
+		t.pressed.connect(func() -> void:
+			if body != _body:
+				Prefs.set_value("gender", g)
+				Achievements.unlock("new_look")
+			_body = body
+			_refresh_miner())
+		people.add_child(t)
+	box.add_child(_section_panel("Personnage", "trio", people))
+
 	var costumes := _grid()
 	for i in MinerSkins.COSTUMES.size():
 		var c: Dictionary = MinerSkins.COSTUMES[i]
 		var locked := not MinerSkins.costume_unlocked(i)
-		var look := MinerSkins.code(i, 0)
+		var look := MinerSkins.code(i, 0, _body)
 		var t := _tile(c.name, i == _costume, c.name if locked else "",
 			func(ci: Control, r: Rect2) -> void: _draw_miner(ci, r, look, locked))
 		t.pressed.connect(func() -> void:
@@ -222,7 +240,7 @@ func _build_miner(box: VBoxContainer) -> void:
 		if h.get("hidden", false):
 			continue
 		var locked := not MinerSkins.helmet_unlocked(i)
-		var look := MinerSkins.code(0, i)
+		var look := MinerSkins.code(0, i, _body)
 		var t := _tile(h.name, i == _helmet and not full, h.name if locked else "",
 			func(ci: Control, r: Rect2) -> void: _draw_miner(ci, r, look, locked))
 		if full:
@@ -339,7 +357,7 @@ func _draw_preview() -> void:
 	var frame := int(Time.get_ticks_msec() / 160.0) % 4
 	var open := MinerSkins.costume_unlocked(_costume) and MinerSkins.helmet_unlocked(
 		MinerSkins.helmet_of(MinerSkins.code(_costume, _helmet)))
-	MinerSkins.draw(_preview, MinerSkins.skin_texture(0, MinerSkins.code(_costume, _helmet)), frame, 0,
+	MinerSkins.draw(_preview, MinerSkins.skin_texture(0, MinerSkins.code(_costume, _helmet, _body)), frame, 0,
 		c + Vector2(0, -s * 0.08), s * 1.2, Color.WHITE if open else Color(0.45, 0.43, 0.5))
 
 
