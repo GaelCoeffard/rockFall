@@ -72,10 +72,13 @@ static func max_stars(track := "") -> int:
 	return total
 
 
-## Niveau jouable : le premier, ou celui qui suit un niveau réussi.
+## Niveau jouable : le premier, celui qui suit un niveau réussi, ou un niveau déjà réussi
+## (09/12 : un niveau inséré plus tard dans la liste ne reverrouille pas les suivants déjà finis).
 static func is_open(index: int, track := ADVENTURE) -> bool:
 	var list := levels(track)
-	return index == 0 or (index > 0 and index < list.size() and stars(list[index - 1]) > 0)
+	if index < 0 or index >= list.size():
+		return false
+	return index == 0 or stars(list[index]) > 0 or stars(list[index - 1]) > 0
 
 
 ## Garde le meilleur résultat. Renvoie true si c'est un nouveau record.
