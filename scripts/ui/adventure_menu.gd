@@ -457,7 +457,8 @@ class _BookHeader extends Control:
 		draw_string(font, pos, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
 
 
-## Pictogramme à gauche du texte d'un bouton : « play » (triangle, Jouer) ou « back » (flèche courbe, Retour).
+## Pictogramme à gauche du texte d'un bouton : « play » (triangle, Jouer), « back » (flèche courbe, Retour) ou
+## « restart » (flèche en cercle, Recommencer ; menu pause). Sert aussi à PauseMenu.
 class _ButtonIcon extends Control:
 	var b: Button
 	var kind := "play"
@@ -480,12 +481,33 @@ class _ButtonIcon extends Control:
 		if kind == "back":
 			_back_arrow(Vector2(size.x * 0.5 - w * 0.5 - 34.0, size.y * 0.5 + 1.0), fill)
 			return
+		if kind == "restart":
+			_restart_arrow(Vector2(size.x * 0.5 - w * 0.5 - 38.0, size.y * 0.5), fill)
+			return
 		var c := Vector2(size.x * 0.5 - w * 0.5 - 40.0, size.y * 0.5 - 2.0)
 		var r := 22.0
 		var pts := PackedVector2Array([c + Vector2(r, 0), c + Vector2(-r * 0.7, -r), c + Vector2(-r * 0.7, r)])
 		draw_colored_polygon(pts, fill)
 		pts.append(pts[0])
 		draw_polyline(pts, outline, 5.0, true)
+
+	## Flèche de reprise : cercle ouvert en haut à droite, pointe dans le sens des aiguilles d'une montre.
+	func _restart_arrow(c: Vector2, fill: Color) -> void:
+		var r := 16.0
+		var a0 := -PI * 0.28
+		var a1 := PI * 1.45
+		var end := c + Vector2(cos(a0), sin(a0)) * r
+		var tangent := Vector2(-sin(a0), cos(a0))    # sens de parcours décroissant -> pointe vers le haut
+		var normal := Vector2(cos(a0), sin(a0))
+		var tip := end - tangent * 13.0
+		for pass_i in 2:
+			var col := outline if pass_i == 0 else fill
+			var t := 13.0 if pass_i == 0 else 7.0
+			draw_arc(c, r, a0, a1, 24, col, t, true)
+			var g := 4.0 if pass_i == 0 else 0.0
+			var head := PackedVector2Array([tip - tangent * g, end + normal * (10.0 + g) + tangent * g * 0.5,
+				end - normal * (10.0 + g) + tangent * g * 0.5])
+			draw_colored_polygon(head, col)
 
 	## Flèche de retour : arc qui revient vers la gauche, pointe à gauche.
 	func _back_arrow(c: Vector2, fill: Color) -> void:

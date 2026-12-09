@@ -2,9 +2,10 @@ class_name GameScreen
 extends Node
 ## Écran de jeu : une Ruée vers les cristaux, jusqu'à 4 mineurs (humains et bots), hors ligne ou en ligne.
 ## Assemble simulation, boucle, contrôles, rendu, caméra, HUD et résultats.
-## Hors ligne : R recommence, Échap revient au menu, la caméra suit P1 (humain ou bot).
+## Hors ligne : R recommence, la caméra suit P1 (humain ou bot).
 ## En ligne (config.online) : NetSession rejoue les ticks du serveur, la caméra suit le joueur local,
-## Échap quitte le salon, « Salon » revient au salon après les résultats.
+## « Salon » revient au salon après les résultats.
+## Bouton pause du bandeau, Échap ou retour Android : menu PauseMenu (partie en pause hors ligne seulement).
 
 signal menu_requested
 signal lobby_requested
@@ -40,6 +41,9 @@ var timer_label: Label
 var loot_label: Label
 var rank_box: HBoxContainer
 var results: PanelContainer
+var pause_button: Button
+var pause_menu: PauseMenu      ## menu ouvert pendant la partie (null : fermé)
+var _ui_layer: CanvasLayer
 var perf_label: Label         ## compteur de performances (réglage « Compteur d'images »)
 var _camera_cells := GameConfig.CAMERA_WIDTH_CELLS
 var _perf_time := 0.0
@@ -143,6 +147,7 @@ func start() -> void:
 	camera.position = renderer.miner_pos(focus)
 	camera.make_current()
 	results.visible = false
+	close_pause_menu()
 	_rebuild_ranking()
 	MusicPlayer.level_started()
 	SfxPlayer.magma(0.0)
@@ -228,6 +233,11 @@ func _build_ui() -> void:
 	if perf_label.visible:
 		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	hud.add_child(perf_label)
+	pause_button = PauseMenu.pause_button()
+	pause_button.pressed.connect(open_pause_menu)
+	hud.add_child(pause_button)
+	hud_bar.right_reserve = pause_button.size.x + 12
+	_ui_layer = layer
 	_build_results(layer)
 	get_viewport().size_changed.connect(_layout)
 	_layout()
@@ -249,6 +259,7 @@ func _layout() -> void:
 	var right := vp.x - 24.0 - inset.size.x
 	var bottom := vp.y - inset.size.y
 	hud_bar.position = Vector2(0, inset.position.y)
+	pause_button.position = Vector2(vp.x - inset.size.x - 14 - pause_button.size.x, inset.position.y + 11)
 	perf_label.position = Vector2(left, inset.position.y + HudBar.HEIGHT + 6)
 	var sup: ActionButton = buttons[MinerInput.Action.SUPPORT]
 	var dyn: ActionButton = buttons[MinerInput.Action.DYNAMITE]
@@ -567,20 +578,89 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key.keycode == KEY_R and not online():
 		start()
 	elif key.keycode == KEY_ESCAPE:
-		if online():
-			quit_requested.emit()
-		elif from_editor():
-			editor_requested.emit()
-		elif adventure():
-			adventure_requested.emit()
-		else:
-			menu_requested.emit()
+		get_viewport().set_input_as_handled()
+		back_pressed()
+
+
+## Échap ou retour Android : ouvre le menu pendant la partie, le referme s'il est ouvert ; résultats affichés
+## (ou niveau introuvable) : retour direct à l'écran d'où vient la partie.
+func back_pressed() -> void:
+	if pause_menu != null:
+		close_pause_menu()
+	elif session.sim != null and not results.visible:
+		open_pause_menu()
+	else:
+		leave()
+
+
+## Quitte la partie vers l'écran d'où elle vient : salon quitté en ligne, éditeur, liste des niveaux, Solo.
+func leave() -> void:
+	if online():
+		quit_requested.emit()
+	elif from_editor():
+		editor_requested.emit()
+	elif adventure():
+		adventure_requested.emit()
+	else:
+		menu_requested.emit()
+
+
+## Le niveau peut être recommencé depuis le menu : Aventure, Tutoriel et essai depuis l'éditeur.
+func can_restart() -> bool:
+	return not online() and (adventure() or from_editor())
+
+
+func open_pause_menu() -> void:
+	if pause_menu != null or session.sim == null or results.visible:
+		return
+	var level := str(config.get("level", DEFAULT_CONFIG.level))
+	var title := str(LevelData.load_level(level, int(config.get("seed", 1))).get("name", ""))
+	if adventure() and not from_editor():
+		title = "Niveau %d · %s" % [int(config.get("adventure_index", 0)) + 1, title]
+	pause_menu = PauseMenu.new(title, online(), can_restart(), "Quitter la partie" if online() else "Abandonner")
+	pause_menu.resume_requested.connect(close_pause_menu)
+	pause_menu.restart_requested.connect(func() -> void:
+		close_pause_menu()
+		start())
+	pause_menu.quit_requested.connect(leave)
+	_ui_layer.add_child(pause_menu)
+	if not online():
+		session.paused = true
+	# Commandes coupées tant que le menu est ouvert (pavé et boutons écoutent les touchers avant l'interface).
+	controller.set_touch_dir(Cell.Dir.NONE)
+	controller.release_all()
+	controller.set_process_unhandled_input(false)
+	touch_pad.visible = false
+	for b: ActionButton in buttons.values():
+		b.visible = false
+	pause_button.visible = false
+
+
+func close_pause_menu() -> void:
+	if pause_menu == null:
+		return
+	pause_menu.queue_free()
+	pause_menu = null
+	session.paused = false
+	controller.set_process_unhandled_input(true)
+	var human := controller.miner != null
+	touch_pad.visible = human
+	for action: int in buttons:
+		(buttons[action] as ActionButton).visible = human and action != MinerInput.Action.SPECIAL
+	pause_button.visible = true
+
+
+## Téléphone : l'appli passe en arrière-plan (appel, bouton accueil) -> menu ouvert, partie en pause en solo.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and session.sim != null and not session.sim.finished:
+		open_pause_menu()
 
 
 func _process(delta: float) -> void:
 	var sim := session.sim
 	if sim == null:
 		return
+	pause_button.visible = pause_menu == null and not results.visible
 	var m := focus
 	var s := float(GameConfig.CELL_PIXELS)
 	var vp := get_viewport().get_visible_rect().size

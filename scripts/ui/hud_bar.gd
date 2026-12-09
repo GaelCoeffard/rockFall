@@ -12,6 +12,7 @@ var sim: GameSimulation
 var focus: Miner
 var _ranking: Array = []
 var _art: ArtSet
+var right_reserve := 0.0   ## place laissée à droite de la 1re ligne (bouton pause de GameScreen)
 
 
 func _ready() -> void:
@@ -82,7 +83,7 @@ func _draw() -> void:
 	@warning_ignore("integer_division")
 	var seconds := (sim.mode.remaining_ticks(sim) + GameConfig.TICK_RATE - 1) / GameConfig.TICK_RATE
 	var urgent := seconds <= 30
-	var tp := Rect2(w * 0.5 + 10, 12, w * 0.5 - 24, 62)
+	var tp := Rect2(w * 0.5 + 10, 12, w * 0.5 - 24 - right_reserve, 62)
 	_pill(tp, Color(1, 0.35, 0.3) if urgent else Color(0.3, 0.7, 1.0))
 	clock_icon(self, tp.position + Vector2(40, 33), 44, Color(1, 0.45, 0.35) if urgent else Color(0.45, 0.85, 1.0))
 	@warning_ignore("integer_division")

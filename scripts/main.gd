@@ -210,15 +210,7 @@ func _notification(what: int) -> void:
 	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
 		return
 	if current is GameScreen:
-		var g := current as GameScreen
-		if g.online():
-			_leave_online()
-		elif g.from_editor():
-			_back_to_editor(g.config)
-		elif g.adventure():
-			show_adventure(g.track())
-		else:
-			show_offline_menu()
+		(current as GameScreen).back_pressed()   # menu de la partie (ou retour si les résultats sont affichés)
 	elif current is LobbyMenu:
 		_leave_online()
 	elif current is MainMenu:

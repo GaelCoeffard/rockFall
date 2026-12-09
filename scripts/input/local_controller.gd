@@ -61,6 +61,13 @@ func queue_action(action: int) -> void:
 	_pending_action = action
 
 
+## Menu ouvert pendant la partie : plus aucune direction ni action en attente.
+func release_all() -> void:
+	_held.clear()
+	_pending_dir = Cell.Dir.NONE
+	_pending_action = MinerInput.Action.NONE
+
+
 func set_touch_dir(dir: int) -> void:
 	if dir != Cell.Dir.NONE and dir != touch_dir:
 		press(dir)
