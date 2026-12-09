@@ -19,32 +19,43 @@ const DIR := "res://assets/sprites/miner/"
 ## Couvre-chef : planche + masque + corps à utiliser dessous (cheveux coupés à sa forme) ; hidden : pas
 ## proposé seul.
 ## unlock : condition de déblocage (voir unlocked()) : [] libre ; ["tuto"] tutoriel terminé ;
-## ["level", fichier, étoiles] ; ["diff", difficulté, étoiles] tous les niveaux de la difficulté.
+## ["stars", n] n étoiles gagnées dans l'Aventure (pas le Tutoriel) ; ["levels", n] n niveaux de l'Aventure
+## terminés (au moins 1 étoile) ; ["level", fichier, étoiles] ; ["diff", difficulté, étoiles] tous les niveaux de la difficulté.
+## old_unlock : condition d'avant le 09/12 au soir, lue une seule fois pour ne rien reprendre au joueur (_earned()).
 const COSTUMES := [
 	{"id": "mineur", "name": "Mineur", "texture": "suit.png", "mask": "suit_mask.png", "tints": TINTS,
 		"unlock": []},
 	{"id": "aventurier", "name": "Aventurier", "texture": "aventurier_suit.png",
-		"mask": "aventurier_suit_mask.png", "tints": TINTS_BROWN, "unlock": ["level", "original-1-005.json", 3]},
+		"mask": "aventurier_suit_mask.png", "tints": TINTS_BROWN, "unlock": ["tuto"],
+		"old_unlock": ["level", "original-1-005.json", 3]},
 	{"id": "viking", "name": "Viking", "texture": "viking_suit.png", "mask": "viking_suit_mask.png",
-		"body_mask": "viking_body_mask.png", "tints": TINTS, "unlock": ["diff", 1, 1]},
+		"body_mask": "viking_body_mask.png", "tints": TINTS, "unlock": ["stars", 25], "old_unlock": ["diff", 1, 1]},
 	{"id": "chevalier", "name": "Chevalier", "texture": "chevalier_suit.png",
 		"mask": "chevalier_suit_mask.png", "body_mask": "chevalier_body_mask.png", "tints": TINTS,
-		"unlock": ["diff", 2, 1]},
+		"unlock": ["stars", 60], "old_unlock": ["diff", 2, 1]},
 	{"id": "astronaute", "name": "Astronaute", "texture": "astronaute_suit.png",
-		"mask": "astronaute_suit_mask.png", "tints": TINTS, "full": true, "helmet": 4, "unlock": ["diff", 5, 1]},
+		"mask": "astronaute_suit_mask.png", "tints": TINTS, "full": true, "helmet": 4, "unlock": ["levels", 100],
+		"old_unlock": ["diff", 5, 1]},
+	## Père Noël (09/12) : dessiné en rouge (TINTS_RED), corps de base masqué sous le menton comme le viking.
+	{"id": "noel", "name": "Père Noël", "texture": "noel_suit.png", "mask": "noel_suit_mask.png",
+		"body_mask": "noel_body_mask.png", "tints": TINTS_RED, "solo_tint": ORIGINAL, "unlock": ["stars", 100]},
 ]
 const HELMETS := [
 	{"id": "casque", "name": "Casque à lampe", "texture": "helmet.png", "mask": "helmet_mask.png",
 		"body": "body.png", "tints": TINTS, "unlock": []},
 	{"id": "fedora", "name": "Chapeau d'aventurier", "texture": "aventurier_hat.png",
-		"mask": "aventurier_hat_mask.png", "body": "aventurier_body.png", "tints": TINTS, "unlock": ["tuto"]},
+		"mask": "aventurier_hat_mask.png", "body": "aventurier_body.png", "tints": TINTS, "unlock": ["stars", 9],
+		"old_unlock": ["tuto"]},
 	{"id": "cornes", "name": "Casque à cornes", "texture": "viking_hat.png", "mask": "viking_hat_mask.png",
-		"body": "viking_body.png", "tints": TINTS, "unlock": ["diff", 1, 3]},
+		"body": "viking_body.png", "tints": TINTS, "unlock": ["stars", 40], "old_unlock": ["diff", 1, 3]},
 	{"id": "heaume", "name": "Heaume à plumet", "texture": "chevalier_hat.png", "mask": "chevalier_hat_mask.png",
-		"body": "chevalier_body.png", "tints": TINTS, "unlock": ["diff", 2, 3]},
+		"body": "chevalier_body.png", "tints": TINTS, "unlock": ["stars", 80], "old_unlock": ["diff", 2, 3]},
 	## Casque intégral : dessiné avec la combinaison, le corps de base est vide (rien ne dépasse).
 	{"id": "spatial", "name": "Casque spatial", "texture": "astronaute_hat.png", "mask": "astronaute_hat_mask.png",
-		"body": "astronaute_body.png", "tints": TINTS, "hidden": true, "unlock": ["diff", 5, 1]},
+		"body": "astronaute_body.png", "tints": TINTS, "hidden": true, "unlock": ["levels", 100],
+		"old_unlock": ["diff", 5, 1]},
+	{"id": "bonnet", "name": "Bonnet de Noël", "texture": "noel_hat.png", "mask": "noel_hat_mask.png",
+		"body": "noel_body.png", "tints": TINTS_RED, "solo_tint": ORIGINAL, "unlock": ["stars", 100]},
 ]
 ## Corps (09/12) : homme ou femme. Les planches de la femme sont dans femme/ (mêmes cases que le mineur) :
 ## body_<couvre-chef>.png (cheveux coupés à sa forme, body_nue.png tête nue), hair_<couvre-chef>.png (cheveux
@@ -81,6 +92,18 @@ const TINTS_BROWN := [
 	Vector4(112.0 / 360.0, 0.95, 0.04, 1.15),
 	Vector4(48.0 / 360.0, 1.2, 0.22, 1.5),
 ]
+## Couleurs d'origine du dessin.
+const ORIGINAL := Vector4(-1.0, 1.0, 0.0, 1.0)
+## Place « solo » (SOLO) : le joueur seul (partie à un joueur, profil, annonce, portrait de l'accueil). Les
+## tenues avec solo_tint y prennent ces couleurs (Père Noël rouge) ; les autres, celles de J1.
+const SOLO := -1
+## Pour une zone rouge (Père Noël) en multijoueur : bleu, rouge (couleurs d'origine), vert, jaune.
+const TINTS_RED := [
+	Vector4(218.0 / 360.0, 1.0, 0.02, 1.05),
+	Vector4(-1.0, 1.0, 0.0, 1.0),
+	Vector4(112.0 / 360.0, 0.95, 0.0, 0.95),
+	Vector4(46.0 / 360.0, 1.1, 0.25, 0.9),
+]
 
 ## Correspondance avec l'ancienne vignette carrée de 128 px : le personnage y mesurait 115 px (pieds à
 ## y = 121) ; il mesure 131 px ici (pieds à y = 151, casque à y = 20). BASE_SCALE donne la même hauteur que
@@ -95,6 +118,8 @@ static var _cache := {}
 static var _shader: Shader
 ## Tenue de chaque mineur de la partie en cours (id du mineur -> code, voir code()), rempli par GameScreen.
 static var by_miner := {}
+## Partie en cours à un seul joueur (rempli par GameScreen) : les mineurs y sont dessinés en place SOLO.
+static var solo_game := false
 
 
 ## Code de tenue (costume, couvre-chef, corps) : c'est lui qui est enregistré pour chaque joueur (« look »)
@@ -178,18 +203,65 @@ static func _migrate() -> void:
 
 
 static func costume_unlocked(i: int) -> bool:
-	return unlocked(COSTUMES[i].unlock)
+	return unlocked(COSTUMES[i].unlock) or _earned().has(item_key("costume", i))
 
 
 static func helmet_unlocked(i: int) -> bool:
-	return unlocked(HELMETS[i].unlock)
+	return unlocked(HELMETS[i].unlock) or _earned().has(item_key("helmet", i))
 
 
-## Condition de déblocage remplie ? (progression de l'Aventure : rétroactif, rien n'est enregistré à part)
+## Clé d'un élément dans la liste des éléments gagnés : « costume:viking », « helmet:cornes ».
+static func item_key(kind: String, i: int) -> String:
+	return "%s:%s" % [kind, (COSTUMES if kind == "costume" else HELMETS)[i].id]
+
+
+## Éléments gagnés (Prefs « outfits ») : un élément gagné le reste même si les conditions changent, et la
+## liste sert aussi à savoir ce qui a déjà été annoncé (new_unlocks()). Créée au premier appel (09/12) avec
+## tout ce que donnent les anciennes ou les nouvelles conditions, sans annonce.
+static func _earned() -> Array:
+	var v: Variant = Prefs.get_value("outfits", false)
+	if v is Array:
+		return v
+	var list := []
+	for kind: String in ["costume", "helmet"]:
+		var cat: Array = COSTUMES if kind == "costume" else HELMETS
+		for i in cat.size():
+			var old: Array = cat[i].get("old_unlock", [])
+			if unlocked(cat[i].unlock) or (not old.is_empty() and unlocked(old)):
+				list.append(item_key(kind, i))
+	Prefs.set_value("outfits", list)
+	return list
+
+
+## Éléments qui viennent d'être débloqués (conditions remplies, pas encore dans la liste des gagnés) :
+## [{kind: "costume"|"helmet", index}], dans l'ordre du catalogue. Les ajoute à la liste : chaque élément
+## n'est annoncé qu'une fois. Le casque spatial, lié à la tenue d'astronaute, n'est pas annoncé à part.
+static func new_unlocks() -> Array:
+	var list := _earned().duplicate()
+	var found := []
+	for kind: String in ["costume", "helmet"]:
+		var cat: Array = COSTUMES if kind == "costume" else HELMETS
+		for i in cat.size():
+			var key := item_key(kind, i)
+			if list.has(key) or not unlocked(cat[i].unlock):
+				continue
+			list.append(key)
+			if not cat[i].get("hidden", false):
+				found.append({"kind": kind, "index": i})
+	if list.size() != _earned().size():
+		Prefs.set_value("outfits", list)
+	return found
+
+
+## Condition de déblocage remplie ? (progression du solo : rétroactif)
 static func unlocked(u: Array) -> bool:
 	if u.is_empty():
 		return true
 	match str(u[0]):
+		"stars":
+			return Adventure.total_stars(Adventure.ADVENTURE) >= int(u[1])
+		"levels":
+			return Adventure.levels_done(Adventure.ADVENTURE) >= int(u[1])
 		"tuto":
 			return _all_done(Adventure.levels(Adventure.TUTORIAL), 1)
 		"level":
@@ -230,6 +302,12 @@ static func unlock_text(u: Array) -> String:
 	if u.is_empty():
 		return "Disponible dès le début"
 	match str(u[0]):
+		"stars":
+			return "Gagne %d étoiles dans l'Aventure (%d/%d)" % [int(u[1]),
+				mini(Adventure.total_stars(Adventure.ADVENTURE), int(u[1])), int(u[1])]
+		"levels":
+			return "Termine %d niveaux de l'Aventure, peu importe les étoiles (%d/%d)" % [int(u[1]),
+				mini(Adventure.levels_done(Adventure.ADVENTURE), int(u[1])), int(u[1])]
 		"tuto":
 			return "Termine le Tutoriel"
 		"level":
@@ -250,15 +328,16 @@ static func skin_texture(slot: int, look := 0) -> Texture2D:
 
 ## Planche du mineur id dans la partie en cours.
 static func miner_texture(slot: int, id: int) -> Texture2D:
-	return skin_texture(slot, int(by_miner.get(id, 0)))
+	return skin_texture(SOLO if solo_game else slot, int(by_miner.get(id, 0)))
 
 
 ## Planche assemblée pour la place slot (couleur), le costume, le casque et le corps donnés.
 static func texture(slot: int, costume := 0, helmet := 0, body := 0) -> Texture2D:
-	var key := "%d:%d:%d:%d" % [posmod(slot, TINTS.size()), costume, helmet, body]
+	var sl := SOLO if slot == SOLO else posmod(slot, TINTS.size())
+	var key := "%d:%d:%d:%d" % [sl, costume, helmet, body]
 	if _cache.has(key):
 		return _cache[key]
-	var tex := _bake(posmod(slot, TINTS.size()), costume, helmet, body)
+	var tex := _bake(sl, costume, helmet, body)
 	_cache[key] = tex
 	return tex
 
@@ -284,7 +363,7 @@ static func _bake(slot: int, costume: int, helmet: int, body_id := 0) -> Texture
 		body = load(DIR + ("body_bare.png" if bare else str(HELMETS[helmet].body)))
 		mat.set_shader_parameter("has_hair", false)
 	mat.set_shader_parameter("body", body)
-	mat.set_shader_parameter("tint", COSTUMES[costume].tints[slot] if has_suit else TINTS[0])
+	mat.set_shader_parameter("tint", _tint(COSTUMES[costume], slot) if has_suit else TINTS[0])
 	mat.set_shader_parameter("has_suit", has_suit)
 	var has_body_mask: bool = has_suit and COSTUMES[costume].has("body_mask")
 	mat.set_shader_parameter("has_body_mask", has_body_mask)
@@ -297,7 +376,7 @@ static func _bake(slot: int, costume: int, helmet: int, body_id := 0) -> Texture
 	mat.set_shader_parameter("has_helmet", not bare)
 	if not bare:
 		var h: Dictionary = HELMETS[helmet]
-		mat.set_shader_parameter("helmet_tint", h.tints[slot])
+		mat.set_shader_parameter("helmet_tint", _tint(h, slot))
 		mat.set_shader_parameter("helmet", load(dir + "%s_hat.png" % h.id if femme else DIR + h.texture))
 		mat.set_shader_parameter("helmet_mask", load(dir + "%s_hat_mask.png" % h.id if femme else DIR + h.mask))
 	var vp := SubViewport.new()
@@ -315,6 +394,13 @@ static func _bake(slot: int, costume: int, helmet: int, body_id := 0) -> Texture
 		return body
 	tree.root.add_child.call_deferred(vp)
 	return vp.get_texture()
+
+
+## Recoloration d'une tenue ou d'un couvre-chef pour la place slot (SOLO : solo_tint, sinon celle de J1).
+static func _tint(item: Dictionary, slot: int) -> Vector4:
+	if slot == SOLO:
+		return item.get("solo_tint", item.tints[0])
+	return item.tints[slot]
 
 
 ## Dessine l'image (col, row) dans le carré (center, size) où l'on dessinait l'ancienne vignette de 128 px.

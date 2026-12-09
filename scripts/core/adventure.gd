@@ -65,6 +65,15 @@ static func total_stars(track := "") -> int:
 	return total
 
 
+## Niveaux terminés (au moins 1 étoile) : d'un parcours, ou des deux (track vide).
+static func levels_done(track := "") -> int:
+	var n := 0
+	for t: String in ([track] if track != "" else TRACKS):
+		for v in _progress(t).values():
+			n += int(int(v) > 0)
+	return n
+
+
 static func max_stars(track := "") -> int:
 	var total := 0
 	for t: String in ([track] if track != "" else TRACKS):

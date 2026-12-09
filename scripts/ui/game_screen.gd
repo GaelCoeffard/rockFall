@@ -135,6 +135,7 @@ func start() -> void:
 	_start_tracker(sim)
 	renderer.setup(session, focus.id)
 	MinerSkins.by_miner.clear()
+	MinerSkins.solo_game = players.size() == 1   # seul : couleurs « solo » (Père Noël rouge)
 	for p: Dictionary in players:
 		MinerSkins.by_miner[int(p.get("id", 0))] = int(p.get("look", 0))   # tenue (code MinerSkins)
 	if lights != null:
@@ -147,6 +148,8 @@ func start() -> void:
 	camera.position = renderer.miner_pos(focus)
 	camera.make_current()
 	results.visible = false
+	if is_instance_valid(_announce):
+		_announce.queue_free()
 	close_pause_menu()
 	_rebuild_ranking()
 	MusicPlayer.level_started()
@@ -356,6 +359,7 @@ func _show_results() -> void:
 		_adventure_buttons(box, bool(outcome.win))
 		results.visible = true
 		_center_results.call_deferred()
+		_announce_unlocks()
 		return
 	var cave := _label(24)
 	cave.text = str(LevelData.load_level(level, int(config.get("seed", 1))).get("name", ""))
@@ -393,6 +397,18 @@ func _show_results() -> void:
 	box.add_child(menu)
 	results.visible = true
 	_center_results.call_deferred()
+
+
+var _announce: UnlockAnnounce
+
+
+## Tenues et couvre-chefs débloqués par ce niveau (09/12) : annonce par-dessus l'écran de fin.
+func _announce_unlocks() -> void:
+	var items := MinerSkins.new_unlocks()
+	if items.is_empty():
+		return
+	_announce = UnlockAnnounce.new(items)
+	_ui_layer.add_child(_announce)
 
 
 ## Partie lancée depuis l'éditeur (config.editor) : pas d'étoiles enregistrées, retour à l'éditeur.
@@ -585,7 +601,9 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Échap ou retour Android : ouvre le menu pendant la partie, le referme s'il est ouvert ; résultats affichés
 ## (ou niveau introuvable) : retour direct à l'écran d'où vient la partie.
 func back_pressed() -> void:
-	if pause_menu != null:
+	if is_instance_valid(_announce):
+		_announce.queue_free()
+	elif pause_menu != null:
 		close_pause_menu()
 	elif session.sim != null and not results.visible:
 		open_pause_menu()

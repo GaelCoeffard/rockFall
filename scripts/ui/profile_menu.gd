@@ -126,7 +126,7 @@ static func draw_portrait(c: Control, look: int, bob := Vector2.ZERO) -> void:
 	frame.shadow_size = int(8 * k)
 	c.draw_style_box(frame, r)
 	c.draw_rect(Rect2(r.position + Vector2(8, 8) * k, Vector2(r.size.x - 16 * k, r.size.y * 0.4)), Color(0.4, 0.7, 1.0, 0.25))
-	HomeKit.draw_head(c, 0, Rect2(r.position + Vector2(8, 10) * k + bob, r.size - Vector2(16, 12) * k), look)
+	HomeKit.draw_head(c, MinerSkins.SOLO, Rect2(r.position + Vector2(8, 10) * k + bob, r.size - Vector2(16, 12) * k), look)
 	var rim := StyleBoxFlat.new()
 	rim.draw_center = false
 	rim.border_color = Color(0.4, 0.2, 0.02)
@@ -337,7 +337,7 @@ func _tile(caption: String, selected: bool, locked: String, draw_fn: Callable) -
 static func _draw_miner(c: CanvasItem, r: Rect2, look: int, locked: bool) -> void:
 	var s := r.size.y * 0.78
 	var center := r.get_center() + Vector2(0, r.size.y * 0.3)
-	MinerSkins.draw(c, MinerSkins.skin_texture(0, look), 0, 0, center + Vector2(0, -s * 0.08), s * 1.2,
+	MinerSkins.draw(c, MinerSkins.skin_texture(MinerSkins.SOLO, look), 0, 0, center + Vector2(0, -s * 0.08), s * 1.2,
 		Color(0.45, 0.43, 0.5) if locked else Color.WHITE)
 
 
@@ -357,7 +357,7 @@ func _draw_preview() -> void:
 	var frame := int(Time.get_ticks_msec() / 160.0) % 4
 	var open := MinerSkins.costume_unlocked(_costume) and MinerSkins.helmet_unlocked(
 		MinerSkins.helmet_of(MinerSkins.code(_costume, _helmet)))
-	MinerSkins.draw(_preview, MinerSkins.skin_texture(0, MinerSkins.code(_costume, _helmet, _body)), frame, 0,
+	MinerSkins.draw(_preview, MinerSkins.skin_texture(MinerSkins.SOLO, MinerSkins.code(_costume, _helmet, _body)), frame, 0,
 		c + Vector2(0, -s * 0.08), s * 1.2, Color.WHITE if open else Color(0.45, 0.43, 0.5))
 
 

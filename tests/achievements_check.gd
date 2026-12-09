@@ -81,9 +81,15 @@ func _check_catalog() -> void:
 	_expect(Achievements.goal("legend") == Adventure.levels(Adventure.ADVENTURE).size(), "Légende : tous les niveaux de l'Aventure")
 	_expect(Achievements.goal("milky_way") == Adventure.max_stars(), "Voie lactée : toutes les étoiles (%d)" % Adventure.max_stars())
 	_expect(Achievements.goal("graduate") == Adventure.levels(Adventure.TUTORIAL).size(), "Diplômé : tout le Tutoriel")
+	# 09/12 : 40 niveaux par difficulté (variantes « b » comprises) ; le compte suit les fichiers.
+	var per_diff := 0
 	for d in range(1, 6):
-		_expect(Achievements.difficulty_levels(d).size() == 20, "difficulté %d : 20 niveaux" % d)
-		_expect(Achievements.goal("diff%d_stars" % d) == 60, "difficulté %d : 60 étoiles" % d)
+		var n := Achievements.difficulty_levels(d).size()
+		per_diff += n
+		_expect(n > 0, "difficulté %d : des niveaux" % d)
+		_expect(Achievements.goal("diff%d_done" % d) == n, "difficulté %d : %d niveaux" % [d, n])
+		_expect(Achievements.goal("diff%d_stars" % d) == n * 3, "difficulté %d : %d étoiles" % [d, n * 3])
+	_expect(per_diff == Adventure.levels(Adventure.ADVENTURE).size(), "difficultés : tous les niveaux de l'Aventure")
 
 
 func _check_stats_and_save() -> void:
@@ -227,17 +233,18 @@ func _check_progress() -> void:
 	var adv := {}
 	for p: String in Achievements.difficulty_levels(1):
 		adv[p.get_file()] = 3
-	for p: String in Achievements.difficulty_levels(2):
+	# Difficulté 1 en 3 étoiles, puis assez de niveaux de difficulté 2 (2 étoiles) pour 49 niveaux finis.
+	var rest := 49 - Achievements.difficulty_levels(1).size()
+	for p: String in Achievements.difficulty_levels(2).slice(0, rest):
 		adv[p.get_file()] = 2
-	for p: String in Achievements.difficulty_levels(3).slice(11):
-		adv[p.get_file()] = 1
 	Prefs.set_value("adventure_layout", 3)
 	Prefs.set_value(Adventure.ADVENTURE, adv)
 	Prefs.set_value(Adventure.TUTORIAL, {Adventure.levels(Adventure.TUTORIAL)[0].get_file(): 2})
 	Achievements.check_progress()
-	for id: String in ["diff1_done", "diff1_stars", "diff2_done", "explorer", "first_steps", "constellation"]:
+	for id: String in ["diff1_done", "diff1_stars", "explorer", "first_steps", "constellation"]:
 		_expect(Achievements.is_unlocked(id), "progression : %s" % id)
-	for id: String in ["diff2_stars", "diff3_done", "adventurer", "graduate", "milky_way"]:
+	for id: String in ["diff2_done", "diff2_stars", "diff3_done", "adventurer", "legend", "graduate", "milky_way"]:
 		_expect(not Achievements.is_unlocked(id), "progression : pas encore %s" % id)
 	_expect(Achievements.progress("adventurer") == 49, "Aventurier : 49 / 50")
-	_expect(Achievements.progress("diff2_stars") == 40, "Étoile d'argent : 40 / 60")
+	_expect(Achievements.progress("diff2_stars") == rest * 2, "Étoile d'argent : %d / %d" % [rest * 2,
+		Achievements.goal("diff2_stars")])
