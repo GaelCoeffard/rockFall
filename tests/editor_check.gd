@@ -143,6 +143,18 @@ func _process(_delta: float) -> bool:
 			_expect(FileAccess.file_exists(_saved_path), "niveau enregistré")
 			var saved := LevelData.load_json(_saved_path)
 			_expect(int(saved.quota) == 30 and int(saved.bonus) == 70, "quota et butin enregistrés (%d, %d)" % [saved.quota, saved.bonus])
+			# Seuil des 3 étoiles choisi à la main : gardé à l'enregistrement et relu tel quel ; 0 = tout le butin.
+			ed.data["bonus"] = 55
+			ed.save()
+			_expect(int(LevelData.load_json(_saved_path).bonus) == 55, "seuil des 3 étoiles enregistré")
+			var again := EditorScreen.new()
+			again.source = {"path": _saved_path}
+			again._load_source()
+			_expect(int(again.data.bonus) == 55, "seuil des 3 étoiles relu (%d)" % int(again.data.bonus))
+			again.free()
+			ed.data["bonus"] = 0
+			ed.save()
+			_expect(int(LevelData.load_json(_saved_path).bonus) == 70, "seuil remis sur tout le butin")
 		45:
 			_shot("editor_screen.png")
 			(cur as EditorScreen)._open_settings()

@@ -134,6 +134,10 @@ func _load_source() -> void:
 	data.erase("rows")
 	if not data.has("rules") or typeof(data.rules) != TYPE_DICTIONARY:
 		data["rules"] = {}
+	# Seuil des 3 étoiles : égal au butin du niveau = automatique (0), sinon choisi à la main (gardé tel quel).
+	var world := GridWorld.from_rows(rows)
+	if world == null or int(data.get("bonus", 0)) == LevelCheck.value(world):
+		data["bonus"] = 0
 	_pending_rows = rows
 
 
@@ -152,7 +156,17 @@ func _small_button(parent: Control, text: String, primary: bool, action: Callabl
 func level() -> Dictionary:
 	var out := data.duplicate(true)
 	out["rows"] = Array(canvas.rows)
+	out["bonus"] = _star_threshold()
 	return out
+
+
+## Butin des 3 étoiles enregistré : le seuil choisi, ou tout le butin du niveau (0 dans les réglages).
+func _star_threshold() -> int:
+	var manual := int(data.get("bonus", 0))
+	if manual > 0:
+		return manual
+	var world := GridWorld.from_rows(canvas.rows)
+	return LevelCheck.value(world) if world != null else 0
 
 
 func adventure() -> bool:
@@ -249,6 +263,8 @@ func _refresh_header() -> void:
 	if adventure():
 		var q := int(data.get("quota", 0))
 		text += " · quota %s" % (str(q) if q > 0 else "tout")
+		if int(data.get("bonus", 0)) > 0:
+			text += " · 3★ à %d" % int(data.bonus)
 	var secs := int(data.get("time_s", 0))
 	if secs > 0:
 		@warning_ignore("integer_division")
@@ -261,6 +277,12 @@ func _run_check() -> void:
 	_check = LevelCheck.editor(canvas.rows, int(data.get("quota", 0)) if adventure() else 0, data.rules)
 	var errors: Array = _check.errors
 	var warnings: Array = _check.warnings
+	var stars := int(data.get("bonus", 0))
+	if adventure() and stars > 0 and errors.is_empty():
+		if stars > int(_check.value):
+			warnings.append("3 étoiles impossibles : %d demandés, butin %d." % [stars, int(_check.value)])
+		elif stars < int(data.get("quota", 0)):
+			warnings.append("Seuil des 3 étoiles sous le quota : la sortie suffit.")
 	if errors.is_empty() and warnings.is_empty():
 		_report.text = "Niveau prêt à jouer."
 		_report.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6))
@@ -286,6 +308,8 @@ func save() -> void:
 	if created and UserLevels.is_user_level(path):
 		Achievements.add("levels_created")   # Architecte, Bâtisseur
 		Achievements.save()
+	# De retour au menu de l'éditeur, ce niveau y sera déjà choisi (EditorMenu).
+	Prefs.set_value("editor_chosen" if UserLevels.is_user_level(path) else "editor_template", path)
 	dirty = false
 	_quit_armed = false
 	_save_draft()
@@ -393,6 +417,9 @@ func _open_settings() -> void:
 	if adventure():
 		box.add_child(_stepper("Quota (0 = tout)", int(data.get("quota", 0)), 0, 999, 5, func(v: int) -> void:
 			data["quota"] = v
+			_changed()))
+		box.add_child(_stepper("3 étoiles dès (0 = tout)", int(data.get("bonus", 0)), 0, 9999, 5, func(v: int) -> void:
+			data["bonus"] = v
 			_changed()))
 		box.add_child(_stepper("Vies (0 = 3)", int(data.get("lives", 0)), 0, 9, 1, func(v: int) -> void:
 			data["lives"] = v

@@ -85,14 +85,15 @@ static func is_adventure(rows: Array) -> bool:
 	return false
 
 
-## Enregistre data (rows, name…) dans path ; complète « version » et « bonus » (butin des 3 étoiles).
+## Enregistre data (rows, name…) dans path ; complète « version » et « bonus » (butin des 3 étoiles : tout le
+## butin du niveau, sauf seuil choisi dans l'éditeur, voir EditorScreen.level()).
 ## Renvoie OK ou un code d'erreur.
 static func write(path: String, data: Dictionary) -> int:
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var out := data.duplicate(true)
 	out["version"] = 1
 	var world := GridWorld.from_rows(PackedStringArray(out.rows))
-	if world != null:
+	if world != null and int(out.get("bonus", 0)) <= 0:
 		out["bonus"] = LevelCheck.value(world)
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:

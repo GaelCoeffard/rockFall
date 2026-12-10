@@ -217,6 +217,8 @@ func _notification(what: int) -> void:
 		get_tree().quit()
 	elif current is EditorScreen:
 		(current as EditorScreen).go_back()
+	elif current is EditorMenu:
+		(current as EditorMenu).go_back()   # ferme d'abord la liste des niveaux si elle est ouverte
 	elif current is AdventureMenu or current is OfflineMenu:
 		show_solo()
 	else:
