@@ -600,6 +600,14 @@ func _check_interact_dig() -> void:
 	_act(sim, 1, MinerInput.Action.INTERACT)
 	_expect(sim.world.terrain_at(Vector2i(2, 1)) == Cell.Terrain.EMPTY and sim.miners[0].cell == Vector2i(1, 1),
 		"interaction : creuse la case regardée sans avancer")
+	sim = _sim([
+		"#####",
+		"#1e:#",
+		"#####"])
+	sim.miners[0].facing = R
+	_act(sim, 1, MinerInput.Action.INTERACT)
+	_expect(_obj(sim, 2, 1) == Cell.Obj.NONE and sim.miners[0].carried == 3 and sim.miners[0].cell == Vector2i(1, 1),
+		"interaction : ramasse le cristal regardé sans avancer")
 
 
 func _check_dynamite() -> void:

@@ -13,6 +13,8 @@ signal quit_requested
 signal adventure_requested       ## Aventure : retour à la liste des niveaux
 signal editor_requested          ## partie lancée depuis l'éditeur de niveaux : y revenir
 
+const ExitArrow := preload("res://scripts/ui/exit_arrow.gd")
+
 const DEFAULT_CONFIG := {
 	"level": "res://data/levels/demo_01.json",
 	"duration_ticks": GameConfig.RUSH_DURATION_TICKS,
@@ -37,6 +39,7 @@ var touch_pad: TouchPad
 var buttons := {}            ## MinerInput.Action -> ActionButton
 var hud: Control
 var hud_bar: HudBar
+var exit_arrow: ExitArrow      ## Aventure : flèche au bord de l'écran vers la sortie ouverte hors champ
 var timer_label: Label
 var loot_label: Label
 var rank_box: HBoxContainer
@@ -140,6 +143,7 @@ func start() -> void:
 		MinerSkins.by_miner[int(p.get("id", 0))] = int(p.get("look", 0))   # tenue (code MinerSkins)
 	if lights != null:
 		lights.setup(renderer)
+	exit_arrow.setup(world)
 	var s := GameConfig.CELL_PIXELS
 	camera.limit_left = 0
 	camera.limit_top = -s * 3                        # marge pour le HUD
@@ -208,6 +212,8 @@ func _build_ui() -> void:
 	rank_box.position = Vector2(16, 78)
 	rank_box.add_theme_constant_override("separation", 10)
 	hud.add_child(rank_box)
+	exit_arrow = ExitArrow.new()   # sous les commandes tactiles
+	hud.add_child(exit_arrow)
 	var k := Settings.controls_scale()
 	var alpha := Settings.controls_opacity()
 	touch_pad = TouchPad.new()
@@ -692,6 +698,7 @@ func _process(delta: float) -> void:
 	var target := renderer.miner_pos(m) - Vector2(0, s * 1.5)
 	camera.position = camera.position.lerp(target, clampf(delta * 8.0, 0.0, 1.0))
 	camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * renderer.shake
+	_update_exit_arrow(delta, sim, m, vp)
 	@warning_ignore("integer_division")
 	var seconds := (sim.mode.remaining_ticks(sim) + GameConfig.TICK_RATE - 1) / GameConfig.TICK_RATE
 	@warning_ignore("integer_division")
@@ -716,6 +723,27 @@ func _process(delta: float) -> void:
 	var special := buttons[MinerInput.Action.SPECIAL] as ActionButton
 	special.visible = touch_pad.visible and m.special != Cell.Gadget.NONE and m.alive
 	special.set_gadget(m.special)
+
+
+## Porte ouverte hors champ : la flèche du bord montre la sortie la plus proche du mineur suivi.
+func _update_exit_arrow(delta: float, sim: GameSimulation, m: Miner, vp: Vector2) -> void:
+	var target: Variant = null
+	if sim.exit_open and not sim.finished and m.alive and not results.visible and pause_menu == null:
+		var cell: Variant = exit_arrow.nearest(m.cell, sim.world)
+		if cell != null:
+			var s := float(GameConfig.CELL_PIXELS)
+			target = Vector2(cell as Vector2i) * s + Vector2(s, s) * 0.5
+	var inset := SafeArea.insets(get_viewport())
+	var top := inset.position.y + HudBar.HEIGHT - 24.0   # bas visible du bandeau
+	var bottom := vp.y - inset.size.y
+	# Au-dessus des commandes tactiles, pour ne pas les masquer.
+	if touch_pad.visible:
+		bottom = minf(bottom, touch_pad.home.y - 8.0)   # position de repos (le pavé flottant se déplace)
+	for c: ActionButton in buttons.values():
+		if c.visible:
+			bottom = minf(bottom, c.position.y - 8.0)
+	var area := Rect2(inset.position.x, top, vp.x - inset.position.x - inset.size.x, maxf(bottom - top, 200.0))
+	exit_arrow.update_arrow(delta, target, area)
 
 
 ## Profilage sur téléphone : images/s, temps d'une image et appels de dessin, deux fois par seconde.

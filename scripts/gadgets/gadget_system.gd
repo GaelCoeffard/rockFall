@@ -33,7 +33,8 @@ static func use(sim: GameSimulation, m: Miner, action: int) -> void:
 			use_special(sim, m)
 
 
-## Retire un support (case regardée, sinon sa propre case) ou creuse la case regardée sans avancer.
+## Retire un support (case regardée, sinon sa propre case), ramasse le cristal regardé ou creuse la case
+## regardée, toujours sans avancer (comme le « snap » de Boulder Dash).
 static func _interact(sim: GameSimulation, m: Miner) -> void:
 	var w := sim.world
 	var target := m.cell + Cell.DIR_VECTORS[m.facing]
@@ -43,6 +44,13 @@ static func _interact(sim: GameSimulation, m: Miner) -> void:
 			m.supports += 1
 			sim.emit("support_removed", {"miner": m.id, "cell": c})
 			return
+	if not w.in_bounds(target):
+		return
+	var o := w.obj_at(target)
+	if Cell.is_crystal(o):
+		w.clear_object(target)
+		LootSystem.collect(sim, m, target, o)
+		return
 	if w.terrain_at(target) == Cell.Terrain.DIRT:
 		w.set_terrain(target, Cell.Terrain.EMPTY)
 		sim.emit("dig", {"miner": m.id, "cell": target})
