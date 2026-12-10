@@ -137,9 +137,41 @@ func _process(_delta: float) -> bool:
 			_expect(b != null and b.get_data() == _before.get_data(), "original sauvegardé (%s)" % backup)
 			_expect(FileAccess.get_file_as_string(out.path_join("output/skins_sauvegardes/journal.txt")).contains("2 px à gauche"),
 				"journal : décalage noté")
-		52:
+		50:
+			# Seuil d'étoiles : tenue viking (25) -> 27, écrit dans la copie de test de miner_skins.gd
+			var src := FileAccess.get_file_as_string("res://scripts/rendering/miner_skins.gd")
+			var out := SkinEditor.replace_stars(src, "costume", "viking", 27)
+			_expect(out.contains('"id": "viking", "name": "Viking", "texture": "viking_suit.png", "mask": "viking_suit_mask.png",\n\t\t"body_mask": "viking_body_mask.png", "tints": TINTS, "unlock": ["stars", 27], "old_unlock": ["diff", 1, 1]}'),
+				"replace_stars : viking 27, old_unlock intact")
+			_expect(out.length() == src.length(), "replace_stars : une seule valeur changée")
+			var bonnet := SkinEditor.replace_stars(src, "helmet", "bonnet", 120)
+			_expect(bonnet.contains('"noel_body.png", "tints": TINTS_RED, "solo_tint": ORIGINAL, "unlock": ["stars", 120]')
+				and bonnet.contains('"noel_body_mask.png", "tints": TINTS_RED, "solo_tint": ORIGINAL, "unlock": ["stars", 100]'),
+				"replace_stars : bonnet (chapeau) 120, tenue Père Noël inchangée")
+			_expect(SkinEditor.replace_stars(src, "helmet", "casque", 3) == "", "casque libre : pas de seuil")
+			_ed._gender = 0
+			_ed._costume = 2
+			_ed._helmet = 2
+			_ed._apply_combo()
+		51:
+			var plus: Button = null
+			for b: Node in _ed._unlock_box.find_children("*", "Button", true, false):
+				if (b as Button).text == "+1" and plus == null:
+					plus = b
+			plus.pressed.emit()
+			plus.pressed.emit()
+			_expect(MinerSkins.unlock_of("costume", 2) == ["stars", 27], "seuil viking 27 en mémoire")
+			_expect(not MinerSkins.costume_unlocked(2) or Adventure.total_stars(Adventure.ADVENTURE) >= 27, "déblocage suit le seuil")
+			_ed.save_all()
+			var written := FileAccess.get_file_as_string(ProjectSettings.globalize_path(ROOT).path_join("scripts/rendering/miner_skins.gd"))
+			_expect(written.contains('"unlock": ["stars", 27], "old_unlock": ["diff", 1, 1]'), "seuil écrit dans miner_skins.gd")
+			_scroll(false)
+		53:
+			_shot("skins_4_deblocage.png")
+			MinerSkins.stars_override.clear()
+		54:
 			_ed.go_back()
-		56:
+		58:
 			_expect(cur is EditorMenu, "retour au menu de l'éditeur")
 			print("RESULT ", "OK" if _fails.is_empty() else "FAIL %s" % str(_fails))
 			return true

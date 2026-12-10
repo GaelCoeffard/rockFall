@@ -80,7 +80,7 @@ func _show_item() -> void:
 	t.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
-	var why := HomeKit.text(reason_text(entry.unlock), 26, Color(0.85, 0.83, 0.92))
+	var why := HomeKit.text(reason_text(MinerSkins.unlock_of("costume" if costume else "helmet", int(item.index))), 26, Color(0.85, 0.83, 0.92))
 	why.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(why)

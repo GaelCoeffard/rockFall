@@ -8,6 +8,8 @@ extends Control
 ## le jeu est lancé depuis l'éditeur Godot (res:// est alors le dossier du projet) ; l'original de chaque planche
 ## est d'abord copié dans output/skins_sauvegardes/<date>/ et chaque décalage est noté dans
 ## output/skins_sauvegardes/journal.txt (pour reporter le décalage sur les copies @2x de art/calques_mineur, x2).
+## Déblocage : le seuil d'étoiles d'une tenue ou d'un chapeau (condition ["stars", n]) se règle ici ; Enregistrer
+## l'écrit dans le catalogue de scripts/rendering/miner_skins.gd (donnée du jeu, exportée avec lui).
 ## Pas de class_name (chargé par main.gd avec preload).
 
 signal back_requested
@@ -62,6 +64,8 @@ var _helmet_row: Control
 var _role_row: HBoxContainer
 var _mirror_check: CheckButton
 var _dir_buttons: Array[Button] = []
+var _unlock_box: VBoxContainer
+var _stars_dirty := {}    ## « costume:viking » -> nouveau seuil d'étoiles pas encore écrit dans miner_skins.gd
 
 
 func _ready() -> void:
@@ -127,6 +131,9 @@ func _build_choices(box: VBoxContainer) -> void:
 	box.add_child(_small_selector("Couleur", slots, 0, func(v: Variant) -> void:
 		_slot = int(v)
 		_apply_combo()))
+	_unlock_box = VBoxContainer.new()
+	_unlock_box.add_theme_constant_override("separation", 4)
+	box.add_child(_unlock_box)
 	var dirs := HBoxContainer.new()
 	dirs.add_theme_constant_override("separation", 8)
 	box.add_child(dirs)
@@ -303,6 +310,107 @@ func _lock_mark(kind: String, i: int) -> String:
 	return "" if ok else " (bloqué)"
 
 
+# ---------------------------------------------------------------- déblocage (seuil d'étoiles)
+
+## Lignes « Déblocage » de la tenue et du chapeau affichés : seuil d'étoiles réglable quand la condition est
+## ["stars", n] (écrit dans scripts/rendering/miner_skins.gd par Enregistrer), sinon la condition en clair.
+func _build_unlocks() -> void:
+	for c: Node in _unlock_box.get_children():
+		c.queue_free()
+	var items: Array = []
+	if _costume >= 0:
+		items.append(["costume", _costume])
+	var h := _worn_helmet()
+	if h >= 0 and not (_costume >= 0 and MinerSkins.COSTUMES[_costume].get("full", false)):
+		items.append(["helmet", h])
+	for it: Array in items:
+		var kind: String = it[0]
+		var i: int = it[1]
+		var entry: Dictionary = (MinerSkins.COSTUMES if kind == "costume" else MinerSkins.HELMETS)[i]
+		var u := MinerSkins.unlock_of(kind, i)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		_unlock_box.add_child(row)
+		var cap := UiKit.label("%s :" % entry.name, 22, Color(0.6, 0.85, 1.0))
+		row.add_child(cap)
+		if u.is_empty() or str(u[0]) != "stars":
+			var t := UiKit.label(MinerSkins.unlock_text(u), 20)
+			t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			row.add_child(t)
+			continue
+		var key := MinerSkins.item_key(kind, i)
+		var value := UiKit.label("", 24, UiKit.ACCENT)
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var show := func() -> void:
+			value.text = "%d étoiles%s" % [int(MinerSkins.unlock_of(kind, i)[1]), " *" if _stars_dirty.has(key) else ""]
+		show.call()
+		for d: int in [-5, -1]:
+			row.add_child(_stars_button(d, kind, i, show))
+		row.add_child(value)
+		for d: int in [1, 5]:
+			row.add_child(_stars_button(d, kind, i, show))
+
+
+func _stars_button(d: int, kind: String, i: int, show: Callable) -> Button:
+	var b := _small_button("%+d" % d)
+	b.custom_minimum_size = Vector2(66, 54)
+	b.add_theme_font_size_override("font_size", 22)
+	b.disabled = not can_save()
+	b.pressed.connect(func() -> void:
+		var key := MinerSkins.item_key(kind, i)
+		var n := clampi(int(MinerSkins.unlock_of(kind, i)[1]) + d, 1, 999)
+		MinerSkins.stars_override[key] = n
+		_stars_dirty[key] = n
+		show.call()
+		_set_status("Seuil d'étoiles changé (pas encore enregistré) : appuie sur Enregistrer."))
+	return b
+
+
+## Remplace le seuil d'étoiles de l'élément id dans le catalogue (COSTUMES ou HELMETS) du texte de
+## miner_skins.gd : seulement le "unlock": ["stars", n] de cette entrée (pas old_unlock). "" si introuvable.
+static func replace_stars(src: String, kind: String, id: String, n: int) -> String:
+	var start := src.find("const COSTUMES := [" if kind == "costume" else "const HELMETS := [")
+	if start < 0:
+		return ""
+	var at := src.find('{"id": "%s"' % id, start)
+	if at < 0:
+		return ""
+	var next := src.find('{"id": ', at + 1)
+	var re := RegEx.create_from_string('(?<!old_)"unlock": \\["stars", (\\d+)\\]')
+	var m := re.search(src, at, next if next >= 0 else -1)
+	if m == null:
+		return ""
+	return src.substr(0, m.get_start(1)) + str(n) + src.substr(m.get_end(1))
+
+
+func _save_stars() -> String:
+	if _stars_dirty.is_empty():
+		return ""
+	var res_path := "res://scripts/rendering/miner_skins.gd"
+	var file := _out_path(res_path)
+	var src := FileAccess.get_file_as_string(file if FileAccess.file_exists(file) else ProjectSettings.globalize_path(res_path))
+	var done: Array = []
+	for key: String in _stars_dirty:
+		var kind := key.get_slice(":", 0)
+		var id := key.get_slice(":", 1)
+		var out := replace_stars(src, kind, id, int(_stars_dirty[key]))
+		if out == "":
+			return "Seuil introuvable pour %s dans miner_skins.gd." % key
+		src = out
+		done.append("%s = %d" % [id, int(_stars_dirty[key])])
+	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
+	var f := FileAccess.open(file, FileAccess.WRITE)
+	if f == null:
+		return "Impossible d'écrire miner_skins.gd."
+	f.store_string(src)
+	f.close()
+	_stars_dirty.clear()
+	_build_unlocks()
+	return "Seuils écrits dans miner_skins.gd : %s." % ", ".join(done)
+
+
 # ---------------------------------------------------------------- calques
 
 ## Planches de la combinaison choisie : rôle -> {path, mask (ou "")}. Même choix de fichiers que MinerSkins._bake.
@@ -356,6 +464,7 @@ func _apply_combo() -> void:
 			_edit_role = role
 			_refresh())
 		_role_row.add_child(b)
+	_build_unlocks()
 	var femme := _gender == 1
 	_mat.set_shader_parameter("has_hair", femme)
 	_mat.set_shader_parameter("body", _texture(_layers.body.path))
@@ -632,8 +741,9 @@ func undo_last() -> void:
 func save_all() -> void:
 	if not can_save():
 		return
+	var stars_msg := _save_stars()
 	if _dirty.is_empty():
-		_set_status("Rien à enregistrer.")
+		_set_status(stars_msg if stars_msg != "" else "Rien à enregistrer.")
 		return
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	var backup_root := _out_path(BACKUP_DIR)
@@ -663,8 +773,8 @@ func save_all() -> void:
 	_journal_pending.clear()
 	_dirty.clear()
 	MinerSkins._cache.clear()   # le jeu reprendra les planches (une fois réimportées par l'éditeur Godot)
-	_set_status("Enregistré : %s. Originaux copiés dans output/skins_sauvegardes/%s. Le jeu les verra après la réimport de Godot (revenir dans l'éditeur)."
-		% [", ".join(saved), stamp])
+	_set_status("Enregistré : %s. Originaux copiés dans output/skins_sauvegardes/%s. Le jeu les verra après la réimport de Godot (revenir dans l'éditeur). %s"
+		% [", ".join(saved), stamp, stars_msg])
 	_refresh()
 
 
@@ -681,10 +791,12 @@ func _set_status(t: String) -> void:
 
 ## Retour (bouton, Échap) : demande confirmation s'il reste des décalages pas enregistrés.
 func go_back() -> void:
-	if not _dirty.is_empty() and not _back_armed:
-		_set_status("Des décalages ne sont pas enregistrés : Retour encore une fois pour les abandonner.")
+	if not (_dirty.is_empty() and _stars_dirty.is_empty()) and not _back_armed:
+		_set_status("Des changements ne sont pas enregistrés : Retour encore une fois pour les abandonner.")
 		_back_armed = true
 		return
+	for key: String in _stars_dirty:
+		MinerSkins.stars_override.erase(key)   # seuils abandonnés
 	back_requested.emit()
 
 

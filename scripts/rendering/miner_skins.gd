@@ -39,6 +39,9 @@ const COSTUMES := [
 	## Père Noël (09/12) : dessiné en rouge (TINTS_RED), corps de base masqué sous le menton comme le viking.
 	{"id": "noel", "name": "Père Noël", "texture": "noel_suit.png", "mask": "noel_suit_mask.png",
 		"body_mask": "noel_body_mask.png", "tints": TINTS_RED, "solo_tint": ORIGINAL, "unlock": ["stars", 100]},
+	## Dinosaure (10/12) : grenouillère dessinée en vert (TINTS_GREEN), corps de base masqué sous le menton.
+	{"id": "dino", "name": "Dinosaure", "texture": "dino_suit.png", "mask": "dino_suit_mask.png",
+		"body_mask": "dino_body_mask.png", "tints": TINTS_GREEN, "solo_tint": ORIGINAL, "unlock": ["stars", 120]},
 ]
 const HELMETS := [
 	{"id": "casque", "name": "Casque à lampe", "texture": "helmet.png", "mask": "helmet_mask.png",
@@ -56,6 +59,10 @@ const HELMETS := [
 		"old_unlock": ["diff", 5, 1]},
 	{"id": "bonnet", "name": "Bonnet de Noël", "texture": "noel_hat.png", "mask": "noel_hat_mask.png",
 		"body": "noel_body.png", "tints": TINTS_RED, "solo_tint": ORIGINAL, "unlock": ["stars", 100]},
+	## Capuche du dinosaure (10/12) : le visage reste visible dans la gueule ; les cheveux du corps sont coupés
+	## hors de la capuche.
+	{"id": "capuche", "name": "Capuche de dinosaure", "texture": "dino_hat.png", "mask": "dino_hat_mask.png",
+		"body": "dino_body.png", "tints": TINTS_GREEN, "solo_tint": ORIGINAL, "unlock": ["stars", 120]},
 ]
 ## Corps (09/12) : homme ou femme. Les planches de la femme sont dans femme/ (mêmes cases que le mineur) :
 ## body_<couvre-chef>.png (cheveux coupés à sa forme, body_nue.png tête nue), hair_<couvre-chef>.png (cheveux
@@ -104,6 +111,13 @@ const TINTS_RED := [
 	Vector4(112.0 / 360.0, 0.95, 0.0, 0.95),
 	Vector4(46.0 / 360.0, 1.1, 0.25, 0.9),
 ]
+## Pour une zone verte (dinosaure) en multijoueur : bleu, rouge, vert (couleurs d'origine), jaune.
+const TINTS_GREEN := [
+	Vector4(216.0 / 360.0, 1.0, 0.08, 1.25),
+	Vector4(2.0 / 360.0, 1.15, 0.06, 1.25),
+	Vector4(-1.0, 1.0, 0.0, 1.0),
+	Vector4(47.0 / 360.0, 1.2, 0.25, 1.1),
+]
 
 ## Correspondance avec l'ancienne vignette carrée de 128 px : le personnage y mesurait 115 px (pieds à
 ## y = 121) ; il mesure 131 px ici (pieds à y = 151, casque à y = 20). BASE_SCALE donne la même hauteur que
@@ -120,6 +134,8 @@ static var _shader: Shader
 static var by_miner := {}
 ## Partie en cours à un seul joueur (rempli par GameScreen) : les mineurs y sont dessinés en place SOLO.
 static var solo_game := false
+## Seuils d'étoiles changés dans l'éditeur de skins (PC) : « costume:viking » -> n (voir unlock_of()).
+static var stars_override := {}
 
 
 ## Code de tenue (costume, couvre-chef, corps) : c'est lui qui est enregistré pour chaque joueur (« look »)
@@ -202,12 +218,22 @@ static func _migrate() -> void:
 	Prefs.set_value("helmet", skin if skin < 4 else 0)
 
 
+## Condition de déblocage d'un élément (kind « costume » ou « helmet ») : celle du catalogue, ou le seuil
+## d'étoiles réglé dans l'éditeur de skins pendant cette session (stars_override, écrit aussi dans ce fichier).
+static func unlock_of(kind: String, i: int) -> Array:
+	var u: Array = (COSTUMES if kind == "costume" else HELMETS)[i].unlock
+	var key := item_key(kind, i)
+	if stars_override.has(key) and not u.is_empty() and str(u[0]) == "stars":
+		return ["stars", int(stars_override[key])]
+	return u
+
+
 static func costume_unlocked(i: int) -> bool:
-	return unlocked(COSTUMES[i].unlock) or _earned().has(item_key("costume", i))
+	return unlocked(unlock_of("costume", i)) or _earned().has(item_key("costume", i))
 
 
 static func helmet_unlocked(i: int) -> bool:
-	return unlocked(HELMETS[i].unlock) or _earned().has(item_key("helmet", i))
+	return unlocked(unlock_of("helmet", i)) or _earned().has(item_key("helmet", i))
 
 
 ## Clé d'un élément dans la liste des éléments gagnés : « costume:viking », « helmet:cornes ».
@@ -227,7 +253,7 @@ static func _earned() -> Array:
 		var cat: Array = COSTUMES if kind == "costume" else HELMETS
 		for i in cat.size():
 			var old: Array = cat[i].get("old_unlock", [])
-			if unlocked(cat[i].unlock) or (not old.is_empty() and unlocked(old)):
+			if unlocked(unlock_of(kind, i)) or (not old.is_empty() and unlocked(old)):
 				list.append(item_key(kind, i))
 	Prefs.set_value("outfits", list)
 	return list
@@ -243,7 +269,7 @@ static func new_unlocks() -> Array:
 		var cat: Array = COSTUMES if kind == "costume" else HELMETS
 		for i in cat.size():
 			var key := item_key(kind, i)
-			if list.has(key) or not unlocked(cat[i].unlock):
+			if list.has(key) or not unlocked(unlock_of(kind, i)):
 				continue
 			list.append(key)
 			if not cat[i].get("hidden", false):

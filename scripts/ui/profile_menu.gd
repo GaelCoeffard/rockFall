@@ -273,9 +273,9 @@ func _update_hint() -> void:
 	var h: Dictionary = MinerSkins.HELMETS[MinerSkins.helmet_of(MinerSkins.code(_costume, _helmet))]
 	var lines := []
 	if not MinerSkins.costume_unlocked(_costume):
-		lines.append("%s : %s." % [c.name, MinerSkins.unlock_text(c.unlock)])
+		lines.append("%s : %s." % [c.name, MinerSkins.unlock_text(MinerSkins.unlock_of("costume", _costume))])
 	if not full and not MinerSkins.helmet_unlocked(_helmet):
-		lines.append("%s : %s." % [h.name, MinerSkins.unlock_text(h.unlock)])
+		lines.append("%s : %s." % [h.name, MinerSkins.unlock_text(MinerSkins.unlock_of("helmet", MinerSkins.HELMETS.find(h)))])
 	if lines.is_empty():
 		lines.append("%s, %s" % [c.name, h.name.to_lower()] if not full else "%s (tenue complète, avec son casque)" % c.name)
 	_hint.text = "\n".join(lines)
