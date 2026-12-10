@@ -79,8 +79,8 @@ func _initialize() -> void:
 	_check("astronaute annoncé sans son casque", news.any(func(n: Dictionary) -> bool:
 		return n.kind == "costume" and n.index == 4) and not news.any(func(n: Dictionary) -> bool:
 		return n.kind == "helmet" and n.index == 4))
-	# 120 étoiles : dinosaure (voir dino_shots.gd), pour que tout soit gagné
-	for f: String in adv_files.slice(0, 10):
+	# 140 étoiles : dinosaure (120, voir dino_shots.gd) et super-héros (140, hero_shots.gd), pour que tout soit gagné
+	for f: String in adv_files.slice(0, 20):
 		all[f] = 3
 	Prefs.set_value(Adventure.ADVENTURE, all)
 	MinerSkins.new_unlocks()

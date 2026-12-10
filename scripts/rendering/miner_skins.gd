@@ -42,6 +42,10 @@ const COSTUMES := [
 	## Dinosaure (10/12) : grenouillère dessinée en vert (TINTS_GREEN), corps de base masqué sous le menton.
 	{"id": "dino", "name": "Dinosaure", "texture": "dino_suit.png", "mask": "dino_suit_mask.png",
 		"body_mask": "dino_body_mask.png", "tints": TINTS_GREEN, "solo_tint": ORIGINAL, "unlock": ["stars", 120]},
+	## Super-héros (10/12) : combinaison bleue (recolorée comme le mineur, TINTS), gants, bottes et cape
+	## tricolores gardés ; corps de base masqué sous le menton. Masque des yeux à part (couvre-chef « masque »).
+	{"id": "hero", "name": "Super-héros", "texture": "hero_suit.png", "mask": "hero_suit_mask.png",
+		"body_mask": "hero_body_mask.png", "tints": TINTS, "unlock": ["stars", 140]},
 ]
 const HELMETS := [
 	{"id": "casque", "name": "Casque à lampe", "texture": "helmet.png", "mask": "helmet_mask.png",
@@ -63,6 +67,10 @@ const HELMETS := [
 	## hors de la capuche.
 	{"id": "capuche", "name": "Capuche de dinosaure", "texture": "dino_hat.png", "mask": "dino_hat_mask.png",
 		"body": "dino_body.png", "tints": TINTS_GREEN, "solo_tint": ORIGINAL, "unlock": ["stars", 120]},
+	## Masque de super-héros (10/12) : posé sur les yeux, coiffure entière (bare : corps tête nue, pour la femme
+	## body_nue/hair_nue). Dernière place libre : le code look ne garde que 8 couvre-chefs (costume * 8 + couvre-chef).
+	{"id": "masque", "name": "Masque de super-héros", "texture": "hero_hat.png", "mask": "hero_hat_mask.png",
+		"body": "body_bare.png", "bare": true, "tints": TINTS, "unlock": ["stars", 140]},
 ]
 ## Corps (09/12) : homme ou femme. Les planches de la femme sont dans femme/ (mêmes cases que le mineur) :
 ## body_<couvre-chef>.png (cheveux coupés à sa forme, body_nue.png tête nue), hair_<couvre-chef>.png (cheveux
@@ -381,7 +389,7 @@ static func _bake(slot: int, costume: int, helmet: int, body_id := 0) -> Texture
 	# (teinte de peau : body_id / GENDERS.size(), à brancher ici quand il y en aura plusieurs)
 	var body: Texture2D
 	if femme:
-		var hid: String = "nue" if bare else str(HELMETS[helmet].id)
+		var hid: String = "nue" if bare or HELMETS[helmet].get("bare", false) else str(HELMETS[helmet].id)
 		body = load(dir + "body_%s.png" % hid)
 		mat.set_shader_parameter("hair", load(dir + "hair_%s.png" % hid))
 		mat.set_shader_parameter("has_hair", true)

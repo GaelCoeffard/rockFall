@@ -421,7 +421,7 @@ static func layers_for(gender: int, costume: int, helmet: int) -> Dictionary:
 	var bare := helmet < 0 or helmet >= MinerSkins.HELMETS.size()
 	var has_suit := costume >= 0 and costume < MinerSkins.COSTUMES.size()
 	if femme:
-		var hid: String = "nue" if bare else str(MinerSkins.HELMETS[helmet].id)
+		var hid: String = "nue" if bare or MinerSkins.HELMETS[helmet].get("bare", false) else str(MinerSkins.HELMETS[helmet].id)
 		out["body"] = {"path": dir + "body_%s.png" % hid, "mask": ""}
 		out["hair"] = {"path": dir + "hair_%s.png" % hid, "mask": ""}
 	else:
