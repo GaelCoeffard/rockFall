@@ -154,6 +154,11 @@ static func clear_draft() -> void:
 
 # --- Parties ------------------------------------------------------------------------------------------------
 
+## Skin imposé pour tester un niveau depuis l'éditeur (PC), -1 : celui du profil. Voir EditorScreen._skin_settings().
+static func test_look() -> int:
+	return int(Prefs.get_value("editor_test_look", -1))
+
+
 ## Configuration de GameScreen pour jouer le niveau path. back : « edit » (retour dans l'éditeur, brouillon) ou
 ## « list » (retour à la liste « Mes niveaux »). Aventure s'il y a une sortie (sans enregistrer d'étoiles), sinon
 ## une Ruée avec un bot Normal sur chacun des autres départs.
@@ -161,12 +166,18 @@ static func play_config(path: String, back: String) -> Dictionary:
 	var data := LevelData.load_json(path)
 	var rows: PackedStringArray = data.get("rows", PackedStringArray())
 	var nick := str(Prefs.get_value("name", "Mineur"))
-	var players := [{"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": MinerSkins.selected()}]
+	# Test depuis l'éditeur sur PC : skin choisi dans les réglages (tous, même bloqués), porté aussi par les bots.
+	var forced := test_look() if back == "edit" and OS.has_feature("pc") else -1
+	var players := [{"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1,
+		"look": forced if forced >= 0 else MinerSkins.selected()}]
 	var adventure := is_adventure(Array(rows))
 	if not adventure:
 		var world := GridWorld.from_rows(rows)
 		for i in range(1, world.spawns.size() if world != null else 1):
-			players.append({"id": -(i + 1), "name": "Bot %s" % BotController.LEVEL_NAMES[1], "bot": 1})
+			var bot := {"id": -(i + 1), "name": "Bot %s" % BotController.LEVEL_NAMES[1], "bot": 1}
+			if forced >= 0:
+				bot["look"] = forced
+			players.append(bot)
 	var secs := int(data.get("time_s", 0))
 	if secs <= 0:
 		secs = 150 if adventure else 300

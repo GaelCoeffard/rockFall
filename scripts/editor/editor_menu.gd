@@ -6,6 +6,7 @@ extends Control
 signal back_requested
 signal edit_requested(source: Dictionary)
 signal play_requested(config: Dictionary)
+signal skins_requested   ## PC : éditeur de skins (scripts/editor/skin_editor.gd)
 
 var _type := true            ## nouveau niveau : Aventure (sortie X) ou multijoueur
 var _size := 0               ## index dans UserLevels.SIZES
@@ -125,6 +126,10 @@ func _ready() -> void:
 			DirAccess.make_dir_recursive_absolute(UserLevels.DIR)
 			OS.shell_open(ProjectSettings.globalize_path(UserLevels.DIR)))
 		bottom.add_child(folder)
+		var skins := UiKit.button("Skins")
+		skins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		skins.pressed.connect(func() -> void: skins_requested.emit())
+		bottom.add_child(skins)
 	var back := UiKit.button("Retour")
 	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.pressed.connect(func() -> void: back_requested.emit())

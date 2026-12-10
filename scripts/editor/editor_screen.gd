@@ -464,11 +464,71 @@ func _open_settings() -> void:
 		full.text = "Tout est bon : butin %d." % int(_check.value) if lines.is_empty() else "\n".join(lines))
 	box.add_child(check)
 	box.add_child(full)
+	if OS.has_feature("pc"):
+		_skin_settings(box)
 	if UserLevels.official_allowed():
 		_official_settings(box)
 	var close := UiKit.button("Fermer", true)
 	close.pressed.connect(_close_settings)
 	box.add_child(close)
+
+
+## Sur PC : skin du mineur pour « Tester » (Prefs « editor_test_look », -1 = celui du profil), tous les
+## costumes et couvre-chefs, même pas encore débloqués. Les bots d'un niveau multijoueur le portent aussi
+## (vérifier les 4 couleurs). Voir UserLevels.play_config().
+func _skin_settings(box: VBoxContainer) -> void:
+	box.add_child(UiKit.label("Skin pour tester (PC)", 30, Color(0.6, 0.85, 1.0)))
+	var saved := UserLevels.test_look()
+	var look := saved if saved >= 0 else MinerSkins.selected()
+	var st := {"on": saved >= 0, "gender": MinerSkins.gender_of(look), "costume": MinerSkins.costume_of(look),
+		"helmet": MinerSkins.helmet_of(look)}
+	var helmets := []
+	for i in MinerSkins.HELMETS.size():
+		if not MinerSkins.HELMETS[i].get("hidden", false):
+			helmets.append([MinerSkins.HELMETS[i].name, i])
+	if helmets.all(func(h: Array) -> bool: return int(h[1]) != int(st.helmet)):
+		st.helmet = 0
+	var preview := Control.new()
+	preview.custom_minimum_size = Vector2(0, 330)
+	var current := func() -> int:
+		return MinerSkins.code(int(st.costume), int(st.helmet), MinerSkins.body_code(int(st.gender)))
+	var store := func() -> void:
+		Prefs.set_value("editor_test_look", current.call() if st.on else -1)
+		preview.queue_redraw()
+	box.add_child(UiKit.selector("Skin", [["Mon profil", false], ["Au choix", true]], 1 if st.on else 0,
+		func(v: Variant) -> void:
+			st.on = bool(v)
+			store.call()))
+	box.add_child(UiKit.selector("Corps", MinerSkins.GENDERS.map(func(g: Dictionary) -> Array:
+		return [g.name, MinerSkins.GENDERS.find(g)]), int(st.gender), func(v: Variant) -> void:
+			st.gender = int(v)
+			store.call()))
+	box.add_child(UiKit.selector("Tenue", MinerSkins.COSTUMES.map(func(c: Dictionary) -> Array:
+		return [c.name, MinerSkins.COSTUMES.find(c)]), int(st.costume), func(v: Variant) -> void:
+			st.costume = int(v)
+			store.call()))
+	var hi := 0
+	for i in helmets.size():
+		if int(helmets[i][1]) == int(st.helmet):
+			hi = i
+	box.add_child(UiKit.selector("Chapeau", helmets, hi, func(v: Variant) -> void:
+		st.helmet = int(v)
+		store.call()))
+	# Aperçu : les 4 directions qui marchent (couleurs du solo), puis face dans les 4 couleurs des joueurs.
+	preview.draw.connect(func() -> void:
+		var lk: int = current.call() if st.on else MinerSkins.selected()
+		var frame := int(Time.get_ticks_msec() / 160.0) % 4
+		var w := preview.size.x / 4.0
+		for i in 4:
+			MinerSkins.draw(preview, MinerSkins.skin_texture(MinerSkins.SOLO, lk), frame, i,
+				Vector2(w * (i + 0.5), 80), 130.0)
+			MinerSkins.draw(preview, MinerSkins.skin_texture(i, lk), frame, 0, Vector2(w * (i + 0.5), 245), 130.0))
+	var tick := Timer.new()
+	tick.wait_time = 0.16
+	tick.autostart = true
+	tick.timeout.connect(preview.queue_redraw)
+	preview.add_child(tick)
+	box.add_child(preview)
 
 
 ## Mode développeur (jeu lancé depuis l'éditeur Godot) : chapitre, et enregistrement comme niveau de l'Aventure.

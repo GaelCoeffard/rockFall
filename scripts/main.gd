@@ -91,7 +91,15 @@ func show_editor_menu() -> void:
 	menu.back_requested.connect(show_main_menu)
 	menu.edit_requested.connect(show_editor)
 	menu.play_requested.connect(start_game)
+	menu.skins_requested.connect(show_skin_editor)
 	_swap(menu)
+
+
+## PC : éditeur de skins (voir les animations, décaler une image d'un calque).
+func show_skin_editor() -> void:
+	var editor: Control = preload("res://scripts/editor/skin_editor.gd").new()
+	editor.back_requested.connect(show_editor_menu)
+	_swap(editor)
 
 
 func show_editor(source: Dictionary) -> void:
@@ -217,6 +225,8 @@ func _notification(what: int) -> void:
 		get_tree().quit()
 	elif current is EditorScreen:
 		(current as EditorScreen).go_back()
+	elif current != null and current.get_script() == preload("res://scripts/editor/skin_editor.gd"):
+		current.call("go_back")   # demande confirmation s'il reste des décalages pas enregistrés
 	elif current is EditorMenu:
 		(current as EditorMenu).go_back()   # ferme d'abord la liste des niveaux si elle est ouverte
 	elif current is AdventureMenu or current is OfflineMenu:
