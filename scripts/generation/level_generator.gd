@@ -13,6 +13,13 @@ extends RefCounted
 ## gadgets (autant par quart) → tassement (aucun objet ne doit tomber ni rouler au départ) → créatures.
 ## LevelValidator contrôle ensuite la grotte ; si elle est refusée, on recommence avec une graine dérivée.
 
+## Noms des grottes, pour l'outil d'extraction (tools/i18n_extract.gd) : traduits à l'affichage (Lang.level).
+static func _i18n() -> void:
+	Lang.mark("Grotte aléatoire")
+	Lang.mark("Petite grotte aléatoire")
+	Lang.mark("Grande grotte aléatoire")
+
+
 ## Réglages par défaut ; chaque préréglage en remplace une partie. Densités en %.
 const DEFAULTS := {
 	"name": "Grotte aléatoire",

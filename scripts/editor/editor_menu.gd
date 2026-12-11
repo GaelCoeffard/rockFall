@@ -32,20 +32,20 @@ func _ready() -> void:
 	UiKit.background(self)
 	var box := UiKit.column(self, 12)
 	_main_box = box
-	box.add_child(UiKit.title("Éditeur", 60))
+	box.add_child(UiKit.title(Lang.t("Éditeur"), 60))
 	var draft := UserLevels.load_draft()
 	if not draft.is_empty() and bool(draft.get("_dirty", false)):
-		var resume := UiKit.button("Reprendre : %s" % str(draft.get("name", "brouillon")), true)
+		var resume := UiKit.button(Lang.t("Reprendre : %s") % str(draft.get("name", "brouillon")), true)
 		resume.clip_text = true
 		resume.pressed.connect(func() -> void: edit_requested.emit({"draft": true}))
 		box.add_child(resume)
-	box.add_child(UiKit.label("Nouveau niveau", 30, Color(0.6, 0.85, 1.0)))
-	box.add_child(UiKit.selector("Type", [["Aventure", true], ["Multijoueur", false]], 0 if _type else 1,
+	box.add_child(UiKit.label(Lang.t("Nouveau niveau"), 30, Color(0.6, 0.85, 1.0)))
+	box.add_child(UiKit.selector(Lang.t("Type"), [[Lang.t("Aventure"), true], [Lang.t("Multijoueur"), false]], 0 if _type else 1,
 		func(v: Variant) -> void: _type = bool(v)))
-	box.add_child(UiKit.selector("Taille", UserLevels.SIZES.map(func(s: Array) -> Array: return [s[0], UserLevels.SIZES.find(s)]),
+	box.add_child(UiKit.selector(Lang.t("Taille"), UserLevels.SIZES.map(func(s: Array) -> Array: return [s[0], UserLevels.SIZES.find(s)]),
 		_size, func(v: Variant) -> void: _size = int(v)))
 	_sections = _templates()
-	_options = [["(grotte vide)", ""]]
+	_options = [[Lang.t("(grotte vide)"), ""]]
 	for sec: Array in _sections:
 		for e: Array in sec[1]:
 			_options.append([_long_label(str(sec[0]), str(e[0])), e[1]])
@@ -56,20 +56,20 @@ func _ready() -> void:
 	var create_row := HBoxContainer.new()
 	create_row.add_theme_constant_override("separation", 10)
 	box.add_child(create_row)
-	var create := UiKit.button("Créer", true)
+	var create := UiKit.button(Lang.t("Créer"), true)
 	create.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	create.pressed.connect(_create)
 	create_row.add_child(create)
 	if UserLevels.official_allowed():
 		# Lancé depuis l'éditeur Godot : on peut retoucher directement un niveau livré avec le jeu.
-		_original = UiKit.button("Modifier l'original")
+		_original = UiKit.button(Lang.t("Modifier l'original"))
 		_original.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_original.disabled = _template == ""
 		_original.pressed.connect(func() -> void:
 			if _template != "":
 				edit_requested.emit({"path": _template}))
 		create_row.add_child(_original)
-	box.add_child(UiKit.label("Mes niveaux", 30, Color(0.6, 0.85, 1.0)))
+	box.add_child(UiKit.label(Lang.t("Mes niveaux"), 30, Color(0.6, 0.85, 1.0)))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -87,7 +87,7 @@ func _ready() -> void:
 		if data.is_empty():
 			continue
 		var rows: PackedStringArray = data.rows
-		var b := UiKit.button("%s  ·  %s" % [data.name, "Aventure" if UserLevels.is_adventure(Array(rows)) else "Multi"])
+		var b := UiKit.button("%s  ·  %s" % [data.name, Lang.t("Aventure") if UserLevels.is_adventure(Array(rows)) else Lang.t("Multi")])
 		b.custom_minimum_size = Vector2(0, 76)
 		b.add_theme_font_size_override("font_size", 28)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -99,7 +99,7 @@ func _ready() -> void:
 		list.add_child(b)
 		if f == remembered:
 			remembered_button = b
-	_info = UiKit.label("Aucun niveau pour l'instant : crée le premier !" if files.is_empty() else "Choisis un niveau.", 24)
+	_info = UiKit.label(Lang.t("Aucun niveau pour l'instant : crée le premier !") if files.is_empty() else Lang.t("Choisis un niveau."), 24)
 	_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(_info)
@@ -107,12 +107,12 @@ func _ready() -> void:
 	_actions.add_theme_constant_override("separation", 10)
 	_actions.visible = false
 	box.add_child(_actions)
-	for spec: Array in [["Modifier", true, _edit], ["Jouer", false, _play]]:
+	for spec: Array in [[Lang.t("Modifier"), true, _edit], [Lang.t("Jouer"), false, _play]]:
 		var b := UiKit.button(spec[0], spec[1])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(spec[2])
 		_actions.add_child(b)
-	_delete = UiKit.button("Supprimer")
+	_delete = UiKit.button(Lang.t("Supprimer"))
 	_delete.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_delete.pressed.connect(_remove)
 	_actions.add_child(_delete)
@@ -120,17 +120,17 @@ func _ready() -> void:
 	bottom.add_theme_constant_override("separation", 10)
 	box.add_child(bottom)
 	if OS.has_feature("pc"):
-		var folder := UiKit.button("Dossier")
+		var folder := UiKit.button(Lang.t("Dossier"))
 		folder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		folder.pressed.connect(func() -> void:
 			DirAccess.make_dir_recursive_absolute(UserLevels.DIR)
 			OS.shell_open(ProjectSettings.globalize_path(UserLevels.DIR)))
 		bottom.add_child(folder)
-		var skins := UiKit.button("Skins")
+		var skins := UiKit.button(Lang.t("Skins"))
 		skins.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		skins.pressed.connect(func() -> void: skins_requested.emit())
 		bottom.add_child(skins)
-	var back := UiKit.button("Retour")
+	var back := UiKit.button(Lang.t("Retour"))
 	back.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	back.pressed.connect(func() -> void: back_requested.emit())
 	bottom.add_child(back)
@@ -153,7 +153,7 @@ func go_back() -> void:
 func _template_row() -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
-	var cap := UiKit.label("Niveau", 30)
+	var cap := UiKit.label(Lang.t("Niveau"), 30)
 	cap.custom_minimum_size = Vector2(150, 0)
 	row.add_child(cap)
 	var prev := UiKit.button("<")
@@ -169,7 +169,7 @@ func _template_row() -> HBoxContainer:
 	_template_label.add_theme_color_override("font_pressed_color", UiKit.ACCENT)
 	_template_label.clip_text = true
 	_template_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_template_label.tooltip_text = "Voir tous les niveaux"
+	_template_label.tooltip_text = Lang.t("Voir tous les niveaux")
 	_template_label.pressed.connect(_open_picker)
 	row.add_child(_template_label)
 	var next := UiKit.button(">")
@@ -206,7 +206,7 @@ func _refresh_template() -> void:
 
 
 static func _long_label(section: String, short: String) -> String:
-	return "%s %s" % [section, short] if section in Adventure.TITLES.values() else short
+	return "%s %s" % [section, short] if section in Adventure.TITLES.values().map(Lang.t) else short
 
 
 ## Liste complète des niveaux du jeu, groupés par section, avec des raccourcis vers chaque section.
@@ -232,7 +232,7 @@ func _open_picker() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
-	box.add_child(UiKit.title("Choisir un niveau", 44))
+	box.add_child(UiKit.title(Lang.t("Choisir un niveau"), 44))
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 8)
 	box.add_child(tabs)
@@ -246,7 +246,7 @@ func _open_picker() -> void:
 	list.add_theme_constant_override("separation", 6)
 	scroll.add_child(list)
 	var current: Button = null
-	var empty := _picker_item("(grotte vide)", "")
+	var empty := _picker_item(Lang.t("(grotte vide)"), "")
 	list.add_child(empty)
 	if _template == "":
 		current = empty
@@ -268,7 +268,7 @@ func _open_picker() -> void:
 			list.add_child(item)
 			if str(e[1]) == _template:
 				current = item
-	var close := UiKit.button("Fermer")
+	var close := UiKit.button(Lang.t("Fermer"))
 	close.custom_minimum_size = Vector2(0, 80)
 	close.pressed.connect(_close_picker)
 	box.add_child(close)
@@ -337,18 +337,18 @@ func _templates() -> Array:
 		var entries := []
 		var levels := Adventure.levels(t)
 		for i in levels.size():
-			entries.append(["%d · %s" % [i + 1, LevelData.load_json(levels[i]).name], levels[i]])
-		out.append([Adventure.TITLES[t], entries])
+			entries.append(["%d · %s" % [i + 1, Lang.level(str(LevelData.load_json(levels[i]).name))], levels[i]])
+		out.append([Lang.t(Adventure.TITLES[t]), entries])
 	var series := []
 	for f: String in LevelData.series_files():
-		series.append([LevelData.load_json(f).name, f])
-	out.append(["Séries", series])
+		series.append([Lang.level(str(LevelData.load_json(f).name)), f])
+	out.append([Lang.t("Séries"), series])
 	var caves := []
 	for entry: Array in LevelData.menu_entries():
 		var value := str(entry[1])
 		if value.ends_with(".json"):
-			caves.append([entry[0], value])
-	out.append(["Grottes", caves])
+			caves.append([Lang.level(str(entry[0])), value])
+	out.append([Lang.t("Grottes"), caves])
 	return out
 
 
@@ -358,7 +358,7 @@ func _create() -> void:
 	var data: Dictionary
 	if _template != "":
 		data = UserLevels.read(_template)
-		data["name"] = "Copie de %s" % str(data.get("name", "niveau"))
+		data["name"] = Lang.t("Copie de %s") % Lang.level(str(data.get("name", Lang.t("niveau"))))
 		for k in ["series", "series_name", "series_index", "difficulty", "chapter", "generator"]:
 			data.erase(k)
 	else:
@@ -371,16 +371,16 @@ func _choose(path: String) -> void:
 	_chosen = path
 	Prefs.set_value("editor_chosen", path)
 	_delete_armed = false
-	_delete.text = "Supprimer"
+	_delete.text = Lang.t("Supprimer")
 	var data := LevelData.load_json(path)
 	var rows: PackedStringArray = data.rows
 	var world := GridWorld.from_rows(rows)
-	var info := "%s\n%d × %d" % [data.name, rows[0].length(), rows.size()]
+	var info := "%s\n%d × %d" % [Lang.level(str(data.name)), rows[0].length(), rows.size()]
 	if world != null:
-		info += "  ·  butin %d  ·  %d départ%s" % [LevelCheck.value(world), world.spawns.size(),
-			"s" if world.spawns.size() > 1 else ""]
+		info += "  ·  " + Lang.t("butin %d") % LevelCheck.value(world) + "  ·  " + Lang.tn("%d départ", "%d départs",
+			world.spawns.size()) % world.spawns.size()
 	if str(data.hint) != "":
-		info += "\n" + str(data.hint)
+		info += "\n" + Lang.level(str(data.hint))
 	_info.text = info
 	_actions.visible = true
 
@@ -395,7 +395,7 @@ func _play() -> void:
 		return
 	var world := LevelData.load_world(_chosen)
 	if world == null or world.spawns.is_empty():
-		_info.text = "Ce niveau n'a pas de départ : ouvre-le dans l'éditeur."
+		_info.text = Lang.t("Ce niveau n'a pas de départ : ouvre-le dans l'éditeur.")
 		return
 	play_requested.emit(UserLevels.play_config(_chosen, "list"))
 
@@ -405,7 +405,7 @@ func _remove() -> void:
 		return
 	if not _delete_armed:
 		_delete_armed = true
-		_delete.text = "Confirmer"
+		_delete.text = Lang.t("Confirmer")
 		return
 	UserLevels.delete(_chosen)
 	_chosen = ""

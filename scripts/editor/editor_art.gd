@@ -3,7 +3,7 @@ extends RefCounted
 ## Dessin d'une case de l'éditeur de niveaux à partir de son caractère (docs/LEVEL_FORMAT.md), avec les images
 ## du jeu (ArtSet, GadgetArt) : utilisé par la grille (LevelCanvas) et la palette (EditorPalette).
 
-## Palette, dans l'ordre affiché : [caractère, nom].
+## Palette, dans l'ordre affiché : [caractère, nom] (nom traduit par item_name, voir _i18n).
 const ITEMS := [
 	[":", "Terre"], [".", "Vide"], ["#", "Mur"], ["%", "Mur fissuré"], ["M", "Mur magique"], ["~", "Magma"], ["O", "Rocher"],
 	["H", "Étai en bois"], ["E", "Extraction"], ["X", "Sortie (Aventure)"],
@@ -20,7 +20,7 @@ const S := 64.0   ## taille de référence d'une case
 static func item_name(ch: String) -> String:
 	for it: Array in ITEMS:
 		if it[0] == ch:
-			return it[1]
+			return Lang.t(it[1])
 	return ch
 
 
@@ -89,3 +89,37 @@ static func draw_cell(ci: CanvasItem, ch: String, r: Rect2, cell := Vector2i.ZER
 
 static func _sprite(ci: CanvasItem, tex: Texture2D, frame: Rect2, center: Vector2, size: float, tint := Color.WHITE) -> void:
 	ci.draw_texture_rect_region(tex, Rect2(center - Vector2(size, size) * 0.5, Vector2(size, size)), frame, tint)
+
+
+## Noms de la palette (ITEMS), pour l'outil d'extraction (tools/i18n_extract.gd).
+static func _i18n() -> void:
+	Lang.mark("Terre")
+	Lang.mark("Vide")
+	Lang.mark("Mur")
+	Lang.mark("Mur fissuré")
+	Lang.mark("Mur magique")
+	Lang.mark("Magma")
+	Lang.mark("Rocher")
+	Lang.mark("Étai en bois")
+	Lang.mark("Extraction")
+	Lang.mark("Sortie (Aventure)")
+	Lang.mark("Saphir (1)")
+	Lang.mark("Émeraude (3)")
+	Lang.mark("Améthyste (5)")
+	Lang.mark("Rubis (10)")
+	Lang.mark("Cristal solaire (25)")
+	Lang.mark("Caisse d'étais")
+	Lang.mark("Caisse de dynamite")
+	Lang.mark("Caisse mystère")
+	Lang.mark("Caisse bouclier")
+	Lang.mark("Caisse foreuse")
+	Lang.mark("Caisse aimant")
+	Lang.mark("Caisse téléporteur")
+	Lang.mark("Scarabée")
+	Lang.mark("Papillon de cristal")
+	Lang.mark("Chasseur")
+	Lang.mark("Taupe (dans la terre)")
+	Lang.mark("Départ P1")
+	Lang.mark("Départ P2")
+	Lang.mark("Départ P3")
+	Lang.mark("Départ P4")

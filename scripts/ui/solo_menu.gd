@@ -12,28 +12,28 @@ signal back_requested
 
 func _ready() -> void:
 	var box := HomeKit.page(self, 14)
-	box.add_child(HomeKit.title_plate("Solo", "gamepad"))
+	box.add_child(HomeKit.title_plate(Lang.t("Solo"), "gamepad"))
 	box.add_child(HomeKit.flex(1.0))
 
-	var tutorial := _choice("Tutoriel", BevelStyle.Kind.STONE, "pickaxes",
-		"Apprends les règles en 16 grottes : rochers, bêtes, étais, dynamite, magma…")
+	var tutorial := _choice(Lang.t("Tutoriel"), BevelStyle.Kind.STONE, "pickaxes",
+		Lang.t("Apprends les règles en 16 grottes : rochers, bêtes, étais, dynamite, magma…"))
 	_add_stars(tutorial, Adventure.TUTORIAL, BevelStyle.Kind.STONE)
 	tutorial.get_meta("button").pressed.connect(func() -> void: tutorial_requested.emit())
 	box.add_child(tutorial)
 
-	var adventure := _choice("Aventure", BevelStyle.Kind.GREEN, "scroll",
-		"Des grottes à finir une à une, avec des étoiles et des chapeaux à gagner.")
+	var adventure := _choice(Lang.t("Aventure"), BevelStyle.Kind.GREEN, "scroll",
+		Lang.t("Des grottes à finir une à une, avec des étoiles et des chapeaux à gagner."))
 	_add_stars(adventure, Adventure.ADVENTURE, BevelStyle.Kind.GREEN)
 	adventure.get_meta("button").pressed.connect(func() -> void: adventure_requested.emit())
 	box.add_child(adventure)
 
-	var free := _choice("Partie libre", BevelStyle.Kind.GOLD, "players",
-		"Toi et jusqu'à 3 bots : choisis le mode, la grotte et la durée.")
+	var free := _choice(Lang.t("Partie libre"), BevelStyle.Kind.GOLD, "players",
+		Lang.t("Toi et jusqu'à 3 bots : choisis le mode, la grotte et la durée."))
 	free.get_meta("button").pressed.connect(func() -> void: free_requested.emit())
 	box.add_child(free)
 
 	box.add_child(HomeKit.flex(1.4))
-	var back := HomeKit.button("Retour", BevelStyle.Kind.STONE, 74)
+	var back := HomeKit.button(Lang.t("Retour"), BevelStyle.Kind.STONE, 74)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.custom_minimum_size.x = 400
 	back.pressed.connect(func() -> void: back_requested.emit())

@@ -62,7 +62,7 @@ func _show_item() -> void:
 	_look = look_for(item)
 	_time = 0.0
 
-	var plate := HomeKit.title_plate("Nouvelle tenue !" if costume else "Nouveau chapeau !")
+	var plate := HomeKit.title_plate(Lang.t("Nouvelle tenue !") if costume else Lang.t("Nouveau chapeau !"))
 	plate.z_index = 1
 	_col.add_child(plate)
 	plate.add_theme_constant_override("margin_bottom", -26)
@@ -76,7 +76,7 @@ func _show_item() -> void:
 	_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stage.draw.connect(_draw_stage)
 	box.add_child(_stage)
-	var t := HomeKit.text(str(entry.name), 44, HomeKit.VALUE)
+	var t := HomeKit.text(Lang.t(str(entry.name)), 44, HomeKit.VALUE)
 	t.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(t)
@@ -89,13 +89,13 @@ func _show_item() -> void:
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(n)
 	box.add_child(HomeKit.separator())
-	var wear := _button("Porter", BevelStyle.Kind.GREEN)
+	var wear := _button(Lang.t("Porter"), BevelStyle.Kind.GREEN)
 	wear.name = "Wear"
 	wear.pressed.connect(func() -> void:
 		equip(item)
 		_next())
 	box.add_child(wear)
-	var later := _button("Continuer", BevelStyle.Kind.STONE)
+	var later := _button(Lang.t("Continuer"), BevelStyle.Kind.STONE)
 	later.name = "Continue"
 	later.pressed.connect(_next)
 	box.add_child(later)
@@ -184,9 +184,9 @@ static func reason_text(u: Array) -> String:
 		return ""
 	match str(u[0]):
 		"tuto":
-			return "Tutoriel terminé : bravo !"
+			return Lang.t("Tutoriel terminé : bravo !")
 		"stars":
-			return "%d étoiles gagnées dans l'Aventure : bravo !" % int(u[1])
+			return Lang.t("%d étoiles gagnées dans l'Aventure : bravo !") % int(u[1])
 		"levels":
-			return "%d niveaux de l'Aventure terminés : bravo !" % int(u[1])
+			return Lang.t("%d niveaux de l'Aventure terminés : bravo !") % int(u[1])
 	return MinerSkins.unlock_text(u)

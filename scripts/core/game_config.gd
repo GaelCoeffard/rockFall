@@ -71,6 +71,7 @@ const MOLE_TURN_PERCENT := 12                      ## chance de changer de direc
 
 # --- Phase 8 : autres modes de jeu (CdC §10) ------------------------------------------
 const MODES := ["rush", "race", "survival", "expedition"]   ## modes multijoueurs, dans l'ordre des menus
+## Noms des modes, traduits à l'affichage (Lang.t, voir _i18n).
 const MODE_NAMES := {"rush": "Ruée", "race": "Course", "survival": "Survie", "expedition": "Expédition",
 	"adventure": "Aventure"}
 const RACE_QUOTAS: Array[int] = [30, 50, 80, 120]  ## Course à l'extraction : butin à sécuriser
@@ -95,3 +96,11 @@ const PLAYER_COLORS: Array[Color] = [
 # --- Réseau (phase 4, architecture de VoltRiders) -------------------------------
 const DEFAULT_SERVER := "rockfall.coeffard.com"
 const DEFAULT_PORT := 7780                         ## 7777 BlockFight, 7778 HyperRoll, 7779 VoltRiders
+
+
+## Textes des constantes, pour l'outil d'extraction (tools/i18n_extract.gd) : traduits à l'affichage.
+static func _i18n() -> void:
+	Lang.mark("Ruée")
+	Lang.mark("Course")
+	Lang.mark("Survie")
+	Lang.mark("Expédition")

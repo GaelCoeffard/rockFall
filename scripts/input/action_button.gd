@@ -31,7 +31,7 @@ func set_gadget(g: int) -> void:
 		gadget = g
 		if g > 0:
 			color = GadgetArt.color(g)
-			label = Cell.GADGET_NAMES[g]
+			label = Lang.t(Cell.GADGET_NAMES[g])
 		queue_redraw()
 
 

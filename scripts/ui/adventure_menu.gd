@@ -44,7 +44,7 @@ func _init(t := Adventure.ADVENTURE) -> void:
 static func level_config(index: int, t := Adventure.ADVENTURE) -> Dictionary:
 	var path: String = Adventure.levels(t)[index]
 	var data := LevelData.load_json(path)
-	var nick := str(Prefs.get_value("name", "Mineur"))
+	var nick := str(Prefs.get_value("name", Lang.t("Mineur")))
 	return {
 		"level": path,
 		"mode": "adventure",
@@ -53,7 +53,7 @@ static func level_config(index: int, t := Adventure.ADVENTURE) -> Dictionary:
 		# Graine tirée à chaque essai : caisses mystère et taupes changent d'une tentative à l'autre
 		# (avant le 04/12, toujours 1 + index : la même caisse donnait toujours le même gadget).
 		"seed": randi() & 0x7FFFFFFF,
-		"players": [{"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": MinerSkins.selected()}],
+		"players": [{"id": 1, "name": nick if nick != "" else Lang.t("Mineur"), "bot": -1, "look": MinerSkins.selected()}],
 	}
 
 
@@ -69,14 +69,14 @@ static func chapter_parts(chapter: String) -> PackedStringArray:
 	if parts.size() < 2:
 		return PackedStringArray([chapter, ""])
 	if parts[0].is_valid_int():
-		return PackedStringArray(["Chapitre " + parts[0], parts[1]])
-	return parts
+		return PackedStringArray([Lang.t("Chapitre %s") % parts[0], Lang.level(parts[1])])
+	return PackedStringArray([Lang.level(parts[0]), Lang.level(parts[1])])
 
 
 func _ready() -> void:
 	_levels = Adventure.levels(track)
 	var box := HomeKit.page(self, 10)
-	box.add_child(_BookHeader.new(Adventure.TITLES[track], Adventure.total_stars(track), Adventure.max_stars(track)))
+	box.add_child(_BookHeader.new(Lang.t(Adventure.TITLES[track]), Adventure.total_stars(track), Adventure.max_stars(track)))
 	box.add_child(_nav())
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -89,7 +89,7 @@ func _ready() -> void:
 	_scroll.add_child(_list)
 	box.add_child(_detail())
 
-	_play = HomeKit.button("Jouer", BevelStyle.Kind.GREEN, 100)
+	_play = HomeKit.button(Lang.t("Jouer"), BevelStyle.Kind.GREEN, 100)
 	_play.add_theme_font_size_override("font_size", 54)
 	_play.add_theme_constant_override("outline_size", 12)
 	_play.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -100,7 +100,7 @@ func _ready() -> void:
 		if _chosen >= 0:
 			play_requested.emit(level_config(_chosen, track)))
 	box.add_child(_play)
-	var back := HomeKit.button("Retour", BevelStyle.Kind.STONE, 74)
+	var back := HomeKit.button(Lang.t("Retour"), BevelStyle.Kind.STONE, 74)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.custom_minimum_size.x = 400
 	back.add_child(_ButtonIcon.new(back, "back", BevelStyle.Kind.STONE))
@@ -108,7 +108,7 @@ func _ready() -> void:
 	box.add_child(back)
 
 	if _levels.is_empty():
-		_plate_label.text = "Aucun niveau trouvé."
+		_plate_label.text = Lang.t("Aucun niveau trouvé.")
 		_play.disabled = true
 		_show_page(0)
 		return
@@ -210,8 +210,8 @@ func _turn(dir: int) -> void:
 	else:   # page encore fermée : rien à jouer ici
 		_chosen = -1
 		_stats.visible = false
-		_plate_label.text = "Niveaux fermés"
-		_hint.text = "Termine les niveaux des pages précédentes pour ouvrir ceux-ci."
+		_plate_label.text = Lang.t("Niveaux fermés")
+		_hint.text = Lang.t("Termine les niveaux des pages précédentes pour ouvrir ceux-ci.")
 		_play.disabled = true
 		_play_icon.queue_redraw()
 	_scroll.scroll_vertical = 0
@@ -227,7 +227,7 @@ func _show_page(p: int) -> void:
 	_cards.clear()
 	var from := p * PER_PAGE
 	var to := mini(from + PER_PAGE, _levels.size())
-	_page_label.text = "Niveaux %d – %d" % [from + 1, to] if to > from else "Niveaux"
+	_page_label.text = Lang.t("Niveaux %d – %d") % [from + 1, to] if to > from else Lang.t("Niveaux")
 	var multi := _page_count() > 1
 	_prev.visible = multi
 	_next.visible = multi
@@ -239,7 +239,7 @@ func _show_page(p: int) -> void:
 		var data := _data(i)
 		var open := Adventure.is_open(i, track)
 		var parts := chapter_parts(str(data.get("chapter", "")))
-		var card := _LevelCard.new(i + 1, str(data.get("name", "")) if open else "???", parts[0], parts[1],
+		var card := _LevelCard.new(i + 1, Lang.level(str(data.get("name", ""))) if open else "???", parts[0], parts[1],
 			Adventure.stars(_levels[i]), open)
 		card.selected = i == _chosen
 		card.pressed.connect(_choose.bind(i))
@@ -292,7 +292,7 @@ func _detail() -> VBoxContainer:
 	gem.atlas = GEM
 	gem.region = Rect2(0, 0, 128, 128)
 	stats.add_child(_icon(gem, 50))
-	stats.add_child(HomeKit.text("Quota :", 28))
+	stats.add_child(HomeKit.text(Lang.t("Quota :"), 28))
 	_quota = HomeKit.text("", 30, GOLD_TEXT)
 	_quota.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
 	stats.add_child(_quota)
@@ -343,12 +343,12 @@ func _choose(index: int) -> void:
 		_cards[i].queue_redraw()
 	var data := _data(index)
 	var secs := play_seconds(data)
-	_plate_label.text = str(data.get("name", ""))
+	_plate_label.text = Lang.level(str(data.get("name", "")))
 	_quota.text = str(int(data.get("quota", 0)))
 	_time.text = "%d:%02d" % [secs / 60, secs % 60]
 	var bonus := int(data.get("bonus", 0))
-	_bonus.text = "à %d" % (bonus if bonus > 0 else int(data.get("quota", 0)))
-	_hint.text = str(data.get("hint", ""))
+	_bonus.text = Lang.t("à %d") % (bonus if bonus > 0 else int(data.get("quota", 0)))
+	_hint.text = Lang.level(str(data.get("hint", "")))
 	_stats.visible = true
 	_play.disabled = false
 	_play_icon.queue_redraw()
@@ -384,7 +384,7 @@ class _BookHeader extends Control:
 		var fs := int(r.size.y * 0.24)
 		_centered(font, title, _at(r, 0.5, 0.3), fs, GOLD_TEXT, Color(0.32, 0.12, 0.03), int(fs * 0.22))
 		# Étoile + total
-		var line := "%d / %d étoiles" % [got, total]
+		var line := Lang.t("%d / %d étoiles") % [got, total]
 		var fs2 := int(r.size.y * 0.115)
 		var w := font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
 		var star_r := fs2 * 0.62

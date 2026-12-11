@@ -22,7 +22,7 @@ var _bot_level := 1
 func _ready() -> void:
 	_bot_level = int(Prefs.get_value("lobby_bot_level", 1))
 	var box := HomeKit.page(self, 8)
-	box.add_child(HomeKit.title_plate("SALON"))
+	box.add_child(HomeKit.title_plate(Lang.t("SALON")))
 
 	# --- Code du salon.
 	var code_row := HomeKit.row()
@@ -35,16 +35,16 @@ func _ready() -> void:
 	_code.add_theme_constant_override("outline_size", 14)
 	code_box.add_child(_code)
 	code_row.add_child(code_box)
-	var copy := HomeKit.button("Copier", BevelStyle.Kind.GOLD, 76, 54, HomeKit.icon("copy", 0.85))
+	var copy := HomeKit.button(Lang.t("Copier"), BevelStyle.Kind.GOLD, 76, 54, HomeKit.icon("copy", 0.85))
 	copy.custom_minimum_size.x = 240
 	copy.size_flags_horizontal = Control.SIZE_SHRINK_END
 	copy.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	copy.pressed.connect(func() -> void:
 		DisplayServer.clipboard_set(Net.room_code)
-		set_status("Code copié !"))
+		set_status(Lang.t("Code copié !")))
 	code_row.add_child(copy)
 	box.add_child(HomeKit.stone_panel(code_row, 16))
-	var hint := HomeKit.text("Donne ce code aux autres joueurs.", 24)
+	var hint := HomeKit.text(Lang.t("Donne ce code aux autres joueurs."), 24)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(hint)
 
@@ -97,15 +97,15 @@ func _refresh() -> void:
 		slots.add_child(_player_slot(i, Net.room_players[i] if i < Net.room_players.size() else {}, editable))
 	var full := Net.room_players.size() >= GameConfig.MAX_PLAYERS
 	if editable and not full:
-		slots.add_child(HomeKit.selector("Niveau bot", "", LEVEL_OPTIONS, _bot_level, func(v: Variant) -> void:
+		slots.add_child(HomeKit.selector(Lang.t("Niveau bot"), "", LEVEL_OPTIONS, _bot_level, func(v: Variant) -> void:
 			_bot_level = int(v)
 			Prefs.set_value("lobby_bot_level", _bot_level)))
-		var add := HomeKit.button("+ Ajouter un bot", BevelStyle.Kind.GOLD, 66)
+		var add := HomeKit.button(Lang.t("+ Ajouter un bot"), BevelStyle.Kind.GOLD, 66)
 		add.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		add.custom_minimum_size.x = 480
 		add.pressed.connect(func() -> void: Net.add_bot(_bot_level))
 		slots.add_child(add)
-	var tab := HomeKit.tab("Mineurs (%d / %d)" % [Net.room_players.size(), GameConfig.MAX_PLAYERS], "group")
+	var tab := HomeKit.tab(Lang.t("Mineurs (%d / %d)") % [Net.room_players.size(), GameConfig.MAX_PLAYERS], "group")
 	_dynamic.add_child(TabbedPanel.new(tab, HomeKit.stone_panel(slots)))
 
 	# --- Réglages de la partie.
@@ -122,40 +122,40 @@ func _refresh() -> void:
 	var rows := VBoxContainer.new()
 	rows.add_theme_constant_override("separation", 6)
 	var modes := GameConfig.MODES.map(func(m: String) -> Array: return [GameConfig.MODE_NAMES[m], m])
-	rows.add_child(HomeKit.selector("Mode", "flag", modes, maxi(0, GameConfig.MODES.find(mode)),
+	rows.add_child(HomeKit.selector(Lang.t("Mode"), "flag", modes, maxi(0, GameConfig.MODES.find(mode)),
 		func(v: Variant) -> void: Net.set_settings({"mode": str(v)}), editable))
 	if mode == "race":
-		var quotas := GameConfig.RACE_QUOTAS.map(func(q: int) -> Array: return ["%d points" % q, q])
+		var quotas := GameConfig.RACE_QUOTAS.map(func(q: int) -> Array: return [Lang.t("%d points") % q, q])
 		var qi := GameConfig.RACE_QUOTAS.find(quota)
 		if qi < 0:
-			quotas.append(["%d points" % quota, quota])
+			quotas.append([Lang.t("%d points") % quota, quota])
 			qi = quotas.size() - 1
-		rows.add_child(HomeKit.selector("Quota", "", quotas, qi,
+		rows.add_child(HomeKit.selector(Lang.t("Quota"), "", quotas, qi,
 			func(v: Variant) -> void: Net.set_settings({"quota": int(v)}), editable))
-	var level_options := levels
+	var level_options := levels.map(func(o: Array) -> Array: return [Lang.level(str(o[0])), o[1]])
 	if not editable:   # le nom exact de la grotte (y compris une grotte hors menu)
-		level_options = [[LevelData.level_name(level) if level != "" else "…", level]]
+		level_options = [[Lang.level(LevelData.level_name(level)) if level != "" else "…", level]]
 		level_index = 0
-	rows.add_child(HomeKit.selector("Grotte", "cave", level_options, level_index,
+	rows.add_child(HomeKit.selector(Lang.t("Grotte"), "cave", level_options, level_index,
 		func(v: Variant) -> void: Net.set_settings({"level": LevelData.resolve(str(v), difficulty)}), editable))
 	if not series.is_empty() and editable:
-		rows.add_child(HomeKit.selector("Difficulté", "", LevelData.DIFFICULTIES, clampi(difficulty - 1, 0, 4),
+		rows.add_child(HomeKit.selector(Lang.t("Difficulté"), "", LevelData.DIFFICULTIES, clampi(difficulty - 1, 0, 4),
 			func(v: Variant) -> void: Net.set_settings({"level": LevelData.resolve(entry, int(v))})))
-	rows.add_child(HomeKit.selector("Durée", "stopwatch", DURATIONS, dur_index,
+	rows.add_child(HomeKit.selector(Lang.t("Durée"), "stopwatch", DURATIONS, dur_index,
 		func(v: Variant) -> void: Net.set_settings({"duration_min": int(v)}), editable))
 	_dynamic.add_child(HomeKit.stone_panel(rows, 18))
 
 	# --- Lancer / attendre, puis quitter.
 	if Net.room_playing:
-		_actions.add_child(_centered(HomeKit.text("Partie en cours…", 32, UiKit.ACCENT)))
+		_actions.add_child(_centered(HomeKit.text(Lang.t("Partie en cours…"), 32, UiKit.ACCENT)))
 	elif host:
-		var start := HomeKit.button("Lancer la partie", BevelStyle.Kind.GOLD, 86)
+		var start := HomeKit.button(Lang.t("Lancer la partie"), BevelStyle.Kind.GOLD, 86)
 		start.add_theme_font_size_override("font_size", 48)
 		start.pressed.connect(func() -> void: Net.start_match())
 		_actions.add_child(start)
 	else:
-		_actions.add_child(_centered(HomeKit.text("En attente de l'hôte…", 32, UiKit.ACCENT)))
-	var leave := HomeKit.button("Quitter le salon", BevelStyle.Kind.STONE, 68)
+		_actions.add_child(_centered(HomeKit.text(Lang.t("En attente de l'hôte…"), 32, UiKit.ACCENT)))
+	var leave := HomeKit.button(Lang.t("Quitter le salon"), BevelStyle.Kind.STONE, 68)
 	leave.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	leave.custom_minimum_size.x = 440
 	leave.add_theme_font_size_override("font_size", 34)
@@ -190,22 +190,22 @@ func _player_slot(i: int, p: Dictionary, editable: bool) -> Control:
 	panel.add_child(line)
 	row.add_child(panel)
 	if free:
-		line.add_child(HomeKit.text("Place libre", 30, DIM))
+		line.add_child(HomeKit.text(Lang.t("Place libre"), 30, DIM))
 		return row
 	var color: Color = GameConfig.PLAYER_COLORS[i % GameConfig.PLAYER_COLORS.size()]
 	line.add_child(HomeKit.text("P%d" % (i + 1), 32, color))
-	var name_l := HomeKit.text(str(p.name), 32)
+	var name_l := HomeKit.text(Lang.player(str(p.name)), 32)
 	line.add_child(name_l)
 	var tag := ""
 	if int(p.id) == Net.room_host:
-		tag = "(hôte)"
+		tag = Lang.t("(hôte)")
 	elif int(p.id) == Net.my_id():
-		tag = "(toi)"
+		tag = Lang.t("(toi)")
 	if tag != "":
 		line.add_child(HomeKit.text(tag, 30, HOST_TAG))
 	line.add_child(HomeKit.flex_h())
 	if editable and int(p.bot) >= 0:
-		var rm := HomeKit.button("Retirer", BevelStyle.Kind.GOLD, 54, 0.0, Callable(), 14)
+		var rm := HomeKit.button(Lang.t("Retirer"), BevelStyle.Kind.GOLD, 54, 0.0, Callable(), 14)
 		rm.size_flags_horizontal = Control.SIZE_SHRINK_END
 		rm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		rm.add_theme_font_size_override("font_size", 26)

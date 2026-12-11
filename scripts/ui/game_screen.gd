@@ -82,7 +82,7 @@ func start() -> void:
 	# Grotte générée : la graine de base la choisit (« Rejouer » garde la même grotte).
 	var world := LevelData.load_world(str(config.get("level", DEFAULT_CONFIG.level)), int(config.get("seed", 1)))
 	if world == null:
-		timer_label.text = "Niveau introuvable"
+		timer_label.text = Lang.t("Niveau introuvable")
 		timer_label.visible = true
 		return
 	var players: Array = config.get("players", DEFAULT_CONFIG.players)
@@ -223,10 +223,10 @@ func _build_ui() -> void:
 	hud.add_child(touch_pad)
 	touch_pad.direction_changed.connect(func(d: int) -> void: controller.set_touch_dir(d))
 	var art := ArtSet.get_set()
-	for spec: Array in [[MinerInput.Action.INTERACT, "Creuser", Color(0.5, 0.8, 1.0), 116.0, art.dirt],
-			[MinerInput.Action.SUPPORT, "Étai", Color(1.0, 0.7, 0.2), 150.0, art.support],
-			[MinerInput.Action.DYNAMITE, "TNT", Color(1.0, 0.3, 0.35), 150.0, art.dynamite],
-			[MinerInput.Action.SPECIAL, "Gadget", Color(0.75, 0.5, 1.0), 116.0, null]]:
+	for spec: Array in [[MinerInput.Action.INTERACT, Lang.t("Creuser"), Color(0.5, 0.8, 1.0), 116.0, art.dirt],
+			[MinerInput.Action.SUPPORT, Lang.t("Étai"), Color(1.0, 0.7, 0.2), 150.0, art.support],
+			[MinerInput.Action.DYNAMITE, Lang.t("TNT"), Color(1.0, 0.3, 0.35), 150.0, art.dynamite],
+			[MinerInput.Action.SPECIAL, Lang.t("Gadget"), Color(0.75, 0.5, 1.0), 116.0, null]]:
 		var b := ActionButton.new()
 		b.label = spec[1]
 		b.color = spec[2]
@@ -358,7 +358,7 @@ func _show_results() -> void:
 		if record:
 			var rec := _label(24)
 			var total := Adventure.total_stars(track())
-			rec.text = "Nouveau record ! %d étoile%s au total." % [total, "s" if total > 1 else ""]
+			rec.text = Lang.tn("Nouveau record ! %d étoile au total.", "Nouveau record ! %d étoiles au total.", total) % total
 			rec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			rec.add_theme_color_override("font_color", UiKit.ACCENT)
 			box.add_child(rec)
@@ -368,18 +368,18 @@ func _show_results() -> void:
 		_announce_unlocks()
 		return
 	var cave := _label(24)
-	cave.text = str(LevelData.load_level(level, int(config.get("seed", 1))).get("name", ""))
+	cave.text = Lang.level(str(LevelData.load_level(level, int(config.get("seed", 1))).get("name", "")))
 	cave.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(cave)
 	var rank := 1
 	for m in sim.mode.ranking(sim):
 		var line := _label(28)
-		line.text = "%d. %s   %d pts   (%d cristaux, %d morts%s)" % [rank, m.name, m.secured,
-			m.crystals_collected, m.deaths, ", éliminé" if m.out else ""]
+		line.text = Lang.t("%d. %s   %d pts   (%d cristaux, %d morts%s)") % [rank, Lang.player(m.name), m.secured,
+			m.crystals_collected, m.deaths, Lang.t(", éliminé") if m.out else ""]
 		line.add_theme_color_override("font_color", GameConfig.PLAYER_COLORS[m.slot])
 		box.add_child(line)
 		rank += 1
-	var again := UiKit.button("Salon" if online() else "Rejouer", true)
+	var again := UiKit.button(Lang.t("Salon") if online() else Lang.t("Rejouer"), true)
 	again.pressed.connect(func() -> void:
 		if online():
 			lobby_requested.emit()
@@ -387,14 +387,14 @@ func _show_results() -> void:
 			start())
 	box.add_child(again)
 	if not online() and LevelData.is_generated(level):
-		var fresh := UiKit.button("Nouvelle grotte")
+		var fresh := UiKit.button(Lang.t("Nouvelle grotte"))
 		fresh.pressed.connect(func() -> void:
 			config = config.duplicate()
 			config.seed = (int(config.get("seed", 1)) * 1103515245 + 12345) & 0x7FFFFFFF
 			_round = 0
 			start())
 		box.add_child(fresh)
-	var menu := UiKit.button("Quitter le salon" if online() else "Menu")
+	var menu := UiKit.button(Lang.t("Quitter le salon") if online() else Lang.t("Menu"))
 	menu.pressed.connect(func() -> void:
 		if online():
 			quit_requested.emit()
@@ -423,10 +423,10 @@ func from_editor() -> bool:
 
 
 func _editor_buttons(box: VBoxContainer) -> void:
-	var again := UiKit.button("Rejouer", true)
+	var again := UiKit.button(Lang.t("Rejouer"), true)
 	again.pressed.connect(start)
 	box.add_child(again)
-	var back := UiKit.button("Retour à l'éditeur" if str(config.editor) == "edit" else "Mes niveaux")
+	var back := UiKit.button(Lang.t("Retour à l'éditeur") if str(config.editor) == "edit" else Lang.t("Mes niveaux"))
 	back.pressed.connect(func() -> void: editor_requested.emit())
 	box.add_child(back)
 
@@ -445,16 +445,16 @@ func _adventure_buttons(box: VBoxContainer, win: bool) -> void:
 	var index := int(config.get("adventure_index", 0))
 	var list := Adventure.levels(track())
 	if win and index + 1 < list.size():
-		var next := UiKit.button("Niveau suivant", true)
+		var next := UiKit.button(Lang.t("Niveau suivant"), true)
 		next.pressed.connect(func() -> void:
 			config = AdventureMenu.level_config(index + 1, track())
 			_round = 0
 			start())
 		box.add_child(next)
-	var again := UiKit.button("Rejouer", not win)
+	var again := UiKit.button(Lang.t("Rejouer"), not win)
 	again.pressed.connect(start)
 	box.add_child(again)
-	var menu := UiKit.button("Niveaux")
+	var menu := UiKit.button(Lang.t("Niveaux"))
 	menu.pressed.connect(func() -> void: adventure_requested.emit())
 	box.add_child(menu)
 
@@ -638,10 +638,10 @@ func open_pause_menu() -> void:
 	if pause_menu != null or session.sim == null or results.visible:
 		return
 	var level := str(config.get("level", DEFAULT_CONFIG.level))
-	var title := str(LevelData.load_level(level, int(config.get("seed", 1))).get("name", ""))
+	var title := Lang.level(str(LevelData.load_level(level, int(config.get("seed", 1))).get("name", "")))
 	if adventure() and not from_editor():
-		title = "Niveau %d · %s" % [int(config.get("adventure_index", 0)) + 1, title]
-	pause_menu = PauseMenu.new(title, online(), can_restart(), "Quitter la partie" if online() else "Abandonner")
+		title = Lang.t("Niveau %d · %s") % [int(config.get("adventure_index", 0)) + 1, title]
+	pause_menu = PauseMenu.new(title, online(), can_restart(), Lang.t("Quitter la partie") if online() else Lang.t("Abandonner"))
 	pause_menu.resume_requested.connect(close_pause_menu)
 	pause_menu.restart_requested.connect(func() -> void:
 		close_pause_menu()
@@ -709,7 +709,7 @@ func _process(delta: float) -> void:
 			SfxPlayer.play("tick")
 		_last_seconds = seconds
 	timer_label.add_theme_color_override("font_color", Color(1, 0.4, 0.3) if seconds <= 30 else Color.WHITE)
-	loot_label.text = "Butin %d   Sécurisé %d%s" % [m.carried, m.secured, "" if m.alive else "   …"]
+	loot_label.text = Lang.t("Butin %d   Sécurisé %d%s") % [m.carried, m.secured, "" if m.alive else "   …"]
 	hud_bar.size.x = vp.x
 	hud_bar.update(sim, m)
 	var ranking := sim.mode.ranking(sim)
@@ -753,7 +753,7 @@ func _update_perf(delta: float) -> void:
 		return
 	_perf_time = 0.0
 	var vp := get_viewport().get_viewport_rid()
-	perf_label.text = "%d img/s   CPU %.1f ms   GPU %.1f ms   %d dessins   %d Mo" % [Engine.get_frames_per_second(),
+	perf_label.text = Lang.t("%d img/s   CPU %.1f ms   GPU %.1f ms   %d dessins   %d Mo") % [Engine.get_frames_per_second(),
 		RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu(),
 		RenderingServer.viewport_get_measured_render_time_gpu(vp),
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
@@ -763,7 +763,7 @@ func _update_perf(delta: float) -> void:
 ## Nom court pour les cartes du classement : « P2 » pour les bots, le pseudo sinon.
 func _short(m: Miner) -> String:
 	if m.left:
-		return "P%d parti" % (m.slot + 1)
+		return Lang.t("P%d parti") % (m.slot + 1)
 	if m.name.begins_with("Bot"):
 		return "P%d" % (m.slot + 1)
 	return m.name.left(8)

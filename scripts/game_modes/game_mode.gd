@@ -50,7 +50,7 @@ func objective_stars(_sim: GameSimulation, _focus: Miner) -> Array:
 
 ## Fin de partie, du point de vue du joueur suivi : {title, subtitle, win (bool), stars (0-3, Aventure)}.
 func result(_sim: GameSimulation, _focus: Miner) -> Dictionary:
-	return {"title": "Fin de la partie", "subtitle": "", "win": true, "stars": 0}
+	return {"title": Lang.t("Fin de la partie"), "subtitle": "", "win": true, "stars": 0}
 
 
 ## Termine la partie (au même tick partout) avec le classement du mode.

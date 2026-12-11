@@ -9,7 +9,7 @@ extends RefCounted
 const ADVENTURE := "adventure"
 const TUTORIAL := "tutorial"
 const TRACKS := [TUTORIAL, ADVENTURE]
-const TITLES := {ADVENTURE: "Aventure", TUTORIAL: "Tutoriel"}
+static var TITLES := {ADVENTURE: Lang.mark("Aventure"), TUTORIAL: Lang.mark("Tutoriel")}   ## traduits à l'affichage
 
 
 static func levels(track := ADVENTURE) -> Array:

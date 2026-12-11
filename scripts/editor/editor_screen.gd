@@ -8,6 +8,7 @@ extends Control
 signal back_requested
 signal test_requested(config: Dictionary)
 
+## Outils (noms traduits à l'affichage, voir _i18n).
 const TOOLS := [["Crayon", LevelCanvas.Tool.PENCIL], ["Rectangle", LevelCanvas.Tool.RECT],
 	["Remplir", LevelCanvas.Tool.FILL], ["Pipette", LevelCanvas.Tool.PICK], ["Déplacer", LevelCanvas.Tool.PAN]]
 const UNDO_LIMIT := 100
@@ -54,10 +55,10 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
 	box.add_child(top)
-	_small_button(top, "Menu", false, _on_back)
-	_small_button(top, "Réglages", false, _open_settings)
-	_small_button(top, "Tester", true, _test)
-	_small_button(top, "Enregistrer", false, save)
+	_small_button(top, Lang.t("Menu"), false, _on_back)
+	_small_button(top, Lang.t("Réglages"), false, _open_settings)
+	_small_button(top, Lang.t("Tester"), true, _test)
+	_small_button(top, Lang.t("Enregistrer"), false, save)
 	_title = UiKit.label("", 30, UiKit.ACCENT)
 	_title.clip_text = true
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -82,7 +83,7 @@ func _ready() -> void:
 	box.add_child(tools)
 	var group := ButtonGroup.new()
 	for t: Array in TOOLS:
-		var b := _small_button(tools, t[0], false, _set_tool.bind(t[1]))
+		var b := _small_button(tools, Lang.t(t[0]), false, _set_tool.bind(t[1]))
 		b.toggle_mode = true
 		b.button_group = group
 		var on := UiKit.panel_style(UiKit.ACCENT, 20)
@@ -101,11 +102,11 @@ func _ready() -> void:
 	_status.clip_text = true
 	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	actions.add_child(_status)
-	_undo_button = _small_button(actions, "↶ Annuler", false, undo)
-	_undo_button.tooltip_text = "Annuler (Ctrl+Z)"
-	_redo_button = _small_button(actions, "↷ Rétablir", false, redo)
-	_redo_button.tooltip_text = "Rétablir (Ctrl+Y ou Ctrl+Maj+Z)"
-	_small_button(actions, "Cadrer", false, func() -> void: canvas.fit())
+	_undo_button = _small_button(actions, Lang.t("↶ Annuler"), false, undo)
+	_undo_button.tooltip_text = Lang.t("Annuler (Ctrl+Z)")
+	_redo_button = _small_button(actions, Lang.t("↷ Rétablir"), false, redo)
+	_redo_button.tooltip_text = Lang.t("Rétablir (Ctrl+Y ou Ctrl+Maj+Z)")
+	_small_button(actions, Lang.t("Cadrer"), false, func() -> void: canvas.fit())
 	palette = EditorPalette.new()
 	palette.chosen.connect(_choose_brush)
 	box.add_child(palette)
@@ -193,17 +194,17 @@ func adventure() -> bool:
 
 func _set_tool(t: int) -> void:
 	canvas.tool = t
-	_set_status({LevelCanvas.Tool.PENCIL: "Crayon : glisse pour dessiner.",
-		LevelCanvas.Tool.RECT: "Rectangle : glisse d'un coin à l'autre.",
-		LevelCanvas.Tool.FILL: "Remplir : la zone de cases identiques.",
-		LevelCanvas.Tool.PICK: "Pipette : prends une case de la grille.",
-		LevelCanvas.Tool.PAN: "Déplacer : glisse pour bouger la vue."}[t])
+	_set_status({LevelCanvas.Tool.PENCIL: Lang.t("Crayon : glisse pour dessiner."),
+		LevelCanvas.Tool.RECT: Lang.t("Rectangle : glisse d'un coin à l'autre."),
+		LevelCanvas.Tool.FILL: Lang.t("Remplir : la zone de cases identiques."),
+		LevelCanvas.Tool.PICK: Lang.t("Pipette : prends une case de la grille."),
+		LevelCanvas.Tool.PAN: Lang.t("Déplacer : glisse pour bouger la vue.")}[t])
 
 
 func _choose_brush(ch: String) -> void:
 	canvas.brush = ch
 	palette.select(ch)
-	_set_status("Case : " + EditorArt.item_name(ch))
+	_set_status(Lang.t("Case : %s") % EditorArt.item_name(ch))
 	if canvas.tool == LevelCanvas.Tool.PICK:
 		(_tool_buttons[LevelCanvas.Tool.PENCIL] as Button).button_pressed = true
 		canvas.tool = LevelCanvas.Tool.PENCIL
@@ -266,21 +267,21 @@ func _changed() -> void:
 func undo() -> void:
 	get_viewport().gui_release_focus()   # valide d'abord un champ des réglages en cours de saisie
 	if _undo.is_empty():
-		_set_status("Rien à annuler.")
+		_set_status(Lang.t("Rien à annuler."))
 		return
 	_redo.append(_state())
 	_restore(_undo.pop_back())
-	_set_status("Annulé (%d restant%s)." % [_undo.size(), "s" if _undo.size() > 1 else ""])
+	_set_status(Lang.tn("Annulé (%d restant).", "Annulé (%d restants).", _undo.size()) % _undo.size())
 
 
 func redo() -> void:
 	get_viewport().gui_release_focus()   # valide d'abord un champ des réglages en cours de saisie
 	if _redo.is_empty():
-		_set_status("Rien à rétablir.")
+		_set_status(Lang.t("Rien à rétablir."))
 		return
 	_undo.append(_state())
 	_restore(_redo.pop_back())
-	_set_status("Rétabli.")
+	_set_status(Lang.t("Rétabli."))
 
 
 func _restore(state: Dictionary) -> void:
@@ -305,17 +306,17 @@ func _save_draft() -> void:
 
 func _refresh_header() -> void:
 	var g := canvas.grid_size()
-	_title.text = "%s%s%s" % ["[jeu] " if path.begins_with("res://") else "", str(data.get("name", "Ma grotte")),
+	_title.text = "%s%s%s" % [Lang.t("[jeu] ") if path.begins_with("res://") else "", str(data.get("name", Lang.t("Ma grotte"))),
 		" *" if dirty else ""]
-	var kind := "Aventure" if adventure() else "Multijoueur"
+	var kind := Lang.t("Aventure") if adventure() else Lang.t("Multijoueur")
 	var text := "%s · %d × %d" % [kind, g.x, g.y]
 	if _check.has("value"):
-		text += " · butin %d" % int(_check.value)
+		text += " · " + Lang.t("butin %d") % int(_check.value)
 	if adventure():
 		var q := int(data.get("quota", 0))
-		text += " · quota %s" % (str(q) if q > 0 else "tout")
+		text += " · " + Lang.t("quota %s") % (str(q) if q > 0 else Lang.t("tout"))
 		if int(data.get("bonus", 0)) > 0:
-			text += " · 3★ à %d" % int(data.bonus)
+			text += " · " + Lang.t("3★ à %d") % int(data.bonus)
 	var secs := int(data.get("time_s", 0))
 	if secs > 0:
 		@warning_ignore("integer_division")
@@ -331,11 +332,11 @@ func _run_check() -> void:
 	var stars := int(data.get("bonus", 0))
 	if adventure() and stars > 0 and errors.is_empty():
 		if stars > int(_check.value):
-			warnings.append("3 étoiles impossibles : %d demandés, butin %d." % [stars, int(_check.value)])
+			warnings.append(Lang.t("3 étoiles impossibles : %d demandés, butin %d.") % [stars, int(_check.value)])
 		elif stars < int(data.get("quota", 0)):
-			warnings.append("Seuil des 3 étoiles sous le quota : la sortie suffit.")
+			warnings.append(Lang.t("Seuil des 3 étoiles sous le quota : la sortie suffit."))
 	if errors.is_empty() and warnings.is_empty():
-		_report.text = "Niveau prêt à jouer."
+		_report.text = Lang.t("Niveau prêt à jouer.")
 		_report.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6))
 	elif not errors.is_empty():
 		_report.text = str(errors[0]) + ("  (+%d)" % (errors.size() + warnings.size() - 1) if errors.size() + warnings.size() > 1 else "")
@@ -354,7 +355,7 @@ func save() -> void:
 		path = UserLevels.new_path(str(data.get("name", "")))
 	var err := UserLevels.write(path, level())
 	if err != OK:
-		_set_status("Échec de l'enregistrement (%s)." % error_string(err))
+		_set_status(Lang.t("Échec de l'enregistrement (%s).") % error_string(err))
 		return
 	if created and UserLevels.is_user_level(path):
 		Achievements.add("levels_created")   # Architecte, Bâtisseur
@@ -365,13 +366,13 @@ func save() -> void:
 	_quit_armed = false
 	_save_draft()
 	_refresh_header()
-	_set_status("Enregistré : %s" % path.get_file())
+	_set_status(Lang.t("Enregistré : %s") % path.get_file())
 
 
 func _test() -> void:
 	_run_check()
 	if canvas.grid_size().x == 0 or GridWorld.from_rows(canvas.rows) == null or GridWorld.from_rows(canvas.rows).spawns.is_empty():
-		_set_status("Impossible de tester : " + str((_check.errors as Array).front() if not (_check.errors as Array).is_empty() else ""))
+		_set_status(Lang.t("Impossible de tester : %s") % str((_check.errors as Array).front() if not (_check.errors as Array).is_empty() else ""))
 		return
 	_save_draft()
 	_kept = {"path": path, "undo": _undo.duplicate(), "redo": _redo.duplicate()}
@@ -381,7 +382,7 @@ func _test() -> void:
 func _on_back() -> void:
 	if dirty and not _quit_armed:
 		_quit_armed = true
-		_set_status("Non enregistré : appuie encore sur Menu pour quitter sans enregistrer.")
+		_set_status(Lang.t("Non enregistré : appuie encore sur Menu pour quitter sans enregistrer."))
 		return
 	UserLevels.clear_draft()
 	_kept = {}
@@ -449,14 +450,14 @@ func _open_settings() -> void:
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	box.add_theme_constant_override("separation", 12)
 	scroll.add_child(box)
-	box.add_child(UiKit.title("Réglages du niveau", 44))
-	box.add_child(UiKit.label("Nom", 26))
+	box.add_child(UiKit.title(Lang.t("Réglages du niveau"), 44))
+	box.add_child(UiKit.label(Lang.t("Nom"), 26))
 	var name_edit := UiKit.line_edit(str(data.get("name", "")), 40)
 	name_edit.text_changed.connect(func(t: String) -> void:
-		data["name"] = t.strip_edges() if t.strip_edges() != "" else "Ma grotte"
+		data["name"] = t.strip_edges() if t.strip_edges() != "" else Lang.t("Ma grotte")
 		_setting_changed("name"))
 	box.add_child(name_edit)
-	box.add_child(UiKit.label("Conseil affiché avant de jouer", 26))
+	box.add_child(UiKit.label(Lang.t("Conseil affiché avant de jouer"), 26))
 	var hint := UiKit.line_edit(str(data.get("hint", "")), 140)
 	hint.add_theme_font_size_override("font_size", 26)
 	hint.text_changed.connect(func(t: String) -> void:
@@ -465,64 +466,64 @@ func _open_settings() -> void:
 	box.add_child(hint)
 	var kind := UiKit.label("", 24, Color(0.6, 0.85, 1.0))
 	kind.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	kind.text = "Aventure (solo) : il y a une sortie X. Le quota de cristaux l'ouvre." if adventure() else \
-		"Multijoueur : pas de sortie X. Les mineurs sécurisent leurs cristaux aux extractions E (menu Hors ligne)."
+	kind.text = Lang.t("Aventure (solo) : il y a une sortie X. Le quota de cristaux l'ouvre.") if adventure() else \
+		Lang.t("Multijoueur : pas de sortie X. Les mineurs sécurisent leurs cristaux aux extractions E (menu Hors ligne).")
 	box.add_child(kind)
 	if adventure():
-		box.add_child(_stepper("Quota (0 = tout)", int(data.get("quota", 0)), 0, 999, 5, func(v: int) -> void:
+		box.add_child(_stepper(Lang.t("Quota (0 = tout)"), int(data.get("quota", 0)), 0, 999, 5, func(v: int) -> void:
 			data["quota"] = v
 			_setting_changed("quota")))
-		box.add_child(_stepper("3 étoiles dès (0 = tout)", int(data.get("bonus", 0)), 0, 9999, 5, func(v: int) -> void:
+		box.add_child(_stepper(Lang.t("3 étoiles dès (0 = tout)"), int(data.get("bonus", 0)), 0, 9999, 5, func(v: int) -> void:
 			data["bonus"] = v
 			_setting_changed("bonus")))
-		box.add_child(_stepper("Vies (0 = 3)", int(data.get("lives", 0)), 0, 9, 1, func(v: int) -> void:
+		box.add_child(_stepper(Lang.t("Vies (0 = 3)"), int(data.get("lives", 0)), 0, 9, 1, func(v: int) -> void:
 			data["lives"] = v
 			_setting_changed("lives")))
-	box.add_child(_stepper("Durée (s)", int(data.get("time_s", 150)), 30, 900, 15, func(v: int) -> void:
+	box.add_child(_stepper(Lang.t("Durée (s)"), int(data.get("time_s", 150)), 30, 900, 15, func(v: int) -> void:
 		data["time_s"] = v
 		_setting_changed("time_s")))
 	var rules: Dictionary = data.rules
-	box.add_child(_stepper("Étais au départ", int(rules.get("start_supports", GameConfig.START_SUPPORTS)), 0, 9, 1,
+	box.add_child(_stepper(Lang.t("Étais au départ"), int(rules.get("start_supports", GameConfig.START_SUPPORTS)), 0, 9, 1,
 		func(v: int) -> void:
 			rules["start_supports"] = v
 			_setting_changed("start_supports")))
-	box.add_child(_stepper("Dynamite au départ", int(rules.get("start_dynamite", GameConfig.START_DYNAMITE)), 0, 9, 1,
+	box.add_child(_stepper(Lang.t("Dynamite au départ"), int(rules.get("start_dynamite", GameConfig.START_DYNAMITE)), 0, 9, 1,
 		func(v: int) -> void:
 			rules["start_dynamite"] = v
 			_setting_changed("start_dynamite")))
-	box.add_child(UiKit.label("Taille de la grotte", 26))
+	box.add_child(UiKit.label(Lang.t("Taille de la grotte"), 26))
 	var g := canvas.grid_size()
 	var want := {"w": g.x, "h": g.y}
-	box.add_child(_stepper("Largeur", g.x, UserLevels.MIN_SIZE, UserLevels.MAX_SIZE, 1, func(v: int) -> void: want.w = v))
-	box.add_child(_stepper("Hauteur", g.y, UserLevels.MIN_SIZE, UserLevels.MAX_SIZE, 1, func(v: int) -> void: want.h = v))
-	var apply := UiKit.button("Changer la taille")
+	box.add_child(_stepper(Lang.t("Largeur"), g.x, UserLevels.MIN_SIZE, UserLevels.MAX_SIZE, 1, func(v: int) -> void: want.w = v))
+	box.add_child(_stepper(Lang.t("Hauteur"), g.y, UserLevels.MIN_SIZE, UserLevels.MAX_SIZE, 1, func(v: int) -> void: want.h = v))
+	var apply := UiKit.button(Lang.t("Changer la taille"))
 	apply.pressed.connect(func() -> void:
 		resize_grid(int(want.w), int(want.h))
-		_set_status("Taille : %d × %d" % [int(want.w), int(want.h)]))
+		_set_status(Lang.t("Taille : %d × %d") % [int(want.w), int(want.h)]))
 	box.add_child(apply)
-	var walls := UiKit.button("Murs sur tout le pourtour")
+	var walls := UiKit.button(Lang.t("Murs sur tout le pourtour"))
 	walls.pressed.connect(func() -> void:
 		wall_border()
-		_set_status("Pourtour fermé."))
+		_set_status(Lang.t("Pourtour fermé.")))
 	box.add_child(walls)
-	var check := UiKit.button("Vérifier le niveau")
+	var check := UiKit.button(Lang.t("Vérifier le niveau"))
 	var full := UiKit.label("", 24)
 	full.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	check.pressed.connect(func() -> void:
 		_run_check()
 		var lines: Array = []
 		for e in _check.errors:
-			lines.append("Erreur : " + str(e))
+			lines.append(Lang.t("Erreur : %s") % str(e))
 		for w in _check.warnings:
-			lines.append("Attention : " + str(w))
-		full.text = "Tout est bon : butin %d." % int(_check.value) if lines.is_empty() else "\n".join(lines))
+			lines.append(Lang.t("Attention : %s") % str(w))
+		full.text = Lang.t("Tout est bon : butin %d.") % int(_check.value) if lines.is_empty() else "\n".join(lines))
 	box.add_child(check)
 	box.add_child(full)
 	if OS.has_feature("pc"):
 		_skin_settings(box)
 	if UserLevels.official_allowed():
 		_official_settings(box)
-	var close := UiKit.button("Fermer", true)
+	var close := UiKit.button(Lang.t("Fermer"), true)
 	close.pressed.connect(_close_settings)
 	box.add_child(close)
 
@@ -531,7 +532,7 @@ func _open_settings() -> void:
 ## costumes et couvre-chefs, même pas encore débloqués. Les bots d'un niveau multijoueur le portent aussi
 ## (vérifier les 4 couleurs). Voir UserLevels.play_config().
 func _skin_settings(box: VBoxContainer) -> void:
-	box.add_child(UiKit.label("Skin pour tester (PC)", 30, Color(0.6, 0.85, 1.0)))
+	box.add_child(UiKit.label(Lang.t("Skin pour tester (PC)"), 30, Color(0.6, 0.85, 1.0)))
 	var saved := UserLevels.test_look()
 	var look := saved if saved >= 0 else MinerSkins.selected()
 	var st := {"on": saved >= 0, "gender": MinerSkins.gender_of(look), "costume": MinerSkins.costume_of(look),
@@ -549,15 +550,15 @@ func _skin_settings(box: VBoxContainer) -> void:
 	var store := func() -> void:
 		Prefs.set_value("editor_test_look", current.call() if st.on else -1)
 		preview.queue_redraw()
-	box.add_child(UiKit.selector("Skin", [["Mon profil", false], ["Au choix", true]], 1 if st.on else 0,
+	box.add_child(UiKit.selector(Lang.t("Skin"), [[Lang.t("Mon profil"), false], [Lang.t("Au choix"), true]], 1 if st.on else 0,
 		func(v: Variant) -> void:
 			st.on = bool(v)
 			store.call()))
-	box.add_child(UiKit.selector("Corps", MinerSkins.GENDERS.map(func(g: Dictionary) -> Array:
+	box.add_child(UiKit.selector(Lang.t("Corps"), MinerSkins.GENDERS.map(func(g: Dictionary) -> Array:
 		return [g.name, MinerSkins.GENDERS.find(g)]), int(st.gender), func(v: Variant) -> void:
 			st.gender = int(v)
 			store.call()))
-	box.add_child(UiKit.selector("Tenue", MinerSkins.COSTUMES.map(func(c: Dictionary) -> Array:
+	box.add_child(UiKit.selector(Lang.t("Tenue"), MinerSkins.COSTUMES.map(func(c: Dictionary) -> Array:
 		return [c.name, MinerSkins.COSTUMES.find(c)]), int(st.costume), func(v: Variant) -> void:
 			st.costume = int(v)
 			store.call()))
@@ -565,7 +566,7 @@ func _skin_settings(box: VBoxContainer) -> void:
 	for i in helmets.size():
 		if int(helmets[i][1]) == int(st.helmet):
 			hi = i
-	box.add_child(UiKit.selector("Chapeau", helmets, hi, func(v: Variant) -> void:
+	box.add_child(UiKit.selector(Lang.t("Chapeau"), helmets, hi, func(v: Variant) -> void:
 		st.helmet = int(v)
 		store.call()))
 	# Aperçu : les 4 directions qui marchent (couleurs du solo), puis face dans les 4 couleurs des joueurs.
@@ -587,8 +588,8 @@ func _skin_settings(box: VBoxContainer) -> void:
 
 ## Mode développeur (jeu lancé depuis l'éditeur Godot) : chapitre, et enregistrement comme niveau de l'Aventure.
 func _official_settings(box: VBoxContainer) -> void:
-	box.add_child(UiKit.label("Niveaux du jeu (développeur)", 30, Color(0.6, 0.85, 1.0)))
-	box.add_child(UiKit.label("Chapitre (Aventure)", 26))
+	box.add_child(UiKit.label(Lang.t("Niveaux du jeu (développeur)"), 30, Color(0.6, 0.85, 1.0)))
+	box.add_child(UiKit.label(Lang.t("Chapitre (Aventure)"), 26))
 	var chapter := UiKit.line_edit(str(data.get("chapter", "")), 60)
 	chapter.add_theme_font_size_override("font_size", 26)
 	chapter.text_changed.connect(func(t: String) -> void:
@@ -596,14 +597,14 @@ func _official_settings(box: VBoxContainer) -> void:
 		_setting_changed("chapter"))
 	box.add_child(chapter)
 	if path.begins_with(LevelData.ADVENTURE_DIR) or path.begins_with(LevelData.TUTORIAL_DIR):
-		box.add_child(UiKit.label("Fichier : " + path, 22))
+		box.add_child(UiKit.label(Lang.t("Fichier : %s") % path, 22))
 		return
 	var target := UserLevels.next_adventure_path()
-	var add := UiKit.button("Ajouter à l'Aventure (%s)" % target.get_file())
+	var add := UiKit.button(Lang.t("Ajouter à l'Aventure (%s)") % target.get_file())
 	add.add_theme_font_size_override("font_size", 28)
 	add.pressed.connect(func() -> void:
 		if not adventure():
-			_set_status("Il faut une sortie X pour l'Aventure.")
+			_set_status(Lang.t("Il faut une sortie X pour l'Aventure."))
 			return
 		path = target
 		save()
@@ -686,3 +687,12 @@ func wall_border() -> void:
 		_record()
 		canvas.queue_redraw()
 		_changed()
+
+
+## Noms des outils (TOOLS), pour l'outil d'extraction (tools/i18n_extract.gd).
+static func _i18n() -> void:
+	Lang.mark("Crayon")
+	Lang.mark("Rectangle")
+	Lang.mark("Remplir")
+	Lang.mark("Pipette")
+	Lang.mark("Déplacer")

@@ -74,7 +74,7 @@ static func blank(width: int, height: int, adventure: bool) -> Dictionary:
 		@warning_ignore("integer_division")
 		var cx := width / 2
 		rows[cy] = rows[cy].substr(0, cx) + "E" + rows[cy].substr(cx + 1)
-	return {"name": "Ma grotte", "version": 1, "quota": 0, "time_s": 150, "lives": 0, "hint": "", "rules": {},
+	return {"name": Lang.t("Ma grotte"), "version": 1, "quota": 0, "time_s": 150, "lives": 0, "hint": "", "rules": {},
 		"rows": rows}
 
 
@@ -165,10 +165,10 @@ static func test_look() -> int:
 static func play_config(path: String, back: String) -> Dictionary:
 	var data := LevelData.load_json(path)
 	var rows: PackedStringArray = data.get("rows", PackedStringArray())
-	var nick := str(Prefs.get_value("name", "Mineur"))
+	var nick := str(Prefs.get_value("name", Lang.t("Mineur")))
 	# Test depuis l'éditeur sur PC : skin choisi dans les réglages (tous, même bloqués), porté aussi par les bots.
 	var forced := test_look() if back == "edit" and OS.has_feature("pc") else -1
-	var players := [{"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1,
+	var players := [{"id": 1, "name": nick if nick != "" else Lang.t("Mineur"), "bot": -1,
 		"look": forced if forced >= 0 else MinerSkins.selected()}]
 	var adventure := is_adventure(Array(rows))
 	if not adventure:
@@ -189,3 +189,11 @@ static func play_config(path: String, back: String) -> Dictionary:
 		"players": players,
 		"editor": back,
 	}
+
+
+## Libellés de SIZES, pour l'outil d'extraction (tools/i18n_extract.gd) : traduits par le sélecteur.
+static func _i18n() -> void:
+	Lang.mark("Petit 20 × 13")
+	Lang.mark("Moyen 30 × 18")
+	Lang.mark("Série 40 × 24")
+	Lang.mark("Grand 40 × 40")

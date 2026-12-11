@@ -28,30 +28,30 @@ static func adventure(rows: PackedStringArray, quota: int, rules: Dictionary) ->
 	var errors := []
 	for y in rows.size():
 		if rows[y].length() != rows[0].length():
-			errors.append("ligne %d : %d caractères au lieu de %d" % [y, rows[y].length(), rows[0].length()])
+			errors.append(Lang.t("ligne %d : %d caractères au lieu de %d") % [y, rows[y].length(), rows[0].length()])
 	if not errors.is_empty():
 		return errors
 	var world := GridWorld.from_rows(rows)
 	if world == null:
-		return ["grille illisible"]
+		return [Lang.t("grille illisible")]
 	errors.append_array(border(world))
 	if world.spawns.size() != 1:
-		errors.append("%d départs au lieu de 1" % world.spawns.size())
+		errors.append(Lang.t("%d départs au lieu de 1") % world.spawns.size())
 		return errors
 	var exits := cells_with(world, Cell.Terrain.EXIT)
 	if exits.is_empty():
-		errors.append("pas de sortie")
+		errors.append(Lang.t("pas de sortie"))
 	if value(world) < quota:
-		errors.append("quota %d supérieur au butin %d" % [quota, value(world)])
+		errors.append(Lang.t("quota %d supérieur au butin %d") % [quota, value(world)])
 	var reach := reachable(world, world.spawns[0])
 	for e in exits:
 		if not reach.cells.has(e):
-			errors.append("sortie %s inaccessible" % e)
+			errors.append(Lang.t("sortie %s inaccessible") % e)
 	if int(reach.value) + butterflies(world) * butterfly_value() < quota:
-		errors.append("cristaux accessibles %d < quota %d" % [int(reach.value) + butterflies(world) * butterfly_value(), quota])
+		errors.append(Lang.t("cristaux accessibles %d < quota %d") % [int(reach.value) + butterflies(world) * butterfly_value(), quota])
 	var unstable := stability(world, rules)
 	if unstable != "":
-		errors.append(unstable)
+		errors.append(Lang.t("instable %s") % unstable)
 	return errors
 
 
@@ -65,9 +65,9 @@ static func border(world: GridWorld) -> Array:
 					and world.terrain_at(Vector2i(x, y)) != Cell.Terrain.WALL:
 				open += 1
 				if out.size() < 4:
-					out.append("pourtour ouvert en %s" % Vector2i(x, y))
+					out.append(Lang.t("pourtour ouvert en %s") % Vector2i(x, y))
 	if open > 4:
-		out.append("… et %d autres cases du pourtour" % (open - 4))
+		out.append(Lang.t("… et %d autres cases du pourtour") % (open - 4))
 	return out
 
 
@@ -126,9 +126,9 @@ static func stability(world: GridWorld, rules: Dictionary) -> String:
 		sim.step({})
 		for e in sim.events:
 			if e.type in ["obj_move", "death", "creature_death"]:
-				var what: String = {"obj_move": "un objet bouge", "death": "un mineur meurt",
-					"creature_death": "une créature meurt"}[e.type]
-				return "instable au bout de %.1f s : %s en %s" % [t / float(GameConfig.TICK_RATE), what,
+				var what: String = {"obj_move": Lang.t("un objet bouge"), "death": Lang.t("un mineur meurt"),
+					"creature_death": Lang.t("une créature meurt")}[e.type]
+				return Lang.t("au bout de %.1f s : %s en %s") % [t / float(GameConfig.TICK_RATE), what,
 					e.get("from", e.get("cell"))]
 	return ""
 
@@ -140,41 +140,41 @@ static func editor(rows: PackedStringArray, quota: int, rules: Dictionary) -> Di
 	var warnings := []
 	var world := GridWorld.from_rows(rows)
 	if world == null:
-		return {"errors": ["Grille illisible."], "warnings": [], "value": 0}
+		return {"errors": [Lang.t("Grille illisible.")], "warnings": [], "value": 0}
 	var total := value(world)
 	if world.spawns.is_empty():
-		errors.append("Place le départ 1.")
+		errors.append(Lang.t("Place le départ 1."))
 		return {"errors": errors, "warnings": warnings, "value": total}
 	var all := "".join(rows)
 	for k in range(world.spawns.size() + 1, 5):
 		if all.contains(str(k)):
-			warnings.append("Le départ %d est ignoré sans le départ %d." % [k, world.spawns.size() + 1])
+			warnings.append(Lang.t("Le départ %d est ignoré sans le départ %d.") % [k, world.spawns.size() + 1])
 			break
 	for e in border(world):
-		warnings.append("Pourtour : " + str(e) + ".")
+		warnings.append(Lang.t("Pourtour : %s.") % str(e))
 	var exits := cells_with(world, Cell.Terrain.EXIT)
 	var extractions := cells_with(world, Cell.Terrain.EXTRACTION)
 	if not exits.is_empty():
 		if world.spawns.size() > 1:
-			warnings.append("Aventure : seul le départ 1 sert, les autres sont ignorés.")
+			warnings.append(Lang.t("Aventure : seul le départ 1 sert, les autres sont ignorés."))
 		var reach := reachable(world, world.spawns[0])
 		for e in exits:
 			if not reach.cells.has(e):
-				errors.append("Sortie %s inaccessible depuis le départ." % e)
+				errors.append(Lang.t("Sortie %s inaccessible depuis le départ.") % e)
 		var need := quota if quota > 0 else total
 		if total == 0:
-			warnings.append("Aucun cristal : la sortie s'ouvre tout de suite.")
+			warnings.append(Lang.t("Aucun cristal : la sortie s'ouvre tout de suite."))
 		elif quota > total:
-			errors.append("Quota %d supérieur au butin %d." % [quota, total])
+			errors.append(Lang.t("Quota %d supérieur au butin %d.") % [quota, total])
 		elif int(reach.value) + butterflies(world) * butterfly_value() < need:
-			errors.append("Cristaux accessibles %d, il en faut %d." % [int(reach.value) + butterflies(world) * butterfly_value(),
+			errors.append(Lang.t("Cristaux accessibles %d, il en faut %d.") % [int(reach.value) + butterflies(world) * butterfly_value(),
 				need])
 	else:
 		if extractions.is_empty():
-			errors.append("Ajoute une sortie X (Aventure) ou une extraction E (multijoueur).")
+			errors.append(Lang.t("Ajoute une sortie X (Aventure) ou une extraction E (multijoueur)."))
 		if total == 0:
-			warnings.append("Aucun cristal à ramasser.")
+			warnings.append(Lang.t("Aucun cristal à ramasser."))
 	var unstable := stability(world, rules)
 	if unstable != "":
-		warnings.append("Grotte instable %s." % unstable.trim_prefix("instable "))
+		warnings.append(Lang.t("Grotte instable %s.") % unstable)
 	return {"errors": errors, "warnings": warnings, "value": total}

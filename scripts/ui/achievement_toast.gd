@@ -9,6 +9,7 @@ const HEIGHT := 112.0
 
 var _panel: PanelContainer
 var _title: Label
+var _head: Label   ## « Succès débloqué ! », remis à chaque affichage (la langue peut avoir changé)
 var _medal: Control
 var _busy := false
 
@@ -39,9 +40,9 @@ func _ready() -> void:
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_theme_constant_override("separation", 0)
 	row.add_child(col)
-	var head := HomeKit.text("Succès débloqué !", 24, HomeKit.VALUE)
-	head.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
-	col.add_child(head)
+	_head = HomeKit.text(Lang.t("Succès débloqué !"), 24, HomeKit.VALUE)
+	_head.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
+	col.add_child(_head)
 	_title = HomeKit.text("", 34)
 	_title.clip_text = true
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -58,7 +59,8 @@ func _process(_delta: float) -> void:
 
 func _show(id: String) -> void:
 	_busy = true
-	_title.text = str(Achievements.find(id).get("title", id))
+	_head.text = Lang.t("Succès débloqué !")
+	_title.text = Achievements.title_of(id)
 	var vp := get_viewport().get_visible_rect().size
 	var inset := SafeArea.insets(get_viewport())
 	var w := minf(640.0, vp.x - 40.0)

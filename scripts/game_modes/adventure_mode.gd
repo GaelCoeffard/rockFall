@@ -56,16 +56,16 @@ func ranking(sim: GameSimulation) -> Array[Miner]:
 
 func objective_text(sim: GameSimulation, focus: Miner) -> String:
 	var left := maxi(0, sim.lives - focus.deaths)
-	var lives := "  ·  %d vie%s" % [left, "s" if left > 1 else ""]
+	var lives := "  ·  " + Lang.tn("%d vie", "%d vies", left) % left
 	if sim.exit_open:
 		if _show_bonus(sim):
 			# porte ouverte : le prochain objectif est le butin des 3 étoiles (étoiles dessinées par HudBar)
 			var got := collected(focus)
 			if got >= sim.bonus:
-				return "%d / %d  ·  Sortie ouverte !" % [got, sim.bonus] + lives
-			return "%d / %d  ·  Sortie ouverte" % [got, sim.bonus] + lives
-		return "Sortie ouverte : rejoins-la !" + lives
-	return "Cristaux : %d / %d" % [collected(focus), sim.quota] + lives
+				return Lang.t("%d / %d  ·  Sortie ouverte !") % [got, sim.bonus] + lives
+			return Lang.t("%d / %d  ·  Sortie ouverte") % [got, sim.bonus] + lives
+		return Lang.t("Sortie ouverte : rejoins-la !") + lives
+	return Lang.t("Cristaux : %d / %d") % [collected(focus), sim.quota] + lives
 
 
 ## Le seuil des 3 étoiles s'affiche une fois la porte ouverte s'il dépasse le quota.
@@ -92,7 +92,7 @@ static func stars(sim: GameSimulation, m: Miner) -> int:
 func result(sim: GameSimulation, focus: Miner) -> Dictionary:
 	var n := stars(sim, focus)
 	if n > 0:
-		return {"title": "Niveau réussi !", "subtitle": "%d cristaux, %d mort%s" % [collected(focus), focus.deaths,
-			"s" if focus.deaths > 1 else ""], "win": true, "stars": n}
-	var why := "Plus de vie." if focus.out else "Le temps est écoulé."
-	return {"title": "Niveau perdu", "subtitle": why, "win": false, "stars": 0}
+		return {"title": Lang.t("Niveau réussi !"), "subtitle": Lang.tn("%d cristaux, %d mort", "%d cristaux, %d morts",
+			focus.deaths) % [collected(focus), focus.deaths], "win": true, "stars": n}
+	var why := Lang.t("Plus de vie.") if focus.out else Lang.t("Le temps est écoulé.")
+	return {"title": Lang.t("Niveau perdu"), "subtitle": why, "win": false, "stars": 0}

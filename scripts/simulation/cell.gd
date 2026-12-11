@@ -77,3 +77,11 @@ static func is_hard_wall(t: int) -> bool:
 
 static func falls(o: int) -> bool:
 	return o == Obj.ROCK or (GameConfig.CRYSTALS_FALL and is_crystal(o))
+
+
+## Noms des gadgets (GADGET_NAMES), pour l'outil d'extraction (tools/i18n_extract.gd) : traduits à l'affichage.
+static func _i18n() -> void:
+	Lang.mark("Bouclier")
+	Lang.mark("Foreuse")
+	Lang.mark("Aimant")
+	Lang.mark("Téléporteur")

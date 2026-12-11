@@ -1,0 +1,2600 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: RockFall\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8-bit\n"
+"Language: en\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: scripts/ai/bot_controller.gd:287
+msgid "Facile"
+msgstr "Easy"
+
+#: scripts/ai/bot_controller.gd:288
+msgid "Normal"
+msgstr "Normal"
+
+#: scripts/ai/bot_controller.gd:289
+msgid "Difficile"
+msgstr "Hard"
+
+#: scripts/core/achievements.gd:49 data/levels/tutorial/01.json:name
+msgid "Premiers pas"
+msgstr "First steps"
+
+#: scripts/core/achievements.gd:49
+msgid "Finir le premier niveau du Tutoriel"
+msgstr "Finish the first Tutorial level"
+
+#: scripts/core/achievements.gd:50
+msgid "Diplômé"
+msgstr "Graduate"
+
+#: scripts/core/achievements.gd:50
+msgid "Finir les %d niveaux du Tutoriel"
+msgstr "Finish all %d Tutorial levels"
+
+#: scripts/core/achievements.gd:51
+msgid "Perfectionniste"
+msgstr "Perfectionist"
+
+#: scripts/core/achievements.gd:51
+msgid "3 étoiles sur tous les niveaux du Tutoriel"
+msgstr "3 stars on every Tutorial level"
+
+#: scripts/core/achievements.gd:53
+msgid "Explorateur"
+msgstr "Explorer"
+
+#: scripts/core/achievements.gd:53
+msgid "Finir 10 niveaux de l'Aventure"
+msgstr "Finish 10 Adventure levels"
+
+#: scripts/core/achievements.gd:54 scripts/rendering/miner_skins.gd:471
+msgid "Aventurier"
+msgstr "Adventurer"
+
+#: scripts/core/achievements.gd:54
+msgid "Finir 50 niveaux de l'Aventure"
+msgstr "Finish 50 Adventure levels"
+
+#: scripts/core/achievements.gd:55
+msgid "Légende de la mine"
+msgstr "Legend of the mine"
+
+#: scripts/core/achievements.gd:55
+msgid "Finir les %d niveaux de l'Aventure"
+msgstr "Finish all %d Adventure levels"
+
+#: scripts/core/achievements.gd:56
+msgid "Constellation"
+msgstr "Constellation"
+
+#: scripts/core/achievements.gd:56
+msgid "Gagner 100 étoiles (Aventure et Tutoriel)"
+msgstr "Earn 100 stars (Adventure and Tutorial)"
+
+#: scripts/core/achievements.gd:57
+msgid "Voie lactée"
+msgstr "Milky Way"
+
+#: scripts/core/achievements.gd:57
+msgid "Gagner toutes les étoiles : %d"
+msgstr "Earn every star: %d"
+
+#: scripts/core/achievements.gd:58
+msgid "Sans faute"
+msgstr "Flawless"
+
+#: scripts/core/achievements.gd:58
+msgid "3 étoiles sur 10 niveaux d'affilée"
+msgstr "3 stars on 10 levels in a row"
+
+#: scripts/core/achievements.gd:59
+msgid "Collectionneur"
+msgstr "Collector"
+
+#: scripts/core/achievements.gd:59
+msgid "Débloquer toutes les tenues et tous les couvre-chefs"
+msgstr "Unlock every outfit and every headgear"
+
+#: scripts/core/achievements.gd:64
+msgid "Finir les niveaux de difficulté %d de l'Aventure"
+msgstr "Finish the Adventure's difficulty %d levels"
+
+#: scripts/core/achievements.gd:68
+msgid "3 étoiles sur tous les niveaux de difficulté %d"
+msgstr "3 stars on every difficulty %d level"
+
+#: scripts/core/achievements.gd:72
+msgid "Premier éclat"
+msgstr "First shard"
+
+#: scripts/core/achievements.gd:72
+msgid "Ramasser un cristal"
+msgstr "Pick up a crystal"
+
+#: scripts/core/achievements.gd:73
+msgid "Prospecteur"
+msgstr "Prospector"
+
+#: scripts/core/achievements.gd:73
+msgid "Ramasser 1 000 cristaux"
+msgstr "Pick up 1,000 crystals"
+
+#: scripts/core/achievements.gd:74
+msgid "Magnat"
+msgstr "Tycoon"
+
+#: scripts/core/achievements.gd:74
+msgid "Ramasser 10 000 cristaux"
+msgstr "Pick up 10,000 crystals"
+
+#: scripts/core/achievements.gd:75
+msgid "Razzia"
+msgstr "Clean sweep"
+
+#: scripts/core/achievements.gd:75
+msgid "Finir un niveau sans laisser un seul cristal dans la grotte"
+msgstr "Finish a level without leaving a single crystal in the cave"
+
+#: scripts/core/achievements.gd:76
+msgid "Gourmand"
+msgstr "Greedy"
+
+#: scripts/core/achievements.gd:76
+msgid "Finir un niveau avec 50 % de cristaux de plus que le quota"
+msgstr "Finish a level with 50% more crystals than the quota"
+
+#: scripts/core/achievements.gd:77
+msgid "Pile ou face"
+msgstr "Spot on"
+
+#: scripts/core/achievements.gd:77
+msgid "Sortir avec exactement le quota de cristaux"
+msgstr "Exit with exactly the crystal quota"
+
+#: scripts/core/achievements.gd:79
+msgid "Ça passe de justesse"
+msgstr "Close call"
+
+#: scripts/core/achievements.gd:79
+msgid "S'écarter d'un rocher qui te tombait déjà dessus"
+msgstr "Dodge a rock that was already falling on you"
+
+#: scripts/core/achievements.gd:80
+msgid "Poussez pas"
+msgstr "No pushing"
+
+#: scripts/core/achievements.gd:80
+msgid "Pousser 100 rochers"
+msgstr "Push 100 rocks"
+
+#: scripts/core/achievements.gd:81
+msgid "Avalanche"
+msgstr "Avalanche"
+
+#: scripts/core/achievements.gd:81
+msgid "Voir 10 rochers tomber en même temps"
+msgstr "See 10 rocks falling at the same time"
+
+#: scripts/core/achievements.gd:82
+msgid "Tête dure"
+msgstr "Hard head"
+
+#: scripts/core/achievements.gd:82
+msgid "Mourir écrasé 10 fois"
+msgstr "Get crushed 10 times"
+
+#: scripts/core/achievements.gd:83
+msgid "Funambule"
+msgstr "Tightrope walker"
+
+#: scripts/core/achievements.gd:83
+msgid "Finir un niveau sans qu'un rocher ne tombe juste au-dessus de toi"
+msgstr "Finish a level without a rock ever falling right above you"
+
+#: scripts/core/achievements.gd:84
+msgid "Étayé"
+msgstr "Propped up"
+
+#: scripts/core/achievements.gd:84
+msgid "Poser 50 étais"
+msgstr "Place 50 props"
+
+#: scripts/core/achievements.gd:85
+msgid "Sauvé par l'étai"
+msgstr "Saved by the prop"
+
+#: scripts/core/achievements.gd:85
+msgid "Un étai arrête un rocher qui tombait sur toi"
+msgstr "A prop stops a rock that was falling on you"
+
+#: scripts/core/achievements.gd:87
+msgid "Chasseur de papillons"
+msgstr "Butterfly hunter"
+
+#: scripts/core/achievements.gd:87
+msgid "Changer un papillon en cristaux"
+msgstr "Turn a butterfly into crystals"
+
+#: scripts/core/achievements.gd:89
+msgid "Lépidoptériste"
+msgstr "Lepidopterist"
+
+#: scripts/core/achievements.gd:89
+msgid "Changer 50 papillons en cristaux"
+msgstr "Turn 50 butterflies into crystals"
+
+#: scripts/core/achievements.gd:90
+msgid "Scarabée écrasé"
+msgstr "Squashed beetle"
+
+#: scripts/core/achievements.gd:90
+msgid "Écraser un scarabée sous un rocher"
+msgstr "Crush a beetle under a rock"
+
+#: scripts/core/achievements.gd:91
+msgid "Exterminateur"
+msgstr "Exterminator"
+
+#: scripts/core/achievements.gd:91
+msgid "Éliminer 100 créatures"
+msgstr "Eliminate 100 creatures"
+
+#: scripts/core/achievements.gd:92
+msgid "Pacifiste"
+msgstr "Pacifist"
+
+#: scripts/core/achievements.gd:92
+msgid "Finir un niveau avec des créatures sans en tuer aucune"
+msgstr "Finish a level with creatures without killing any"
+
+#: scripts/core/achievements.gd:93
+msgid "Coup double"
+msgstr "Two birds, one rock"
+
+#: scripts/core/achievements.gd:93
+msgid "Éliminer deux créatures avec un seul rocher"
+msgstr "Eliminate two creatures with a single rock"
+
+#: scripts/core/achievements.gd:95
+msgid "Pompier"
+msgstr "Firefighter"
+
+#: scripts/core/achievements.gd:95
+msgid "Enfermer du magma jusqu'à le changer en émeraudes"
+msgstr "Enclose magma until it turns into emeralds"
+
+#: scripts/core/achievements.gd:96
+msgid "Mur vivant"
+msgstr "Living wall"
+
+#: scripts/core/achievements.gd:96
+msgid "Boucher toi-même le dernier passage d'une coulée de magma"
+msgstr "Block the last opening of a magma flow with your own body"
+
+#: scripts/core/achievements.gd:97
+msgid "Alchimiste"
+msgstr "Alchemist"
+
+#: scripts/core/achievements.gd:97
+msgid "Changer un rocher en cristal au mur magique"
+msgstr "Turn a rock into a crystal with the magic wall"
+
+#: scripts/core/achievements.gd:98
+msgid "Grand alchimiste"
+msgstr "Grand alchemist"
+
+#: scripts/core/achievements.gd:98
+msgid "100 transformations au mur magique"
+msgstr "100 magic wall transformations"
+
+#: scripts/core/achievements.gd:99
+msgid "Trop tard"
+msgstr "Too late"
+
+#: scripts/core/achievements.gd:99
+msgid "Laisser le magma durcir en rochers"
+msgstr "Let the magma harden into rocks"
+
+#: scripts/core/achievements.gd:101
+msgid "Boum"
+msgstr "Boom"
+
+#: scripts/core/achievements.gd:101
+msgid "Faire exploser une TNT"
+msgstr "Blow up a TNT"
+
+#: scripts/core/achievements.gd:102
+msgid "Démolisseur"
+msgstr "Demolisher"
+
+#: scripts/core/achievements.gd:102
+msgid "Faire exploser 100 TNT"
+msgstr "Blow up 100 TNT"
+
+#: scripts/core/achievements.gd:103
+msgid "Réaction en chaîne"
+msgstr "Chain reaction"
+
+#: scripts/core/achievements.gd:103
+msgid "Une de tes TNT en fait sauter une autre"
+msgstr "One of your TNT sets off another"
+
+#: scripts/core/achievements.gd:104
+msgid "Protégé"
+msgstr "Protected"
+
+#: scripts/core/achievements.gd:104
+msgid "Le bouclier t'évite un coup fatal"
+msgstr "The shield saves you from a fatal blow"
+
+#: scripts/core/achievements.gd:105
+msgid "Taupe"
+msgstr "Mole"
+
+#: scripts/core/achievements.gd:105
+msgid "Creuser 50 cases avec la foreuse"
+msgstr "Dig 50 tiles with the drill"
+
+#: scripts/core/achievements.gd:106
+msgid "Attraction fatale"
+msgstr "Fatal attraction"
+
+#: scripts/core/achievements.gd:106
+msgid "Attirer 20 cristaux avec l'aimant"
+msgstr "Pull 20 crystals with the magnet"
+
+#: scripts/core/achievements.gd:107
+msgid "Ailleurs"
+msgstr "Elsewhere"
+
+#: scripts/core/achievements.gd:107
+msgid "Utiliser le téléporteur"
+msgstr "Use the teleporter"
+
+#: scripts/core/achievements.gd:108
+msgid "Boîte à surprises"
+msgstr "Box of surprises"
+
+#: scripts/core/achievements.gd:108
+msgid "Ouvrir 50 caisses « ? »"
+msgstr "Open 50 \"?\" crates"
+
+#: scripts/core/achievements.gd:109
+msgid "Panoplie"
+msgstr "Full kit"
+
+#: scripts/core/achievements.gd:109
+msgid "Utiliser les 4 gadgets"
+msgstr "Use all 4 gadgets"
+
+#: scripts/core/achievements.gd:111
+msgid "Éclair"
+msgstr "Lightning"
+
+#: scripts/core/achievements.gd:111
+msgid "Finir un niveau en moins de 30 secondes"
+msgstr "Finish a level in under 30 seconds"
+
+#: scripts/core/achievements.gd:112
+msgid "Au chrono"
+msgstr "Beat the clock"
+
+#: scripts/core/achievements.gd:112
+msgid "Finir un niveau avec plus de 75 % du temps restant"
+msgstr "Finish a level with more than 75% of the time left"
+
+#: scripts/core/achievements.gd:113
+msgid "Sueurs froides"
+msgstr "Cold sweat"
+
+#: scripts/core/achievements.gd:113
+msgid "Sortir avec moins de 3 secondes restantes"
+msgstr "Exit with less than 3 seconds left"
+
+#: scripts/core/achievements.gd:114
+msgid "Increvable"
+msgstr "Unbreakable"
+
+#: scripts/core/achievements.gd:114
+msgid "Finir 20 niveaux sans mourir"
+msgstr "Finish 20 levels without dying"
+
+#: scripts/core/achievements.gd:115
+msgid "Marathonien"
+msgstr "Marathon runner"
+
+#: scripts/core/achievements.gd:115
+msgid "Parcourir 10 km (une case = 1 m)"
+msgstr "Travel 10 km (one tile = 1 m)"
+
+#: scripts/core/achievements.gd:117
+msgid "Premier contact"
+msgstr "First contact"
+
+#: scripts/core/achievements.gd:117
+msgid "Jouer une partie en ligne"
+msgstr "Play an online game"
+
+#: scripts/core/achievements.gd:118
+msgid "Hôte"
+msgstr "Host"
+
+#: scripts/core/achievements.gd:118 scripts/ui/main_menu.gd:87
+msgid "Créer un salon"
+msgstr "Create a lobby"
+
+#: scripts/core/achievements.gd:119
+msgid "Victoire"
+msgstr "Victory"
+
+#: scripts/core/achievements.gd:119
+msgid "Gagner une partie en ligne"
+msgstr "Win an online game"
+
+#: scripts/core/achievements.gd:120
+msgid "Champion"
+msgstr "Champion"
+
+#: scripts/core/achievements.gd:120
+msgid "Gagner 25 parties en ligne"
+msgstr "Win 25 online games"
+
+#: scripts/core/achievements.gd:121
+msgid "Équipier"
+msgstr "Team player"
+
+#: scripts/core/achievements.gd:121
+msgid "Finir une partie en ligne à 4 joueurs"
+msgstr "Finish a 4-player online game"
+
+#: scripts/core/achievements.gd:122
+msgid "Coup bas"
+msgstr "Low blow"
+
+#: scripts/core/achievements.gd:122
+msgid "Faire sauter un adversaire avec ta TNT"
+msgstr "Blow up an opponent with your TNT"
+
+#: scripts/core/achievements.gd:123
+msgid "Partage"
+msgstr "Sharing"
+
+#: scripts/core/achievements.gd:123
+msgid "Finir une partie en ligne sans qu'aucun joueur ne meure"
+msgstr "Finish an online game without any player dying"
+
+#: scripts/core/achievements.gd:125
+msgid "Architecte"
+msgstr "Architect"
+
+#: scripts/core/achievements.gd:125
+msgid "Créer un niveau dans l'éditeur"
+msgstr "Create a level in the editor"
+
+#: scripts/core/achievements.gd:126
+msgid "Testé et approuvé"
+msgstr "Tried and tested"
+
+#: scripts/core/achievements.gd:126
+msgid "Finir un de tes niveaux"
+msgstr "Finish one of your own levels"
+
+#: scripts/core/achievements.gd:127
+msgid "Bâtisseur"
+msgstr "Builder"
+
+#: scripts/core/achievements.gd:127
+msgid "Créer 10 niveaux"
+msgstr "Create 10 levels"
+
+#: scripts/core/achievements.gd:128
+msgid "Nouveau look"
+msgstr "New look"
+
+#: scripts/core/achievements.gd:128
+msgid "Changer de tenue ou de chapeau"
+msgstr "Change your outfit or hat"
+
+#: scripts/core/achievements.gd:129
+msgid "Fidèle"
+msgstr "Faithful"
+
+#: scripts/core/achievements.gd:129
+msgid "Jouer 7 jours différents"
+msgstr "Play on 7 different days"
+
+#: scripts/core/achievements.gd:379
+msgid "Progression"
+msgstr "Progress"
+
+#: scripts/core/achievements.gd:380
+msgid "Cristaux et butin"
+msgstr "Crystals and loot"
+
+#: scripts/core/achievements.gd:381
+msgid "Rochers et danger"
+msgstr "Rocks and danger"
+
+#: scripts/core/achievements.gd:382
+msgid "Créatures"
+msgstr "Creatures"
+
+#: scripts/core/achievements.gd:383
+msgid "Magma et mur magique"
+msgstr "Magma and magic wall"
+
+#: scripts/core/achievements.gd:384
+msgid "Explosifs et gadgets"
+msgstr "Explosives and gadgets"
+
+#: scripts/core/achievements.gd:385
+msgid "Vitesse et style"
+msgstr "Speed and style"
+
+#: scripts/core/achievements.gd:386 scripts/editor/editor_menu.gd:43 scripts/editor/editor_screen.gd:311 scripts/ui/main_menu.gd:123
+msgid "Multijoueur"
+msgstr "Multiplayer"
+
+#: scripts/core/achievements.gd:387
+msgid "Éditeur et profil"
+msgstr "Editor and profile"
+
+#: scripts/core/achievements.gd:388
+msgid "Apprenti"
+msgstr "Apprentice"
+
+#: scripts/core/achievements.gd:389
+msgid "Compagnon"
+msgstr "Journeyman"
+
+#: scripts/core/achievements.gd:390
+msgid "Contremaître"
+msgstr "Foreman"
+
+#: scripts/core/achievements.gd:391
+msgid "Maître mineur"
+msgstr "Master miner"
+
+#: scripts/core/achievements.gd:392
+msgid "Grand maître"
+msgstr "Grand master"
+
+#: scripts/core/achievements.gd:393
+msgid "Étoile de bronze"
+msgstr "Bronze star"
+
+#: scripts/core/achievements.gd:394
+msgid "Étoile d'argent"
+msgstr "Silver star"
+
+#: scripts/core/achievements.gd:395
+msgid "Étoile d'or"
+msgstr "Gold star"
+
+#: scripts/core/achievements.gd:396
+msgid "Étoile de platine"
+msgstr "Platinum star"
+
+#: scripts/core/achievements.gd:397
+msgid "Étoile de diamant"
+msgstr "Diamond star"
+
+#: scripts/core/adventure.gd:12 scripts/editor/editor_menu.gd:43 scripts/editor/editor_menu.gd:90 scripts/editor/editor_screen.gd:311
+msgid "Aventure"
+msgstr "Adventure"
+
+#: scripts/core/adventure.gd:12 scripts/ui/solo_menu.gd:18
+msgid "Tutoriel"
+msgstr "Tutorial"
+
+#: scripts/core/game_config.gd:103
+msgid "Ruée"
+msgstr "Rush"
+
+#: scripts/core/game_config.gd:104
+msgid "Course"
+msgstr "Race"
+
+#: scripts/core/game_config.gd:105
+msgid "Survie"
+msgstr "Survival"
+
+#: scripts/core/game_config.gd:106
+msgid "Expédition"
+msgstr "Expedition"
+
+#: scripts/editor/editor_art.gd:96
+msgid "Terre"
+msgstr "Dirt"
+
+#: scripts/editor/editor_art.gd:97
+msgid "Vide"
+msgstr "Empty"
+
+#: scripts/editor/editor_art.gd:98
+msgid "Mur"
+msgstr "Wall"
+
+#: scripts/editor/editor_art.gd:99
+msgid "Mur fissuré"
+msgstr "Cracked wall"
+
+#: scripts/editor/editor_art.gd:100
+msgid "Mur magique"
+msgstr "Magic wall"
+
+#: scripts/editor/editor_art.gd:101
+msgid "Magma"
+msgstr "Magma"
+
+#: scripts/editor/editor_art.gd:102
+msgid "Rocher"
+msgstr "Rock"
+
+#: scripts/editor/editor_art.gd:103
+msgid "Étai en bois"
+msgstr "Wooden prop"
+
+#: scripts/editor/editor_art.gd:104
+msgid "Extraction"
+msgstr "Extraction"
+
+#: scripts/editor/editor_art.gd:105
+msgid "Sortie (Aventure)"
+msgstr "Exit (Adventure)"
+
+#: scripts/editor/editor_art.gd:106
+msgid "Saphir (1)"
+msgstr "Sapphire (1)"
+
+#: scripts/editor/editor_art.gd:107
+msgid "Émeraude (3)"
+msgstr "Emerald (3)"
+
+#: scripts/editor/editor_art.gd:108
+msgid "Améthyste (5)"
+msgstr "Amethyst (5)"
+
+#: scripts/editor/editor_art.gd:109
+msgid "Rubis (10)"
+msgstr "Ruby (10)"
+
+#: scripts/editor/editor_art.gd:110
+msgid "Cristal solaire (25)"
+msgstr "Sun crystal (25)"
+
+#: scripts/editor/editor_art.gd:111
+msgid "Caisse d'étais"
+msgstr "Prop crate"
+
+#: scripts/editor/editor_art.gd:112
+msgid "Caisse de dynamite"
+msgstr "Dynamite crate"
+
+#: scripts/editor/editor_art.gd:113
+msgid "Caisse mystère"
+msgstr "Mystery crate"
+
+#: scripts/editor/editor_art.gd:114
+msgid "Caisse bouclier"
+msgstr "Shield crate"
+
+#: scripts/editor/editor_art.gd:115
+msgid "Caisse foreuse"
+msgstr "Drill crate"
+
+#: scripts/editor/editor_art.gd:116
+msgid "Caisse aimant"
+msgstr "Magnet crate"
+
+#: scripts/editor/editor_art.gd:117
+msgid "Caisse téléporteur"
+msgstr "Teleporter crate"
+
+#: scripts/editor/editor_art.gd:118
+msgid "Scarabée"
+msgstr "Beetle"
+
+#: scripts/editor/editor_art.gd:119
+msgid "Papillon de cristal"
+msgstr "Crystal butterfly"
+
+#: scripts/editor/editor_art.gd:120
+msgid "Chasseur"
+msgstr "Hunter"
+
+#: scripts/editor/editor_art.gd:121
+msgid "Taupe (dans la terre)"
+msgstr "Mole (in the dirt)"
+
+#: scripts/editor/editor_art.gd:122
+msgid "Départ P1"
+msgstr "Start P1"
+
+#: scripts/editor/editor_art.gd:123
+msgid "Départ P2"
+msgstr "Start P2"
+
+#: scripts/editor/editor_art.gd:124
+msgid "Départ P3"
+msgstr "Start P3"
+
+#: scripts/editor/editor_art.gd:125
+msgid "Départ P4"
+msgstr "Start P4"
+
+#: scripts/editor/editor_menu.gd:35 scripts/ui/main_menu.gd:116
+msgid "Éditeur"
+msgstr "Editor"
+
+#: scripts/editor/editor_menu.gd:38
+msgid "Reprendre : %s"
+msgstr "Resume: %s"
+
+#: scripts/editor/editor_menu.gd:42
+msgid "Nouveau niveau"
+msgstr "New level"
+
+#: scripts/editor/editor_menu.gd:43
+msgid "Type"
+msgstr "Type"
+
+#: scripts/editor/editor_menu.gd:45 scripts/ui/settings_menu.gd:56
+msgid "Taille"
+msgstr "Size"
+
+#: scripts/editor/editor_menu.gd:48 scripts/editor/editor_menu.gd:249
+msgid "(grotte vide)"
+msgstr "(empty cave)"
+
+#: scripts/editor/editor_menu.gd:59
+msgid "Créer"
+msgstr "Create"
+
+#: scripts/editor/editor_menu.gd:65
+msgid "Modifier l'original"
+msgstr "Edit the original"
+
+#: scripts/editor/editor_menu.gd:72 scripts/ui/game_screen.gd:429
+msgid "Mes niveaux"
+msgstr "My levels"
+
+#: scripts/editor/editor_menu.gd:90
+msgid "Multi"
+msgstr "Multi"
+
+#: scripts/editor/editor_menu.gd:102
+msgid "Aucun niveau pour l'instant : crée le premier !"
+msgstr "No levels yet: create the first one!"
+
+#: scripts/editor/editor_menu.gd:102
+msgid "Choisis un niveau."
+msgstr "Choose a level."
+
+#: scripts/editor/editor_menu.gd:110
+msgid "Modifier"
+msgstr "Edit"
+
+#: scripts/editor/editor_menu.gd:110 scripts/ui/adventure_menu.gd:92 scripts/ui/offline_menu.gd:101
+msgid "Jouer"
+msgstr "Play"
+
+#: scripts/editor/editor_menu.gd:115 scripts/editor/editor_menu.gd:374
+msgid "Supprimer"
+msgstr "Delete"
+
+#: scripts/editor/editor_menu.gd:123
+msgid "Dossier"
+msgstr "Folder"
+
+#: scripts/editor/editor_menu.gd:129
+msgid "Skins"
+msgstr "Skins"
+
+#: scripts/editor/editor_menu.gd:133 scripts/ui/advanced_menu.gd:31 scripts/ui/adventure_menu.gd:103 scripts/ui/offline_menu.gd:105
+msgid "Retour"
+msgstr "Back"
+
+#: scripts/editor/editor_menu.gd:156
+msgid "Niveau"
+msgstr "Level"
+
+#: scripts/editor/editor_menu.gd:172
+msgid "Voir tous les niveaux"
+msgstr "See all levels"
+
+#: scripts/editor/editor_menu.gd:235
+msgid "Choisir un niveau"
+msgstr "Choose a level"
+
+#: scripts/editor/editor_menu.gd:271 scripts/editor/editor_screen.gd:526
+msgid "Fermer"
+msgstr "Close"
+
+#: scripts/editor/editor_menu.gd:345
+msgid "Séries"
+msgstr "Series"
+
+#: scripts/editor/editor_menu.gd:351
+msgid "Grottes"
+msgstr "Caves"
+
+#: scripts/editor/editor_menu.gd:361
+msgid "Copie de %s"
+msgstr "Copy of %s"
+
+#: scripts/editor/editor_menu.gd:361
+msgid "niveau"
+msgstr "level"
+
+#: scripts/editor/editor_menu.gd:380 scripts/editor/editor_screen.gd:314
+msgid "butin %d"
+msgstr "loot %d"
+
+#: scripts/editor/editor_menu.gd:380
+msgid "%d départ"
+msgid_plural "%d départs"
+msgstr[0] "%d start"
+msgstr[1] "%d starts"
+
+#: scripts/editor/editor_menu.gd:398
+msgid "Ce niveau n'a pas de départ : ouvre-le dans l'éditeur."
+msgstr "This level has no start: open it in the editor."
+
+#: scripts/editor/editor_menu.gd:408
+msgid "Confirmer"
+msgstr "Confirm"
+
+#: scripts/editor/editor_screen.gd:58 scripts/ui/game_screen.gd:397 scripts/ui/pause_menu.gd:35
+msgid "Menu"
+msgstr "Menu"
+
+#: scripts/editor/editor_screen.gd:59 scripts/ui/main_menu.gd:119 scripts/ui/settings_menu.gd:34
+msgid "Réglages"
+msgstr "Settings"
+
+#: scripts/editor/editor_screen.gd:60
+msgid "Tester"
+msgstr "Test"
+
+#: scripts/editor/editor_screen.gd:61
+msgid "Enregistrer"
+msgstr "Save"
+
+#: scripts/editor/editor_screen.gd:105
+msgid "↶ Annuler"
+msgstr "↶ Undo"
+
+#: scripts/editor/editor_screen.gd:106
+msgid "Annuler (Ctrl+Z)"
+msgstr "Undo (Ctrl+Z)"
+
+#: scripts/editor/editor_screen.gd:107
+msgid "↷ Rétablir"
+msgstr "↷ Redo"
+
+#: scripts/editor/editor_screen.gd:108
+msgid "Rétablir (Ctrl+Y ou Ctrl+Maj+Z)"
+msgstr "Redo (Ctrl+Y or Ctrl+Shift+Z)"
+
+#: scripts/editor/editor_screen.gd:109
+msgid "Cadrer"
+msgstr "Fit"
+
+#: scripts/editor/editor_screen.gd:197
+msgid "Crayon : glisse pour dessiner."
+msgstr "Pencil: drag to draw."
+
+#: scripts/editor/editor_screen.gd:198
+msgid "Rectangle : glisse d'un coin à l'autre."
+msgstr "Rectangle: drag from one corner to the other."
+
+#: scripts/editor/editor_screen.gd:199
+msgid "Remplir : la zone de cases identiques."
+msgstr "Fill: the area of identical tiles."
+
+#: scripts/editor/editor_screen.gd:200
+msgid "Pipette : prends une case de la grille."
+msgstr "Picker: take a tile from the grid."
+
+#: scripts/editor/editor_screen.gd:201
+msgid "Déplacer : glisse pour bouger la vue."
+msgstr "Move: drag to pan the view."
+
+#: scripts/editor/editor_screen.gd:207
+msgid "Case : %s"
+msgstr "Tile: %s"
+
+#: scripts/editor/editor_screen.gd:270
+msgid "Rien à annuler."
+msgstr "Nothing to undo."
+
+#: scripts/editor/editor_screen.gd:274
+msgid "Annulé (%d restant)."
+msgid_plural "Annulé (%d restants)."
+msgstr[0] "Undone (%d left)."
+msgstr[1] "Undone (%d left)."
+
+#: scripts/editor/editor_screen.gd:280
+msgid "Rien à rétablir."
+msgstr "Nothing to redo."
+
+#: scripts/editor/editor_screen.gd:284
+msgid "Rétabli."
+msgstr "Redone."
+
+#: scripts/editor/editor_screen.gd:309
+msgid "[jeu] "
+msgstr "[game] "
+
+#: scripts/editor/editor_screen.gd:309 scripts/editor/editor_screen.gd:457 scripts/editor/user_levels.gd:77
+msgid "Ma grotte"
+msgstr "My cave"
+
+#: scripts/editor/editor_screen.gd:317
+msgid "quota %s"
+msgstr "quota %s"
+
+#: scripts/editor/editor_screen.gd:317
+msgid "tout"
+msgstr "all"
+
+#: scripts/editor/editor_screen.gd:319
+msgid "3★ à %d"
+msgstr "3★ at %d"
+
+#: scripts/editor/editor_screen.gd:335
+msgid "3 étoiles impossibles : %d demandés, butin %d."
+msgstr "3 stars impossible: %d required, loot %d."
+
+#: scripts/editor/editor_screen.gd:337
+msgid "Seuil des 3 étoiles sous le quota : la sortie suffit."
+msgstr "3-star threshold below the quota: reaching the exit is enough."
+
+#: scripts/editor/editor_screen.gd:339
+msgid "Niveau prêt à jouer."
+msgstr "Level ready to play."
+
+#: scripts/editor/editor_screen.gd:358
+msgid "Échec de l'enregistrement (%s)."
+msgstr "Save failed (%s)."
+
+#: scripts/editor/editor_screen.gd:369
+msgid "Enregistré : %s"
+msgstr "Saved: %s"
+
+#: scripts/editor/editor_screen.gd:375
+msgid "Impossible de tester : %s"
+msgstr "Cannot test: %s"
+
+#: scripts/editor/editor_screen.gd:385
+msgid "Non enregistré : appuie encore sur Menu pour quitter sans enregistrer."
+msgstr "Not saved: press Menu again to quit without saving."
+
+#: scripts/editor/editor_screen.gd:453
+msgid "Réglages du niveau"
+msgstr "Level settings"
+
+#: scripts/editor/editor_screen.gd:454
+msgid "Nom"
+msgstr "Name"
+
+#: scripts/editor/editor_screen.gd:460
+msgid "Conseil affiché avant de jouer"
+msgstr "Hint shown before playing"
+
+#: scripts/editor/editor_screen.gd:469
+msgid "Aventure (solo) : il y a une sortie X. Le quota de cristaux l'ouvre."
+msgstr "Adventure (solo): there is an exit X. The crystal quota opens it."
+
+#: scripts/editor/editor_screen.gd:470
+msgid "Multijoueur : pas de sortie X. Les mineurs sécurisent leurs cristaux aux extractions E (menu Hors ligne)."
+msgstr "Multiplayer: no exit X. Miners secure their crystals at the extractions E (Offline menu)."
+
+#: scripts/editor/editor_screen.gd:473
+msgid "Quota (0 = tout)"
+msgstr "Quota (0 = all)"
+
+#: scripts/editor/editor_screen.gd:476
+msgid "3 étoiles dès (0 = tout)"
+msgstr "3 stars from (0 = all)"
+
+#: scripts/editor/editor_screen.gd:479
+msgid "Vies (0 = 3)"
+msgstr "Lives (0 = 3)"
+
+#: scripts/editor/editor_screen.gd:482
+msgid "Durée (s)"
+msgstr "Duration (s)"
+
+#: scripts/editor/editor_screen.gd:486
+msgid "Étais au départ"
+msgstr "Starting props"
+
+#: scripts/editor/editor_screen.gd:490
+msgid "Dynamite au départ"
+msgstr "Starting dynamite"
+
+#: scripts/editor/editor_screen.gd:494
+msgid "Taille de la grotte"
+msgstr "Cave size"
+
+#: scripts/editor/editor_screen.gd:497
+msgid "Largeur"
+msgstr "Width"
+
+#: scripts/editor/editor_screen.gd:498
+msgid "Hauteur"
+msgstr "Height"
+
+#: scripts/editor/editor_screen.gd:499
+msgid "Changer la taille"
+msgstr "Resize"
+
+#: scripts/editor/editor_screen.gd:502
+msgid "Taille : %d × %d"
+msgstr "Size: %d × %d"
+
+#: scripts/editor/editor_screen.gd:504
+msgid "Murs sur tout le pourtour"
+msgstr "Walls all around the edge"
+
+#: scripts/editor/editor_screen.gd:507
+msgid "Pourtour fermé."
+msgstr "Edge closed."
+
+#: scripts/editor/editor_screen.gd:509
+msgid "Vérifier le niveau"
+msgstr "Check the level"
+
+#: scripts/editor/editor_screen.gd:516
+msgid "Erreur : %s"
+msgstr "Error: %s"
+
+#: scripts/editor/editor_screen.gd:518
+msgid "Attention : %s"
+msgstr "Warning: %s"
+
+#: scripts/editor/editor_screen.gd:519
+msgid "Tout est bon : butin %d."
+msgstr "All good: loot %d."
+
+#: scripts/editor/editor_screen.gd:535
+msgid "Skin pour tester (PC)"
+msgstr "Test skin (PC)"
+
+#: scripts/editor/editor_screen.gd:553
+msgid "Skin"
+msgstr "Skin"
+
+#: scripts/editor/editor_screen.gd:553 scripts/ui/main_menu.gd:376
+msgid "Mon profil"
+msgstr "My profile"
+
+#: scripts/editor/editor_screen.gd:553
+msgid "Au choix"
+msgstr "Custom"
+
+#: scripts/editor/editor_screen.gd:557
+msgid "Corps"
+msgstr "Body"
+
+#: scripts/editor/editor_screen.gd:561 scripts/ui/profile_menu.gd:234
+msgid "Tenue"
+msgstr "Outfit"
+
+#: scripts/editor/editor_screen.gd:569
+msgid "Chapeau"
+msgstr "Hat"
+
+#: scripts/editor/editor_screen.gd:591
+msgid "Niveaux du jeu (développeur)"
+msgstr "Game levels (developer)"
+
+#: scripts/editor/editor_screen.gd:592
+msgid "Chapitre (Aventure)"
+msgstr "Chapter (Adventure)"
+
+#: scripts/editor/editor_screen.gd:600
+msgid "Fichier : %s"
+msgstr "File: %s"
+
+#: scripts/editor/editor_screen.gd:603
+msgid "Ajouter à l'Aventure (%s)"
+msgstr "Add to the Adventure (%s)"
+
+#: scripts/editor/editor_screen.gd:607
+msgid "Il faut une sortie X pour l'Aventure."
+msgstr "The Adventure needs an exit X."
+
+#: scripts/editor/editor_screen.gd:694
+msgid "Crayon"
+msgstr "Pencil"
+
+#: scripts/editor/editor_screen.gd:695
+msgid "Rectangle"
+msgstr "Rectangle"
+
+#: scripts/editor/editor_screen.gd:696
+msgid "Remplir"
+msgstr "Fill"
+
+#: scripts/editor/editor_screen.gd:697
+msgid "Pipette"
+msgstr "Picker"
+
+#: scripts/editor/editor_screen.gd:698
+msgid "Déplacer"
+msgstr "Move"
+
+#: scripts/editor/user_levels.gd:168 scripts/editor/user_levels.gd:171 scripts/rendering/miner_skins.gd:470 scripts/ui/adventure_menu.gd:47
+msgid "Mineur"
+msgstr "Miner"
+
+#: scripts/editor/user_levels.gd:196
+msgid "Petit 20 × 13"
+msgstr "Small 20 × 13"
+
+#: scripts/editor/user_levels.gd:197
+msgid "Moyen 30 × 18"
+msgstr "Medium 30 × 18"
+
+#: scripts/editor/user_levels.gd:198
+msgid "Série 40 × 24"
+msgstr "Series 40 × 24"
+
+#: scripts/editor/user_levels.gd:199
+msgid "Grand 40 × 40"
+msgstr "Large 40 × 40"
+
+#: scripts/game_modes/adventure_mode.gd:59
+msgid "%d vie"
+msgid_plural "%d vies"
+msgstr[0] "%d life"
+msgstr[1] "%d lives"
+
+#: scripts/game_modes/adventure_mode.gd:65
+msgid "%d / %d  ·  Sortie ouverte !"
+msgstr "%d / %d  ·  Exit open!"
+
+#: scripts/game_modes/adventure_mode.gd:66
+msgid "%d / %d  ·  Sortie ouverte"
+msgstr "%d / %d  ·  Exit open"
+
+#: scripts/game_modes/adventure_mode.gd:67
+msgid "Sortie ouverte : rejoins-la !"
+msgstr "Exit open: get to it!"
+
+#: scripts/game_modes/adventure_mode.gd:68
+msgid "Cristaux : %d / %d"
+msgstr "Crystals: %d / %d"
+
+#: scripts/game_modes/adventure_mode.gd:95
+msgid "Niveau réussi !"
+msgstr "Level complete!"
+
+#: scripts/game_modes/adventure_mode.gd:95
+msgid "%d cristaux, %d mort"
+msgid_plural "%d cristaux, %d morts"
+msgstr[0] "%d crystals, %d death"
+msgstr[1] "%d crystals, %d deaths"
+
+#: scripts/game_modes/adventure_mode.gd:97
+msgid "Plus de vie."
+msgstr "No lives left."
+
+#: scripts/game_modes/adventure_mode.gd:97
+msgid "Le temps est écoulé."
+msgstr "Time's up."
+
+#: scripts/game_modes/adventure_mode.gd:98
+msgid "Niveau perdu"
+msgstr "Level failed"
+
+#: scripts/game_modes/crystal_rush_mode.gd:20
+msgid "Fin de la Ruée !"
+msgstr "Rush over!"
+
+#: scripts/game_modes/expedition_mode.gd:36
+msgid "Expédition : %d / %d points pour l'équipe"
+msgstr "Expedition: %d / %d points for the team"
+
+#: scripts/game_modes/expedition_mode.gd:41
+msgid "Expédition réussie !"
+msgstr "Expedition complete!"
+
+#: scripts/game_modes/expedition_mode.gd:41
+msgid "Expédition manquée"
+msgstr "Expedition failed"
+
+#: scripts/game_modes/expedition_mode.gd:42
+msgid "L'équipe a sécurisé %d points sur %d."
+msgstr "The team secured %d points out of %d."
+
+#: scripts/game_modes/extraction_race_mode.gd:37
+msgid "Course : sécurise %d points le premier  (toi : %d)"
+msgstr "Race: be first to secure %d points  (you: %d)"
+
+#: scripts/game_modes/extraction_race_mode.gd:43
+msgid "%s atteint %d points en premier."
+msgstr "%s reached %d points first."
+
+#: scripts/game_modes/extraction_race_mode.gd:44
+msgid "Personne n'a atteint le quota : le meilleur score l'emporte."
+msgstr "Nobody reached the quota: the best score wins."
+
+#: scripts/game_modes/extraction_race_mode.gd:45
+msgid "Course gagnée !"
+msgstr "Race won!"
+
+#: scripts/game_modes/extraction_race_mode.gd:45
+msgid "Fin de la Course"
+msgstr "Race over"
+
+#: scripts/game_modes/game_mode.gd:53
+msgid "Fin de la partie"
+msgstr "Game over"
+
+#: scripts/game_modes/survival_mode.gd:75
+msgid "Survie : éliminé  ·  %d mineur encore debout"
+msgid_plural "Survie : éliminé  ·  %d mineurs encore debout"
+msgstr[0] "Survival: eliminated  ·  %d miner still standing"
+msgstr[1] "Survival: eliminated  ·  %d miners still standing"
+
+#: scripts/game_modes/survival_mode.gd:78
+msgid "Survie : %d vie"
+msgid_plural "Survie : %d vies"
+msgstr[0] "Survival: %d life"
+msgstr[1] "Survival: %d lives"
+
+#: scripts/game_modes/survival_mode.gd:79
+msgid "%d mineur debout"
+msgid_plural "%d mineurs debout"
+msgstr[0] "%d miner standing"
+msgstr[1] "%d miners standing"
+
+#: scripts/game_modes/survival_mode.gd:87
+msgid "Tu as tenu jusqu'au bout !"
+msgstr "You held out to the end!"
+
+#: scripts/game_modes/survival_mode.gd:87
+msgid "La grotte a eu raison de toi."
+msgstr "The cave got the better of you."
+
+#: scripts/game_modes/survival_mode.gd:91
+msgid "Temps écoulé : %d mineurs ont tenu, %s a le meilleur score."
+msgstr "Time's up: %d miners held out, %s has the best score."
+
+#: scripts/game_modes/survival_mode.gd:93
+msgid "%s est le dernier debout."
+msgstr "%s is the last one standing."
+
+#: scripts/game_modes/survival_mode.gd:95
+msgid "Personne n'a survécu."
+msgstr "Nobody survived."
+
+#: scripts/game_modes/survival_mode.gd:96
+msgid "Survivant !"
+msgstr "Survivor!"
+
+#: scripts/game_modes/survival_mode.gd:96
+msgid "Fin de la Survie"
+msgstr "Survival over"
+
+#: scripts/generation/level_generator.gd:18
+msgid "Grotte aléatoire"
+msgstr "Random cave"
+
+#: scripts/generation/level_generator.gd:19
+msgid "Petite grotte aléatoire"
+msgstr "Small random cave"
+
+#: scripts/generation/level_generator.gd:20
+msgid "Grande grotte aléatoire"
+msgstr "Large random cave"
+
+#: scripts/main.gd:183
+msgid "Adresse de serveur invalide : %s (voir Options avancées)."
+msgstr "Invalid server address: %s (see Advanced options)."
+
+#: scripts/main.gd:185
+msgid "Connexion au serveur…"
+msgstr "Connecting to the server…"
+
+#: scripts/main.gd:198
+msgid "Connexion au serveur impossible (%s)."
+msgstr "Cannot connect to the server (%s)."
+
+#: scripts/main.gd:204
+msgid "Déconnecté du serveur."
+msgstr "Disconnected from the server."
+
+#: scripts/main.gd:215
+msgid "L'hôte a arrêté la partie."
+msgstr "The host stopped the game."
+
+#: scripts/net/net.gd:45
+msgid "non connecté"
+msgstr "not connected"
+
+#: scripts/net/net.gd:115
+msgid "Le serveur ne répond pas à la vérification de version : ce n'est sans doute pas un serveur RockFall, ou il est trop ancien."
+msgstr "The server does not answer the version check: it is probably not a RockFall server, or it is too old."
+
+#: scripts/net/net.gd:140
+msgid "v%s (protocole %d)"
+msgstr "v%s (protocol %d)"
+
+#: scripts/net/net.gd:143
+msgid "Mets l'application à jour."
+msgstr "Update the app."
+
+#: scripts/net/net.gd:143
+msgid "Il faut mettre le serveur à jour."
+msgstr "The server needs updating."
+
+#: scripts/net/net.gd:144
+msgid "Version incompatible (application %d, serveur %d). %s"
+msgstr "Incompatible version (app %d, server %d). %s"
+
+#: scripts/net/net.gd:149
+msgid "version incompatible"
+msgstr "incompatible version"
+
+#: scripts/net/net.gd:194
+msgid "connexion…"
+msgstr "connecting…"
+
+#: scripts/net/net.gd:235
+msgid "déconnecté"
+msgstr "disconnected"
+
+#: scripts/net/net.gd:815
+msgid "Salon %s introuvable."
+msgstr "Lobby %s not found."
+
+#: scripts/net/net.gd:816
+msgid "Une partie est en cours dans ce salon. Réessaie quand elle sera finie."
+msgstr "A game is in progress in this lobby. Try again when it is over."
+
+#: scripts/net/net.gd:817
+msgid "Salon complet."
+msgstr "Lobby full."
+
+#: scripts/net/net.gd:818
+msgid "Impossible de lancer la partie."
+msgstr "Cannot start the game."
+
+#: scripts/net/net.gd:819
+msgid "Grotte illisible, ou pas assez de départs pour %d joueurs."
+msgstr "Unreadable cave, or not enough starts for %d players."
+
+#: scripts/rendering/miner_skins.gd:337
+msgid "Disponible dès le début"
+msgstr "Available from the start"
+
+#: scripts/rendering/miner_skins.gd:340
+msgid "Gagne %d étoiles dans l'Aventure (%d/%d)"
+msgstr "Earn %d stars in the Adventure (%d/%d)"
+
+#: scripts/rendering/miner_skins.gd:343
+msgid "Termine %d niveaux de l'Aventure, peu importe les étoiles (%d/%d)"
+msgstr "Finish %d Adventure levels, whatever the stars (%d/%d)"
+
+#: scripts/rendering/miner_skins.gd:346
+msgid "Termine le Tutoriel"
+msgstr "Finish the Tutorial"
+
+#: scripts/rendering/miner_skins.gd:350
+msgid "Termine le niveau %d de la difficulté %d avec 3 étoiles"
+msgstr "Finish level %d of difficulty %d with 3 stars"
+
+#: scripts/rendering/miner_skins.gd:351
+msgid "Termine le niveau %d de la difficulté %d"
+msgstr "Finish level %d of difficulty %d"
+
+#: scripts/rendering/miner_skins.gd:354
+msgid "Termine tous les niveaux de la difficulté %d avec 3 étoiles"
+msgstr "Finish every difficulty %d level with 3 stars"
+
+#: scripts/rendering/miner_skins.gd:355
+msgid "Termine la difficulté %d de l'Aventure"
+msgstr "Finish the Adventure's difficulty %d"
+
+#: scripts/rendering/miner_skins.gd:472
+msgid "Viking"
+msgstr "Viking"
+
+#: scripts/rendering/miner_skins.gd:473
+msgid "Chevalier"
+msgstr "Knight"
+
+#: scripts/rendering/miner_skins.gd:474
+msgid "Astronaute"
+msgstr "Astronaut"
+
+#: scripts/rendering/miner_skins.gd:475
+msgid "Père Noël"
+msgstr "Santa Claus"
+
+#: scripts/rendering/miner_skins.gd:476
+msgid "Dinosaure"
+msgstr "Dinosaur"
+
+#: scripts/rendering/miner_skins.gd:477
+msgid "Super-héros"
+msgstr "Superhero"
+
+#: scripts/rendering/miner_skins.gd:478
+msgid "Casque à lampe"
+msgstr "Lamp helmet"
+
+#: scripts/rendering/miner_skins.gd:479
+msgid "Chapeau d'aventurier"
+msgstr "Adventurer's hat"
+
+#: scripts/rendering/miner_skins.gd:480
+msgid "Casque à cornes"
+msgstr "Horned helmet"
+
+#: scripts/rendering/miner_skins.gd:481
+msgid "Heaume à plumet"
+msgstr "Plumed helm"
+
+#: scripts/rendering/miner_skins.gd:482
+msgid "Casque spatial"
+msgstr "Space helmet"
+
+#: scripts/rendering/miner_skins.gd:483
+msgid "Bonnet de Noël"
+msgstr "Santa hat"
+
+#: scripts/rendering/miner_skins.gd:484
+msgid "Capuche de dinosaure"
+msgstr "Dinosaur hood"
+
+#: scripts/rendering/miner_skins.gd:485
+msgid "Masque de super-héros"
+msgstr "Superhero mask"
+
+#: scripts/rendering/miner_skins.gd:486
+msgid "Homme"
+msgstr "Man"
+
+#: scripts/rendering/miner_skins.gd:487
+msgid "Femme"
+msgstr "Woman"
+
+#: scripts/rendering/miner_skins.gd:488
+msgid "Claire"
+msgstr "Light"
+
+#: scripts/simulation/cell.gd:84
+msgid "Bouclier"
+msgstr "Shield"
+
+#: scripts/simulation/cell.gd:85
+msgid "Foreuse"
+msgstr "Drill"
+
+#: scripts/simulation/cell.gd:86
+msgid "Aimant"
+msgstr "Magnet"
+
+#: scripts/simulation/cell.gd:87
+msgid "Téléporteur"
+msgstr "Teleporter"
+
+#: scripts/ui/achievement_toast.gd:42
+msgid "Succès débloqué !"
+msgstr "Achievement unlocked!"
+
+#: scripts/ui/advanced_menu.gd:16 scripts/ui/main_menu.gd:140
+msgid "Options avancées"
+msgstr "Advanced options"
+
+#: scripts/ui/advanced_menu.gd:17
+msgid "Serveur (vide = %s)"
+msgstr "Server (empty = %s)"
+
+#: scripts/ui/advanced_menu.gd:22
+msgid "Tester la connexion"
+msgstr "Test the connection"
+
+#: scripts/ui/advanced_menu.gd:25 scripts/ui/advanced_menu.gd:34
+msgid "État : %s"
+msgstr "Status: %s"
+
+#: scripts/ui/advanced_menu.gd:45
+msgid "Adresse invalide : %s"
+msgstr "Invalid address: %s"
+
+#: scripts/ui/adventure_menu.gd:72
+msgid "Chapitre %s"
+msgstr "Chapter %s"
+
+#: scripts/ui/adventure_menu.gd:111
+msgid "Aucun niveau trouvé."
+msgstr "No level found."
+
+#: scripts/ui/adventure_menu.gd:213
+msgid "Niveaux fermés"
+msgstr "Locked levels"
+
+#: scripts/ui/adventure_menu.gd:214
+msgid "Termine les niveaux des pages précédentes pour ouvrir ceux-ci."
+msgstr "Finish the levels on the previous pages to open these."
+
+#: scripts/ui/adventure_menu.gd:230
+msgid "Niveaux %d – %d"
+msgstr "Levels %d – %d"
+
+#: scripts/ui/adventure_menu.gd:230 scripts/ui/game_screen.gd:457
+msgid "Niveaux"
+msgstr "Levels"
+
+#: scripts/ui/adventure_menu.gd:295
+msgid "Quota :"
+msgstr "Quota:"
+
+#: scripts/ui/adventure_menu.gd:350
+msgid "à %d"
+msgstr "at %d"
+
+#: scripts/ui/adventure_menu.gd:387
+msgid "%d / %d étoiles"
+msgstr "%d / %d stars"
+
+#: scripts/ui/game_screen.gd:85
+msgid "Niveau introuvable"
+msgstr "Level not found"
+
+#: scripts/ui/game_screen.gd:226
+msgid "Creuser"
+msgstr "Dig"
+
+#: scripts/ui/game_screen.gd:227
+msgid "Étai"
+msgstr "Prop"
+
+#: scripts/ui/game_screen.gd:228
+msgid "TNT"
+msgstr "TNT"
+
+#: scripts/ui/game_screen.gd:229
+msgid "Gadget"
+msgstr "Gadget"
+
+#: scripts/ui/game_screen.gd:361
+msgid "Nouveau record ! %d étoile au total."
+msgid_plural "Nouveau record ! %d étoiles au total."
+msgstr[0] "New record! %d star in total."
+msgstr[1] "New record! %d stars in total."
+
+#: scripts/ui/game_screen.gd:377
+msgid "%d. %s   %d pts   (%d cristaux, %d morts%s)"
+msgstr "%d. %s   %d pts   (%d crystals, %d deaths%s)"
+
+#: scripts/ui/game_screen.gd:378
+msgid ", éliminé"
+msgstr ", eliminated"
+
+#: scripts/ui/game_screen.gd:382
+msgid "Salon"
+msgstr "Lobby"
+
+#: scripts/ui/game_screen.gd:382 scripts/ui/game_screen.gd:426 scripts/ui/game_screen.gd:454
+msgid "Rejouer"
+msgstr "Play again"
+
+#: scripts/ui/game_screen.gd:390
+msgid "Nouvelle grotte"
+msgstr "New cave"
+
+#: scripts/ui/game_screen.gd:397 scripts/ui/lobby_menu.gd:158
+msgid "Quitter le salon"
+msgstr "Leave the lobby"
+
+#: scripts/ui/game_screen.gd:429
+msgid "Retour à l'éditeur"
+msgstr "Back to the editor"
+
+#: scripts/ui/game_screen.gd:448
+msgid "Niveau suivant"
+msgstr "Next level"
+
+#: scripts/ui/game_screen.gd:643
+msgid "Niveau %d · %s"
+msgstr "Level %d · %s"
+
+#: scripts/ui/game_screen.gd:644
+msgid "Quitter la partie"
+msgstr "Leave the game"
+
+#: scripts/ui/game_screen.gd:644 scripts/ui/pause_menu.gd:65
+msgid "Abandonner"
+msgstr "Give up"
+
+#: scripts/ui/game_screen.gd:712
+msgid "Butin %d   Sécurisé %d%s"
+msgstr "Loot %d   Secured %d%s"
+
+#: scripts/ui/game_screen.gd:756
+msgid "%d img/s   CPU %.1f ms   GPU %.1f ms   %d dessins   %d Mo"
+msgstr "%d fps   CPU %.1f ms   GPU %.1f ms   %d draws   %d MB"
+
+#: scripts/ui/game_screen.gd:766
+msgid "P%d parti"
+msgstr "P%d left"
+
+#: scripts/ui/hud_bar.gd:125
+msgid "ÉLIMINÉ"
+msgstr "ELIMINATED"
+
+#: scripts/ui/hud_bar.gd:153
+msgid "1er"
+msgstr "1st"
+
+#: scripts/ui/hud_bar.gd:154
+msgid "2e"
+msgstr "2nd"
+
+#: scripts/ui/hud_bar.gd:155
+msgid "3e"
+msgstr "3rd"
+
+#: scripts/ui/hud_bar.gd:156
+msgid "4e"
+msgstr "4th"
+
+#: scripts/ui/lobby_menu.gd:25
+msgid "SALON"
+msgstr "LOBBY"
+
+#: scripts/ui/lobby_menu.gd:38
+msgid "Copier"
+msgstr "Copy"
+
+#: scripts/ui/lobby_menu.gd:44
+msgid "Code copié !"
+msgstr "Code copied!"
+
+#: scripts/ui/lobby_menu.gd:47
+msgid "Donne ce code aux autres joueurs."
+msgstr "Give this code to the other players."
+
+#: scripts/ui/lobby_menu.gd:100
+msgid "Niveau bot"
+msgstr "Bot level"
+
+#: scripts/ui/lobby_menu.gd:103
+msgid "+ Ajouter un bot"
+msgstr "+ Add a bot"
+
+#: scripts/ui/lobby_menu.gd:108
+msgid "Mineurs (%d / %d)"
+msgstr "Miners (%d / %d)"
+
+#: scripts/ui/lobby_menu.gd:125 scripts/ui/offline_menu.gd:59
+msgid "Mode"
+msgstr "Mode"
+
+#: scripts/ui/lobby_menu.gd:128 scripts/ui/lobby_menu.gd:131 scripts/ui/offline_menu.gd:67
+msgid "%d points"
+msgstr "%d points"
+
+#: scripts/ui/lobby_menu.gd:133 scripts/ui/offline_menu.gd:68
+msgid "Quota"
+msgstr "Quota"
+
+#: scripts/ui/lobby_menu.gd:139 scripts/ui/offline_menu.gd:72
+msgid "Grotte"
+msgstr "Cave"
+
+#: scripts/ui/lobby_menu.gd:142 scripts/ui/offline_menu.gd:77
+msgid "Difficulté"
+msgstr "Difficulty"
+
+#: scripts/ui/lobby_menu.gd:144 scripts/ui/offline_menu.gd:80
+msgid "Durée"
+msgstr "Duration"
+
+#: scripts/ui/lobby_menu.gd:150
+msgid "Partie en cours…"
+msgstr "Game in progress…"
+
+#: scripts/ui/lobby_menu.gd:152
+msgid "Lancer la partie"
+msgstr "Start the game"
+
+#: scripts/ui/lobby_menu.gd:157
+msgid "En attente de l'hôte…"
+msgstr "Waiting for the host…"
+
+#: scripts/ui/lobby_menu.gd:193
+msgid "Place libre"
+msgstr "Free slot"
+
+#: scripts/ui/lobby_menu.gd:201
+msgid "(hôte)"
+msgstr "(host)"
+
+#: scripts/ui/lobby_menu.gd:203
+msgid "(toi)"
+msgstr "(you)"
+
+#: scripts/ui/lobby_menu.gd:208
+msgid "Retirer"
+msgstr "Remove"
+
+#: scripts/ui/main_menu.gd:63 scripts/ui/profile_menu.gd:97
+msgid "Pseudo"
+msgstr "Nickname"
+
+#: scripts/ui/main_menu.gd:104
+msgid "Rejoindre"
+msgstr "Join"
+
+#: scripts/ui/main_menu.gd:136
+msgid "version %s"
+msgstr "version %s"
+
+#: scripts/ui/main_menu.gd:279
+msgid "Entre le code à 4 lettres du salon."
+msgstr "Enter the lobby's 4-letter code."
+
+#: scripts/ui/main_menu.gd:317 scripts/ui/offline_menu.gd:40 scripts/ui/solo_menu.gd:15
+msgid "Solo"
+msgstr "Solo"
+
+#: scripts/ui/offline_menu.gd:83
+msgid "Configuration de partie"
+msgstr "Game setup"
+
+#: scripts/ui/offline_menu.gd:87
+msgid "Nombre"
+msgstr "Number"
+
+#: scripts/ui/offline_menu.gd:91
+msgid "P1 (toi)"
+msgstr "P1 (you)"
+
+#: scripts/ui/offline_menu.gd:91
+msgid "Humain"
+msgstr "Human"
+
+#: scripts/ui/offline_menu.gd:91
+msgid "Bot"
+msgstr "Bot"
+
+#: scripts/ui/offline_menu.gd:95
+msgid "P%d bot"
+msgstr "P%d bot"
+
+#: scripts/ui/offline_menu.gd:99
+msgid "Joueurs"
+msgstr "Players"
+
+#: scripts/ui/offline_menu.gd:140
+msgid "Sécurise le plus de cristaux avant la fin du temps."
+msgstr "Secure the most crystals before time runs out."
+
+#: scripts/ui/offline_menu.gd:141
+msgid "Le premier qui sécurise le quota gagne."
+msgstr "The first to secure the quota wins."
+
+#: scripts/ui/offline_menu.gd:142
+msgid "La grotte s'effondre : 3 vies, le dernier debout gagne."
+msgstr "The cave is collapsing: 3 lives, the last one standing wins."
+
+#: scripts/ui/offline_menu.gd:143
+msgid "Tous ensemble : sécurisez le quota de l'équipe à temps."
+msgstr "All together: secure the team quota in time."
+
+#: scripts/ui/pause_menu.gd:35
+msgid "Pause"
+msgstr "Pause"
+
+#: scripts/ui/pause_menu.gd:51
+msgid "La partie continue pendant que ce menu est ouvert."
+msgstr "The game goes on while this menu is open."
+
+#: scripts/ui/pause_menu.gd:56
+msgid "Reprendre"
+msgstr "Resume"
+
+#: scripts/ui/pause_menu.gd:61
+msgid "Recommencer le niveau"
+msgstr "Restart the level"
+
+#: scripts/ui/pause_menu.gd:90
+msgid "Menu (Échap)"
+msgstr "Menu (Esc)"
+
+#: scripts/ui/profile_menu.gd:15
+msgid "Mon mineur"
+msgstr "My miner"
+
+#: scripts/ui/profile_menu.gd:16
+msgid "Succès"
+msgstr "Achievements"
+
+#: scripts/ui/profile_menu.gd:47
+msgid "Profil"
+msgstr "Profile"
+
+#: scripts/ui/profile_menu.gd:111
+msgid "★ %d / %d étoiles    Tenues %d / %d"
+msgstr "★ %d / %d stars    Outfits %d / %d"
+
+#: scripts/ui/profile_menu.gd:173
+msgid "bientôt"
+msgstr "soon"
+
+#: scripts/ui/profile_menu.gd:217
+msgid "Personnage"
+msgstr "Character"
+
+#: scripts/ui/profile_menu.gd:256
+msgid "Couvre-chef"
+msgstr "Headgear"
+
+#: scripts/ui/profile_menu.gd:276 scripts/ui/profile_menu.gd:278
+msgid "%s : %s."
+msgstr "%s: %s."
+
+#: scripts/ui/profile_menu.gd:280
+msgid "%s, %s"
+msgstr "%s, %s"
+
+#: scripts/ui/profile_menu.gd:281
+msgid "%s (tenue complète, avec son casque)"
+msgstr "%s (full outfit, with its helmet)"
+
+#: scripts/ui/profile_menu.gd:383
+msgid "%d / %d succès"
+msgstr "%d / %d achievements"
+
+#: scripts/ui/profile_menu.gd:434
+msgid "Débloqué le %s"
+msgstr "Unlocked on %s"
+
+#: scripts/ui/settings_menu.gd:10
+msgid "Coupé"
+msgstr "Off"
+
+#: scripts/ui/settings_menu.gd:15
+msgid "Oui"
+msgstr "Yes"
+
+#: scripts/ui/settings_menu.gd:15
+msgid "Non"
+msgstr "No"
+
+#: scripts/ui/settings_menu.gd:16
+msgid "Droitier"
+msgstr "Right-handed"
+
+#: scripts/ui/settings_menu.gd:16
+msgid "Gaucher"
+msgstr "Left-handed"
+
+#: scripts/ui/settings_menu.gd:17
+msgid "Fixe"
+msgstr "Fixed"
+
+#: scripts/ui/settings_menu.gd:17
+msgid "Sous le pouce"
+msgstr "Under the thumb"
+
+#: scripts/ui/settings_menu.gd:18
+msgid "60 img/s"
+msgstr "60 fps"
+
+#: scripts/ui/settings_menu.gd:18
+msgid "30 img/s"
+msgstr "30 fps"
+
+#: scripts/ui/settings_menu.gd:19
+msgid "Proche (9)"
+msgstr "Close (9)"
+
+#: scripts/ui/settings_menu.gd:19
+msgid "Normal (11)"
+msgstr "Normal (11)"
+
+#: scripts/ui/settings_menu.gd:19
+msgid "Large (13)"
+msgstr "Wide (13)"
+
+#: scripts/ui/settings_menu.gd:52
+msgid "Son"
+msgstr "Sound"
+
+#: scripts/ui/settings_menu.gd:53
+msgid "Musique"
+msgstr "Music"
+
+#: scripts/ui/settings_menu.gd:54
+msgid "Effets"
+msgstr "Effects"
+
+#: scripts/ui/settings_menu.gd:55
+msgid "Commandes"
+msgstr "Controls"
+
+#: scripts/ui/settings_menu.gd:57
+msgid "Opacité"
+msgstr "Opacity"
+
+#: scripts/ui/settings_menu.gd:58
+msgid "Main"
+msgstr "Hand"
+
+#: scripts/ui/settings_menu.gd:59
+msgid "Pavé"
+msgstr "Pad"
+
+#: scripts/ui/settings_menu.gd:60
+msgid "Vibrer"
+msgstr "Vibrate"
+
+#: scripts/ui/settings_menu.gd:63
+msgid "Affichage"
+msgstr "Display"
+
+#: scripts/ui/settings_menu.gd:64
+msgid "Vue"
+msgstr "View"
+
+#: scripts/ui/settings_menu.gd:65
+msgid "Fluidité"
+msgstr "Smoothness"
+
+#: scripts/ui/settings_menu.gd:66
+msgid "Lumières"
+msgstr "Lights"
+
+#: scripts/ui/settings_menu.gd:67
+msgid "Compteur"
+msgstr "Counter"
+
+#: scripts/ui/settings_menu.gd:69
+msgid "30 img/s et « Lumières : Non » économisent la batterie sur les petits téléphones. Le compteur affiche les performances en partie."
+msgstr "30 fps and \"Lights: No\" save battery on small phones. The counter shows performance during a game."
+
+#: scripts/ui/settings_menu.gd:77
+msgid "Par défaut"
+msgstr "Defaults"
+
+#: scripts/ui/settings_menu.gd:97
+msgid "Langue"
+msgstr "Language"
+
+#: scripts/ui/solo_menu.gd:19
+msgid "Apprends les règles en 16 grottes : rochers, bêtes, étais, dynamite, magma…"
+msgstr "Learn the rules in 16 caves: rocks, creatures, props, dynamite, magma…"
+
+#: scripts/ui/solo_menu.gd:25
+msgid "Des grottes à finir une à une, avec des étoiles et des chapeaux à gagner."
+msgstr "Caves to clear one by one, with stars and hats to win."
+
+#: scripts/ui/solo_menu.gd:30
+msgid "Partie libre"
+msgstr "Free play"
+
+#: scripts/ui/solo_menu.gd:31
+msgid "Toi et jusqu'à 3 bots : choisis le mode, la grotte et la durée."
+msgstr "You and up to 3 bots: choose the mode, the cave and the duration."
+
+#: scripts/ui/unlock_announce.gd:65
+msgid "Nouvelle tenue !"
+msgstr "New outfit!"
+
+#: scripts/ui/unlock_announce.gd:65
+msgid "Nouveau chapeau !"
+msgstr "New hat!"
+
+#: scripts/ui/unlock_announce.gd:92
+msgid "Porter"
+msgstr "Wear"
+
+#: scripts/ui/unlock_announce.gd:98
+msgid "Continuer"
+msgstr "Continue"
+
+#: scripts/ui/unlock_announce.gd:187
+msgid "Tutoriel terminé : bravo !"
+msgstr "Tutorial complete: well done!"
+
+#: scripts/ui/unlock_announce.gd:189
+msgid "%d étoiles gagnées dans l'Aventure : bravo !"
+msgstr "%d stars earned in the Adventure: well done!"
+
+#: scripts/ui/unlock_announce.gd:191
+msgid "%d niveaux de l'Aventure terminés : bravo !"
+msgstr "%d Adventure levels finished: well done!"
+
+#: scripts/world/level_check.gd:31
+msgid "ligne %d : %d caractères au lieu de %d"
+msgstr "line %d: %d characters instead of %d"
+
+#: scripts/world/level_check.gd:36
+msgid "grille illisible"
+msgstr "unreadable grid"
+
+#: scripts/world/level_check.gd:39
+msgid "%d départs au lieu de 1"
+msgstr "%d starts instead of 1"
+
+#: scripts/world/level_check.gd:43
+msgid "pas de sortie"
+msgstr "no exit"
+
+#: scripts/world/level_check.gd:45
+msgid "quota %d supérieur au butin %d"
+msgstr "quota %d higher than the loot %d"
+
+#: scripts/world/level_check.gd:49
+msgid "sortie %s inaccessible"
+msgstr "exit %s unreachable"
+
+#: scripts/world/level_check.gd:51
+msgid "cristaux accessibles %d < quota %d"
+msgstr "reachable crystals %d < quota %d"
+
+#: scripts/world/level_check.gd:54
+msgid "instable %s"
+msgstr "unstable %s"
+
+#: scripts/world/level_check.gd:68
+msgid "pourtour ouvert en %s"
+msgstr "edge open at %s"
+
+#: scripts/world/level_check.gd:70
+msgid "… et %d autres cases du pourtour"
+msgstr "… and %d more edge tiles"
+
+#: scripts/world/level_check.gd:129
+msgid "un objet bouge"
+msgstr "an object moves"
+
+#: scripts/world/level_check.gd:129
+msgid "un mineur meurt"
+msgstr "a miner dies"
+
+#: scripts/world/level_check.gd:130
+msgid "une créature meurt"
+msgstr "a creature dies"
+
+#: scripts/world/level_check.gd:131
+msgid "au bout de %.1f s : %s en %s"
+msgstr "after %.1f s: %s at %s"
+
+#: scripts/world/level_check.gd:143
+msgid "Grille illisible."
+msgstr "Unreadable grid."
+
+#: scripts/world/level_check.gd:146
+msgid "Place le départ 1."
+msgstr "Place start 1."
+
+#: scripts/world/level_check.gd:151
+msgid "Le départ %d est ignoré sans le départ %d."
+msgstr "Start %d is ignored without start %d."
+
+#: scripts/world/level_check.gd:154
+msgid "Pourtour : %s."
+msgstr "Edge: %s."
+
+#: scripts/world/level_check.gd:159
+msgid "Aventure : seul le départ 1 sert, les autres sont ignorés."
+msgstr "Adventure: only start 1 is used, the others are ignored."
+
+#: scripts/world/level_check.gd:163
+msgid "Sortie %s inaccessible depuis le départ."
+msgstr "Exit %s cannot be reached from the start."
+
+#: scripts/world/level_check.gd:166
+msgid "Aucun cristal : la sortie s'ouvre tout de suite."
+msgstr "No crystals: the exit opens straight away."
+
+#: scripts/world/level_check.gd:168
+msgid "Quota %d supérieur au butin %d."
+msgstr "Quota %d higher than the loot %d."
+
+#: scripts/world/level_check.gd:170
+msgid "Cristaux accessibles %d, il en faut %d."
+msgstr "Reachable crystals %d, %d needed."
+
+#: scripts/world/level_check.gd:174
+msgid "Ajoute une sortie X (Aventure) ou une extraction E (multijoueur)."
+msgstr "Add an exit X (Adventure) or an extraction E (multiplayer)."
+
+#: scripts/world/level_check.gd:176
+msgid "Aucun cristal à ramasser."
+msgstr "No crystals to pick up."
+
+#: scripts/world/level_check.gd:179
+msgid "Grotte instable %s."
+msgstr "Unstable cave %s."
+
+#: scripts/world/level_data.gd:175
+msgid "1 · Facile"
+msgstr "1 · Easy"
+
+#: scripts/world/level_data.gd:176
+msgid "5 · Extrême"
+msgstr "5 · Extreme"
+
+#: data/levels/tutorial/01.json:chapter data/levels/tutorial/02.json:chapter data/levels/tutorial/03.json:chapter data/levels/tutorial/04.json:chapter
+msgid "Premiers coups de pioche"
+msgstr "First swings of the pickaxe"
+
+#: data/levels/tutorial/01.json:hint
+msgid "Creuse la terre, ramasse les cristaux, puis rejoins la sortie quand elle s'ouvre."
+msgstr "Dig through the dirt, pick up the crystals, then reach the exit when it opens."
+
+#: data/levels/tutorial/02.json:name
+msgid "Gare aux rochers"
+msgstr "Watch out for rocks"
+
+#: data/levels/tutorial/02.json:hint
+msgid "Un rocher tombe quand tu creuses dessous : écarte-toi vite, il ne tue qu'en tombant."
+msgstr "A rock falls when you dig under it: step aside fast, it only kills while falling."
+
+#: data/levels/tutorial/03.json:name
+msgid "Pousse-cailloux"
+msgstr "Rock pusher"
+
+#: data/levels/tutorial/03.json:hint
+msgid "Pousse un rocher s'il y a de la place derrière lui ; au-dessus d'un trou, il y tombe."
+msgstr "Push a rock if there is room behind it; above a hole, it falls in."
+
+#: data/levels/tutorial/04.json:name
+msgid "La cascade"
+msgstr "The cascade"
+
+#: data/levels/tutorial/04.json:hint
+msgid "Les rochers posés sur d'autres roulent sur le côté dès que la place se libère."
+msgstr "Rocks resting on others roll to the side as soon as there is room."
+
+#: data/levels/tutorial/05.json:name
+msgid "Le grand puits"
+msgstr "The great well"
+
+#: data/levels/tutorial/05.json:hint
+msgid "Tout en bas, la sortie. Les cristaux tombent comme les rochers : méfie-toi d'en haut."
+msgstr "The exit is at the very bottom. Crystals fall just like rocks: watch what's above."
+
+#: data/levels/tutorial/06.json:name
+msgid "Le scarabée"
+msgstr "The beetle"
+
+#: data/levels/tutorial/06.json:chapter data/levels/tutorial/07.json:chapter data/levels/tutorial/08.json:chapter data/levels/tutorial/09.json:chapter
+msgid "Bêtes et bricoles"
+msgstr "Creatures and gadgets"
+
+#: data/levels/tutorial/06.json:hint
+msgid "Le scarabée longe toujours les murs du même côté : observe son trajet avant de passer."
+msgstr "The beetle always follows the walls on the same side: watch its path before you go by."
+
+#: data/levels/tutorial/07.json:name
+msgid "Les étais"
+msgstr "Props"
+
+#: data/levels/tutorial/07.json:hint
+msgid "Pose un étai (E) sous un rocher : il le retient pendant que tu passes dessous."
+msgstr "Place a prop (E) under a rock: it holds it while you walk underneath."
+
+#: data/levels/tutorial/08.json:name
+msgid "Boum !"
+msgstr "Boom!"
+
+#: data/levels/tutorial/08.json:hint
+msgid "Les murs fissurés (fissure orange) cèdent à la dynamite (F). Compte tes charges : d'autres caisses t'attendent en route. Pose, puis éloigne-toi !"
+msgstr "Cracked walls (orange crack) give way to dynamite (F). Count your charges: more crates await along the way. Place it, then move away!"
+
+#: data/levels/tutorial/09.json:name
+msgid "Le papillon"
+msgstr "The butterfly"
+
+#: data/levels/tutorial/09.json:hint
+msgid "Un papillon écrasé par un rocher se change en cristaux. Fais tomber le rocher au bon moment."
+msgstr "A butterfly crushed by a rock turns into crystals. Drop the rock at the right moment."
+
+#: data/levels/tutorial/10.json:name
+msgid "Le terrier"
+msgstr "The burrow"
+
+#: data/levels/tutorial/10.json:hint
+msgid "Les taupes sont inoffensives, mais leurs galeries font tomber les rochers."
+msgstr "Moles are harmless, but their tunnels make rocks fall."
+
+#: data/levels/tutorial/11.json:name
+msgid "La traque"
+msgstr "The hunt"
+
+#: data/levels/tutorial/11.json:chapter data/levels/tutorial/12.json:chapter data/levels/tutorial/13.json:chapter data/levels/tutorial/14.json:chapter
+msgid "Les profondeurs"
+msgstr "The depths"
+
+#: data/levels/tutorial/11.json:hint
+msgid "Le chasseur te suit dans les galeries mais ne creuse pas : la terre te protège."
+msgstr "The hunter follows you through the tunnels but cannot dig: the dirt protects you."
+
+#: data/levels/tutorial/12.json:name
+msgid "Caisses mystère"
+msgstr "Mystery crates"
+
+#: data/levels/tutorial/12.json:hint
+msgid "Chaque caisse « ? » cache un gadget : bouclier, foreuse, aimant ou téléporteur (G)."
+msgstr "Each \"?\" crate hides a gadget: shield, drill, magnet or teleporter (G)."
+
+#: data/levels/tutorial/13.json:name
+msgid "La coulée"
+msgstr "The flow"
+
+#: data/levels/tutorial/13.json:hint
+msgid "Le magma gagne du terrain. Prends les cristaux près de la coulée en premier."
+msgstr "The magma is spreading. Grab the crystals near the flow first."
+
+#: data/levels/tutorial/14.json:name
+msgid "Le labyrinthe"
+msgstr "The maze"
+
+#: data/levels/tutorial/14.json:hint
+msgid "Scarabées et chasseur se partagent le dédale. Un rocher bien placé règle bien des problèmes."
+msgstr "Beetles and a hunter share the maze. A well-placed rock solves many problems."
+
+#: data/levels/tutorial/15.json:name
+msgid "Le mur des alchimistes"
+msgstr "The alchemists' wall"
+
+#: data/levels/tutorial/15.json:hint
+msgid "Un rocher qui traverse le mur magique en ressort en saphir, mais un cristal en ressort en rocher ! Une fois réveillé, le mur ne reste magique que 30 s."
+msgstr "A rock that goes through the magic wall comes out as a sapphire, but a crystal comes out as a rock! Once awake, the wall only stays magic for 30 s."
+
+#: data/levels/tutorial/16.json:name
+msgid "Le cœur de la montagne"
+msgstr "The heart of the mountain"
+
+#: data/levels/tutorial/16.json:hint
+msgid "Tout ce que tu as appris, réuni. Le cristal solaire du fond vaut le détour."
+msgstr "Everything you have learned, all together. The sun crystal at the bottom is worth the detour."
+
+#: data/levels/adventure/original-1-001.json:name data/levels/adventure/original-2-001.json:name data/levels/adventure/original-3-001.json:name data/levels/adventure/original-4-001.json:name
+msgid "Première descente"
+msgstr "First descent"
+
+#: data/levels/adventure/original-1-001.json:chapter data/levels/adventure/original-1-002.json:chapter data/levels/adventure/original-1-002b.json:chapter data/levels/adventure/original-1-003.json:chapter
+msgid "Original"
+msgstr "Original"
+
+#: data/levels/adventure/original-1-001.json:chapter data/levels/adventure/original-1-002.json:chapter data/levels/adventure/original-1-002b.json:chapter data/levels/adventure/original-1-003.json:chapter
+msgid "Difficulté %s"
+msgstr "Difficulty %s"
+
+#: data/levels/adventure/original-1-001.json:hint data/levels/adventure/original-1-003.json:hint data/levels/adventure/original-1-011.json:hint data/levels/adventure/original-2-001.json:hint
+msgid "Attention aux chutes de rochers pendant ta collecte."
+msgstr "Watch out for falling rocks while you collect."
+
+#: data/levels/adventure/original-1-002.json:name data/levels/adventure/original-2-002.json:name data/levels/adventure/original-3-002.json:name data/levels/adventure/original-4-002.json:name
+msgid "L’allée des diamants"
+msgstr "Diamond alley"
+
+#: data/levels/adventure/original-1-002.json:hint data/levels/adventure/original-1-006.json:hint data/levels/adventure/original-1-007.json:hint data/levels/adventure/original-1-010.json:hint
+msgid "Évite les scarabées pendant ta collecte."
+msgstr "Avoid the beetles while you collect."
+
+#: data/levels/adventure/original-1-002b.json:name data/levels/adventure/original-2-002b.json:name data/levels/adventure/original-3-002b.json:name data/levels/adventure/original-4-002b.json:name
+msgid "La diagonale des profondeurs"
+msgstr "The deep diagonal"
+
+#: data/levels/adventure/original-1-002b.json:hint data/levels/adventure/original-2-002b.json:hint data/levels/adventure/original-3-002b.json:hint data/levels/adventure/original-4-002b.json:hint
+msgid "Creuse avec prudence sous les rochers."
+msgstr "Dig carefully under the rocks."
+
+#: data/levels/adventure/original-1-003.json:name data/levels/adventure/original-2-003.json:name data/levels/adventure/original-3-003.json:name data/levels/adventure/original-4-003.json:name
+msgid "Le labyrinthe de pierre"
+msgstr "The stone maze"
+
+#: data/levels/adventure/original-1-004.json:name data/levels/adventure/original-2-004.json:name data/levels/adventure/original-3-004.json:name data/levels/adventure/original-4-004.json:name
+msgid "Les voisins mortels"
+msgstr "Deadly neighbours"
+
+#: data/levels/adventure/original-1-004.json:hint data/levels/adventure/original-1-005.json:hint data/levels/adventure/original-1-016.json:hint data/levels/adventure/original-1-017.json:hint
+msgid "Utilise les papillons de cristal pour obtenir des gemmes supplémentaires."
+msgstr "Use the crystal butterflies to get extra gems."
+
+#: data/levels/adventure/original-1-005.json:name data/levels/adventure/original-2-005.json:name data/levels/adventure/original-3-005.json:name data/levels/adventure/original-4-005.json:name
+msgid "Le trésor caché"
+msgstr "The hidden treasure"
+
+#: data/levels/adventure/original-1-006.json:name data/levels/adventure/original-2-006.json:name data/levels/adventure/original-3-006.json:name data/levels/adventure/original-4-006.json:name
+msgid "La fortune enfouie"
+msgstr "Buried fortune"
+
+#: data/levels/adventure/original-1-007.json:name data/levels/adventure/original-2-007.json:name data/levels/adventure/original-3-007.json:name data/levels/adventure/original-4-007.json:name
+msgid "La forteresse des lucioles"
+msgstr "Firefly fortress"
+
+#: data/levels/adventure/original-1-008.json:name data/levels/adventure/original-2-008.json:name data/levels/adventure/original-3-008.json:name data/levels/adventure/original-4-008.json:name
+msgid "La grotte vivante"
+msgstr "The living cave"
+
+#: data/levels/adventure/original-1-008.json:hint data/levels/adventure/original-2-008.json:hint data/levels/adventure/original-3-008.json:hint data/levels/adventure/original-4-008.json:hint
+msgid "Surveille la propagation du magma et cherche des gemmes supplémentaires."
+msgstr "Watch the magma spread and look for extra gems."
+
+#: data/levels/adventure/original-1-009.json:name data/levels/adventure/original-2-009.json:name data/levels/adventure/original-3-009.json:name data/levels/adventure/original-4-009.json:name
+msgid "L’éboulement"
+msgstr "The landslide"
+
+#: data/levels/adventure/original-1-009.json:hint data/levels/adventure/original-1-018.json:hint data/levels/adventure/original-1-019.json:hint data/levels/adventure/original-1-041.json:hint
+msgid "Utilise les murs magiques pour obtenir des gemmes supplémentaires."
+msgstr "Use the magic walls to get extra gems."
+
+#: data/levels/adventure/original-1-010.json:name data/levels/adventure/original-2-010.json:name data/levels/adventure/original-3-010.json:name data/levels/adventure/original-4-010.json:name
+msgid "La ruée aux diamants"
+msgstr "Diamond rush"
+
+#: data/levels/adventure/original-1-011.json:name data/levels/adventure/original-2-011.json:name data/levels/adventure/original-3-011.json:name data/levels/adventure/original-4-011.json:name
+msgid "La chasse aux cristaux"
+msgstr "Crystal hunt"
+
+#: data/levels/adventure/original-1-012.json:name data/levels/adventure/original-2-012.json:name data/levels/adventure/original-3-012.json:name data/levels/adventure/original-4-012.json:name
+msgid "Le dédale souterrain"
+msgstr "The underground maze"
+
+#: data/levels/adventure/original-1-013.json:name data/levels/adventure/original-2-013.json:name data/levels/adventure/original-3-013.json:name data/levels/adventure/original-4-013.json:name
+msgid "L’équilibre fragile"
+msgstr "Fragile balance"
+
+#: data/levels/adventure/original-1-014.json:name data/levels/adventure/original-2-014.json:name data/levels/adventure/original-3-014.json:name data/levels/adventure/original-4-014.json:name
+msgid "L’effet papillon"
+msgstr "The butterfly effect"
+
+#: data/levels/adventure/original-1-015.json:name data/levels/adventure/original-2-015.json:name data/levels/adventure/original-3-015.json:name data/levels/adventure/original-4-015.json:name
+msgid "La fortune ou la mort"
+msgstr "Fortune or death"
+
+#: data/levels/adventure/original-1-016.json:name data/levels/adventure/original-2-016.json:name data/levels/adventure/original-3-016.json:name data/levels/adventure/original-4-016.json:name
+msgid "La menace verte"
+msgstr "The green menace"
+
+#: data/levels/adventure/original-1-017.json:name data/levels/adventure/original-2-017.json:name data/levels/adventure/original-3-017.json:name data/levels/adventure/original-4-017.json:name
+msgid "La réaction en chaîne"
+msgstr "The chain reaction"
+
+#: data/levels/adventure/original-1-018.json:name data/levels/adventure/original-2-018.json:name data/levels/adventure/original-3-018.json:name data/levels/adventure/original-4-018.json:name
+msgid "Le cœur de pierre"
+msgstr "Heart of stone"
+
+#: data/levels/adventure/original-1-019.json:name data/levels/adventure/original-2-019.json:name data/levels/adventure/original-3-019.json:name data/levels/adventure/original-4-019.json:name
+msgid "Les ultimes profondeurs"
+msgstr "The deepest depths"
+
+#: data/levels/adventure/original-1-022.json:name data/levels/adventure/original-2-022.json:name data/levels/adventure/original-3-022.json:name data/levels/adventure/original-4-022.json:name
+msgid "Les coffres rayés"
+msgstr "The striped chests"
+
+#: data/levels/adventure/original-1-022.json:hint data/levels/adventure/original-2-022.json:hint data/levels/adventure/original-3-022.json:hint data/levels/adventure/original-4-022.json:hint
+msgid "Repère les réserves de saphirs et évite les scarabées."
+msgstr "Spot the sapphire stashes and avoid the beetles."
+
+#: data/levels/adventure/original-1-023.json:name data/levels/adventure/original-2-023.json:name data/levels/adventure/original-3-023.json:name data/levels/adventure/original-4-023.json:name
+msgid "Les murs alchimiques"
+msgstr "The alchemical walls"
+
+#: data/levels/adventure/original-1-023.json:hint data/levels/adventure/original-2-023.json:hint data/levels/adventure/original-3-023.json:hint data/levels/adventure/original-4-023.json:hint
+msgid "Observe les murs magiques avant de déplacer les rochers."
+msgstr "Study the magic walls before moving the rocks."
+
+#: data/levels/adventure/original-1-024.json:name data/levels/adventure/original-2-024.json:name data/levels/adventure/original-3-024.json:name data/levels/adventure/original-4-024.json:name
+msgid "Le ballet des papillons"
+msgstr "The butterfly ballet"
+
+#: data/levels/adventure/original-1-024.json:hint data/levels/adventure/original-2-024.json:hint data/levels/adventure/original-3-024.json:hint data/levels/adventure/original-4-024.json:hint
+msgid "Fais exploser les papillons pour obtenir des cristaux."
+msgstr "Blow up the butterflies to get crystals."
+
+#: data/levels/adventure/original-1-025.json:name data/levels/adventure/original-2-025.json:name data/levels/adventure/original-3-025.json:name data/levels/adventure/original-4-025.json:name
+msgid "La chambre de transmutation"
+msgstr "The transmutation chamber"
+
+#: data/levels/adventure/original-1-025.json:hint data/levels/adventure/original-2-025.json:hint data/levels/adventure/original-3-025.json:hint data/levels/adventure/original-4-025.json:hint
+msgid "Exploite les transformations possibles avant la fin du temps."
+msgstr "Make the most of the transformations before time runs out."
+
+#: data/levels/adventure/original-1-026.json:name data/levels/adventure/original-2-026.json:name data/levels/adventure/original-3-026.json:name data/levels/adventure/original-4-026.json:name
+msgid "La pluie de rochers"
+msgstr "Rock shower"
+
+#: data/levels/adventure/original-1-026.json:hint data/levels/adventure/original-2-026.json:hint data/levels/adventure/original-3-026.json:hint data/levels/adventure/original-4-026.json:hint
+msgid "Surveille les rochers et les scarabées en creusant."
+msgstr "Keep an eye on the rocks and beetles as you dig."
+
+#: data/levels/adventure/original-1-027.json:name data/levels/adventure/original-2-027.json:name data/levels/adventure/original-3-027.json:name data/levels/adventure/original-4-027.json:name
+msgid "Le repaire des scarabées"
+msgstr "The beetles' lair"
+
+#: data/levels/adventure/original-1-027.json:hint data/levels/adventure/original-2-027.json:hint data/levels/adventure/original-3-027.json:hint data/levels/adventure/original-4-027.json:hint
+msgid "Évite les nombreux scarabées en explorant la grotte."
+msgstr "Avoid the many beetles as you explore the cave."
+
+#: data/levels/adventure/original-1-028.json:name data/levels/adventure/original-2-028.json:name data/levels/adventure/original-3-028.json:name data/levels/adventure/original-4-028.json:name
+msgid "La grotte en fusion"
+msgstr "The molten cave"
+
+#: data/levels/adventure/original-1-028.json:hint data/levels/adventure/original-2-028.json:hint data/levels/adventure/original-3-028.json:hint data/levels/adventure/original-4-028.json:hint
+msgid "Surveille la progression du magma."
+msgstr "Watch the magma's progress."
+
+#: data/levels/adventure/original-1-029.json:name data/levels/adventure/original-2-029.json:name data/levels/adventure/original-3-029.json:name data/levels/adventure/original-4-029.json:name
+msgid "La forge souterraine"
+msgstr "The underground forge"
+
+#: data/levels/adventure/original-1-029.json:hint data/levels/adventure/original-2-029.json:hint data/levels/adventure/original-3-029.json:hint data/levels/adventure/original-4-029.json:hint
+msgid "Utilise les murs magiques pour produire des cristaux."
+msgstr "Use the magic walls to make crystals."
+
+#: data/levels/adventure/original-1-030.json:name data/levels/adventure/original-2-030.json:name data/levels/adventure/original-3-030.json:name data/levels/adventure/original-4-030.json:name
+msgid "La moisson éclair"
+msgstr "Lightning harvest"
+
+#: data/levels/adventure/original-1-030.json:hint data/levels/adventure/original-2-030.json:hint data/levels/adventure/original-3-030.json:hint data/levels/adventure/original-4-030.json:hint
+msgid "Ramasse rapidement les saphirs en évitant les scarabées."
+msgstr "Quickly gather the sapphires while avoiding the beetles."
+
+#: data/levels/adventure/original-1-031.json:name data/levels/adventure/original-2-031.json:name data/levels/adventure/original-3-031.json:name data/levels/adventure/original-4-031.json:name
+msgid "Les galeries de saphir"
+msgstr "The sapphire tunnels"
+
+#: data/levels/adventure/original-1-031.json:hint data/levels/adventure/original-2-031.json:hint data/levels/adventure/original-3-031.json:hint data/levels/adventure/original-4-031.json:hint
+msgid "Explore les galeries pour réunir le quota."
+msgstr "Explore the tunnels to reach the quota."
+
+#: data/levels/adventure/original-1-032.json:name data/levels/adventure/original-2-032.json:name data/levels/adventure/original-3-032.json:name data/levels/adventure/original-4-032.json:name
+msgid "Le couloir des sentinelles"
+msgstr "The sentinels' corridor"
+
+#: data/levels/adventure/original-1-032.json:hint data/levels/adventure/original-2-032.json:hint data/levels/adventure/original-3-032.json:hint data/levels/adventure/original-4-032.json:hint
+msgid "Évite les scarabées et repère les saphirs."
+msgstr "Avoid the beetles and spot the sapphires."
+
+#: data/levels/adventure/original-1-033.json:name data/levels/adventure/original-2-033.json:name data/levels/adventure/original-3-033.json:name data/levels/adventure/original-4-033.json:name
+msgid "Le réveil du magma"
+msgstr "The magma awakens"
+
+#: data/levels/adventure/original-1-033.json:hint data/levels/adventure/original-2-033.json:hint data/levels/adventure/original-3-033.json:hint data/levels/adventure/original-4-033.json:hint
+msgid "Anticipe la propagation du magma et les chutes de rochers."
+msgstr "Anticipate the magma spreading and the falling rocks."
+
+#: data/levels/adventure/original-1-034.json:name data/levels/adventure/original-2-034.json:name data/levels/adventure/original-3-034.json:name data/levels/adventure/original-4-034.json:name
+msgid "La montagne instable"
+msgstr "The unstable mountain"
+
+#: data/levels/adventure/original-1-034.json:hint data/levels/adventure/original-2-034.json:hint data/levels/adventure/original-3-034.json:hint data/levels/adventure/original-4-034.json:hint
+msgid "Surveille les rochers et la progression du magma."
+msgstr "Keep an eye on the rocks and the magma's progress."
+
+#: data/levels/adventure/original-1-035.json:name data/levels/adventure/original-2-035.json:name data/levels/adventure/original-3-035.json:name data/levels/adventure/original-4-035.json:name
+msgid "Le passage périlleux"
+msgstr "The perilous passage"
+
+#: data/levels/adventure/original-1-035.json:hint data/levels/adventure/original-2-035.json:hint data/levels/adventure/original-3-035.json:hint data/levels/adventure/original-4-035.json:hint
+msgid "Évite les scarabées et les chutes de pierres."
+msgstr "Avoid the beetles and the falling stones."
+
+#: data/levels/adventure/original-1-036.json:name data/levels/adventure/original-2-036.json:name data/levels/adventure/original-3-036.json:name data/levels/adventure/original-4-036.json:name
+msgid "La nuée cristalline"
+msgstr "The crystal swarm"
+
+#: data/levels/adventure/original-1-036.json:hint data/levels/adventure/original-2-036.json:hint data/levels/adventure/original-3-036.json:hint data/levels/adventure/original-4-036.json:hint
+msgid "Transforme les papillons en cristaux."
+msgstr "Turn the butterflies into crystals."
+
+#: data/levels/adventure/original-1-037.json:name data/levels/adventure/original-2-037.json:name data/levels/adventure/original-3-037.json:name data/levels/adventure/original-4-037.json:name
+msgid "Le chaos des insectes"
+msgstr "Insect chaos"
+
+#: data/levels/adventure/original-1-037.json:hint data/levels/adventure/original-2-037.json:hint data/levels/adventure/original-3-037.json:hint data/levels/adventure/original-4-037.json:hint
+msgid "Exploite les papillons sans te laisser encercler."
+msgstr "Make use of the butterflies without getting surrounded."
+
+#: data/levels/adventure/original-1-038.json:name data/levels/adventure/original-2-038.json:name data/levels/adventure/original-3-038.json:name data/levels/adventure/original-4-038.json:name
+msgid "Le creuset de pierre"
+msgstr "The stone crucible"
+
+#: data/levels/adventure/original-1-038.json:hint data/levels/adventure/original-2-038.json:hint data/levels/adventure/original-3-038.json:hint data/levels/adventure/original-4-038.json:hint
+msgid "Explore les possibilités offertes par le magma et les murs magiques."
+msgstr "Explore what the magma and the magic walls can do."
+
+#: data/levels/adventure/original-1-039.json:name data/levels/adventure/original-2-039.json:name data/levels/adventure/original-3-039.json:name data/levels/adventure/original-4-039.json:name
+msgid "La dernière fournaise"
+msgstr "The last furnace"
+
+#: data/levels/adventure/original-1-039.json:hint data/levels/adventure/original-2-039.json:hint data/levels/adventure/original-3-039.json:hint data/levels/adventure/original-4-039.json:hint
+msgid "Combine collecte et prudence face aux scarabées."
+msgstr "Combine collecting with caution around the beetles."
+
+#: data/levels/adventure/original-1-040.json:name data/levels/adventure/original-2-040.json:name data/levels/adventure/original-3-040.json:name data/levels/adventure/original-4-040.json:name
+msgid "Sept pierres contre la montre"
+msgstr "Seven stones against the clock"
+
+#: data/levels/adventure/original-1-040.json:hint data/levels/adventure/original-2-040.json:hint data/levels/adventure/original-3-040.json:hint data/levels/adventure/original-4-040.json:hint
+msgid "Utilise les murs magiques sans perdre de temps."
+msgstr "Use the magic walls without wasting time."
+
+#: data/levels/adventure/original-1-041.json:name data/levels/adventure/original-2-041.json:name data/levels/adventure/original-3-041.json:name data/levels/adventure/original-4-041.json:name
+msgid "Le dernier jackpot"
+msgstr "The last jackpot"
+
+#: data/levels/series/coffre_1.json:name data/levels/series/coffre_1.json:series_name data/levels/series/coffre_2.json:name data/levels/series/coffre_2.json:series_name
+msgid "Le Coffre"
+msgstr "The Vault"
+
+#: data/levels/series/coffre_1.json:description data/levels/series/coffre_2.json:description data/levels/series/coffre_3.json:description data/levels/series/coffre_4.json:description
+msgid "Une salle forte au centre, pleine de cristaux solaires. Il faut l'ouvrir."
+msgstr "A strongroom in the middle, full of sun crystals. You have to break in."
+
+#: data/levels/series/colonnes_1.json:name data/levels/series/colonnes_1.json:series_name data/levels/series/colonnes_2.json:name data/levels/series/colonnes_2.json:series_name
+msgid "Les Colonnes"
+msgstr "The Columns"
+
+#: data/levels/series/colonnes_1.json:description data/levels/series/colonnes_2.json:description data/levels/series/colonnes_3.json:description data/levels/series/colonnes_4.json:description
+msgid "Des piles de rochers au-dessus des cristaux : creuser dessous, puis fuir."
+msgstr "Stacks of rocks above the crystals: dig underneath, then run."
+
+#: data/levels/series/coulee_1.json:name data/levels/series/coulee_1.json:series_name data/levels/series/coulee_2.json:name data/levels/series/coulee_2.json:series_name
+msgid "La Coulée"
+msgstr "The Flow"
+
+#: data/levels/series/coulee_1.json:description data/levels/series/coulee_2.json:description data/levels/series/coulee_3.json:description data/levels/series/coulee_4.json:description
+msgid "Du magma au cœur de la grotte, qui gagne du terrain."
+msgstr "Magma at the heart of the cave, spreading out."
+
+#: data/levels/series/dedale_1.json:name data/levels/series/dedale_1.json:series_name data/levels/series/dedale_2.json:name data/levels/series/dedale_2.json:series_name
+msgid "Le Dédale"
+msgstr "The Maze"
+
+#: data/levels/series/dedale_1.json:description data/levels/series/dedale_2.json:description data/levels/series/dedale_3.json:description data/levels/series/dedale_4.json:description
+msgid "Un labyrinthe de murs où rôdent des scarabées."
+msgstr "A maze of walls where beetles prowl."
+
+#: data/levels/series/eboulis_1.json:name data/levels/series/eboulis_1.json:series_name data/levels/series/eboulis_2.json:name data/levels/series/eboulis_2.json:series_name
+msgid "L'Éboulis"
+msgstr "The Scree"
+
+#: data/levels/series/eboulis_1.json:description data/levels/series/eboulis_2.json:description data/levels/series/eboulis_3.json:description data/levels/series/eboulis_4.json:description
+msgid "Un chaos de rochers : chaque pas peut déclencher une avalanche."
+msgstr "A jumble of rocks: every step can set off an avalanche."
+
+#: data/levels/series/galeries_1.json:name data/levels/series/galeries_1.json:series_name data/levels/series/galeries_2.json:name data/levels/series/galeries_2.json:series_name
+msgid "Les Galeries"
+msgstr "The Tunnels"
+
+#: data/levels/series/galeries_1.json:description data/levels/series/galeries_2.json:description data/levels/series/galeries_3.json:description data/levels/series/galeries_4.json:description
+msgid "Grands couloirs vides sous des plafonds chargés de rochers."
+msgstr "Big empty corridors under ceilings loaded with rocks."
+
+#: data/levels/series/ruche_1.json:name data/levels/series/ruche_1.json:series_name data/levels/series/ruche_2.json:name data/levels/series/ruche_2.json:series_name
+msgid "La Ruche"
+msgstr "The Hive"
+
+#: data/levels/series/ruche_1.json:description data/levels/series/ruche_2.json:description data/levels/series/ruche_3.json:description data/levels/series/ruche_4.json:description
+msgid "Des alvéoles murées, chacune avec son trésor, parfois son papillon."
+msgstr "Walled cells, each with its treasure, sometimes its butterfly."
+
+#: data/levels/series/strates_1.json:name data/levels/series/strates_1.json:series_name data/levels/series/strates_2.json:name data/levels/series/strates_2.json:series_name
+msgid "Les Strates"
+msgstr "The Strata"
+
+#: data/levels/series/strates_1.json:description data/levels/series/strates_2.json:description data/levels/series/strates_3.json:description data/levels/series/strates_4.json:description
+msgid "Bancs de pierre percés en quinconce : il faut descendre étage par étage."
+msgstr "Staggered layers of stone with gaps: you go down floor by floor."

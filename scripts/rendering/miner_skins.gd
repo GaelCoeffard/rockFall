@@ -334,24 +334,25 @@ static func item_count() -> int:
 ## Condition de déblocage, en clair.
 static func unlock_text(u: Array) -> String:
 	if u.is_empty():
-		return "Disponible dès le début"
+		return Lang.t("Disponible dès le début")
 	match str(u[0]):
 		"stars":
-			return "Gagne %d étoiles dans l'Aventure (%d/%d)" % [int(u[1]),
+			return Lang.t("Gagne %d étoiles dans l'Aventure (%d/%d)") % [int(u[1]),
 				mini(Adventure.total_stars(Adventure.ADVENTURE), int(u[1])), int(u[1])]
 		"levels":
-			return "Termine %d niveaux de l'Aventure, peu importe les étoiles (%d/%d)" % [int(u[1]),
+			return Lang.t("Termine %d niveaux de l'Aventure, peu importe les étoiles (%d/%d)") % [int(u[1]),
 				mini(Adventure.levels_done(Adventure.ADVENTURE), int(u[1])), int(u[1])]
 		"tuto":
-			return "Termine le Tutoriel"
+			return Lang.t("Termine le Tutoriel")
 		"level":
 			var f := str(u[1]).get_basename().split("-")
-			var txt := "Termine le niveau %d de la difficulté %d" % [int(f[2]), int(f[1])]
-			return txt + " avec 3 étoiles" if int(u[2]) >= 3 else txt
+			if int(u[2]) >= 3:
+				return Lang.t("Termine le niveau %d de la difficulté %d avec 3 étoiles") % [int(f[2]), int(f[1])]
+			return Lang.t("Termine le niveau %d de la difficulté %d") % [int(f[2]), int(f[1])]
 		"diff":
 			if int(u[2]) >= 3:
-				return "Termine tous les niveaux de la difficulté %d avec 3 étoiles" % int(u[1])
-			return "Termine la difficulté %d de l'Aventure" % int(u[1])
+				return Lang.t("Termine tous les niveaux de la difficulté %d avec 3 étoiles") % int(u[1])
+			return Lang.t("Termine la difficulté %d de l'Aventure") % int(u[1])
 	return ""
 
 
@@ -461,3 +462,27 @@ static func hat_lift(size: float) -> float:
 static func region_from_old(old: Rect2, col := 0, row := 0) -> Rect2:
 	var p := Vector2(64.0 + (old.position.x - 64.0) / BASE_SCALE, NEW_FEET + (old.position.y - OLD_FEET) / BASE_SCALE)
 	return Rect2(p + Vector2(col * W, row * H), old.size / BASE_SCALE)
+
+
+## Noms des tenues, couvre-chefs, personnages et teintes, pour l'outil d'extraction (tools/i18n_extract.gd) :
+## traduits à l'affichage (Lang.t). À compléter quand une tenue est ajoutée.
+static func _i18n() -> void:
+	Lang.mark("Mineur")
+	Lang.mark("Aventurier")
+	Lang.mark("Viking")
+	Lang.mark("Chevalier")
+	Lang.mark("Astronaute")
+	Lang.mark("Père Noël")
+	Lang.mark("Dinosaure")
+	Lang.mark("Super-héros")
+	Lang.mark("Casque à lampe")
+	Lang.mark("Chapeau d'aventurier")
+	Lang.mark("Casque à cornes")
+	Lang.mark("Heaume à plumet")
+	Lang.mark("Casque spatial")
+	Lang.mark("Bonnet de Noël")
+	Lang.mark("Capuche de dinosaure")
+	Lang.mark("Masque de super-héros")
+	Lang.mark("Homme")
+	Lang.mark("Femme")
+	Lang.mark("Claire")

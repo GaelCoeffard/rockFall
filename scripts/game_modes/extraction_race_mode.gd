@@ -34,13 +34,13 @@ func ranking(sim: GameSimulation) -> Array[Miner]:
 
 
 func objective_text(sim: GameSimulation, focus: Miner) -> String:
-	return "Course : sécurise %d points le premier  (toi : %d)" % [sim.quota, focus.secured]
+	return Lang.t("Course : sécurise %d points le premier  (toi : %d)") % [sim.quota, focus.secured]
 
 
 func result(sim: GameSimulation, focus: Miner) -> Dictionary:
 	var first: Miner = ranking(sim)[0]
 	var reached := first.secured >= sim.quota
-	var sub := "%s atteint %d points en premier." % [GameMode.winner_name(first), sim.quota] if reached \
-		else "Personne n'a atteint le quota : le meilleur score l'emporte."
-	return {"title": "Course gagnée !" if first == focus else "Fin de la Course", "subtitle": sub,
+	var sub := Lang.t("%s atteint %d points en premier.") % [GameMode.winner_name(first), sim.quota] if reached \
+		else Lang.t("Personne n'a atteint le quota : le meilleur score l'emporte.")
+	return {"title": Lang.t("Course gagnée !") if first == focus else Lang.t("Fin de la Course"), "subtitle": sub,
 		"win": first == focus, "stars": 0}

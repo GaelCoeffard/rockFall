@@ -156,7 +156,7 @@ static func selector(caption: String, options: Array, index: int, on_change: Cal
 	var cap := label(caption, 30)
 	cap.custom_minimum_size = Vector2(150, 0)
 	row.add_child(cap)
-	var value := label(str(options[index][0]), 30, ACCENT)
+	var value := label(Lang.t(str(options[index][0])), 30, ACCENT)
 	value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	value.clip_text = true
 	value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -164,7 +164,7 @@ static func selector(caption: String, options: Array, index: int, on_change: Cal
 	var state := {"i": index}
 	var change := func(delta: int) -> void:
 		state.i = posmod(state.i + delta, options.size())
-		value.text = str(options[state.i][0])
+		value.text = Lang.t(str(options[state.i][0]))
 		on_change.call(options[state.i][1])
 	var prev := button("<")
 	prev.custom_minimum_size = Vector2(90, 80)

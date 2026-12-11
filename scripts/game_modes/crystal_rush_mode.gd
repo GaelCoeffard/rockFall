@@ -17,4 +17,4 @@ func ranking(sim: GameSimulation) -> Array[Miner]:
 
 func result(sim: GameSimulation, focus: Miner) -> Dictionary:
 	var first: Miner = ranking(sim)[0]
-	return {"title": "Fin de la Ruée !", "subtitle": "", "win": first == focus, "stars": 0}
+	return {"title": Lang.t("Fin de la Ruée !"), "subtitle": "", "win": first == focus, "stars": 0}

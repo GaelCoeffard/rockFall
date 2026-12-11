@@ -13,7 +13,7 @@ const WIDTH := 600.0
 
 ## title : nom du niveau ; online : la partie continue (texte d'avertissement, pas de pause) ;
 ## can_restart : bouton « Recommencer le niveau » ; quit_text : libellé du bouton d'abandon.
-func _init(title: String, online: bool, can_restart: bool, quit_text := "Abandonner") -> void:
+func _init(title: String, online: bool, can_restart: bool, quit_text := "") -> void:
 	name = "PauseMenu"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP   # la partie derrière ne reçoit plus les clics
@@ -32,7 +32,7 @@ func _init(title: String, online: bool, can_restart: bool, quit_text := "Abandon
 	center.add_child(col)
 	resized.connect(func() -> void: col.custom_minimum_size.x = minf(WIDTH, size.x - HomeKit.SIDE * 2))
 
-	var plate := HomeKit.title_plate("Menu" if online else "Pause")
+	var plate := HomeKit.title_plate(Lang.t("Menu") if online else Lang.t("Pause"))
 	plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	plate.z_index = 1
 	col.add_child(plate)
@@ -48,21 +48,21 @@ func _init(title: String, online: bool, can_restart: bool, quit_text := "Abandon
 		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(t)
 	if online:
-		var hint := HomeKit.text("La partie continue pendant que ce menu est ouvert.", 24, Color(0.85, 0.83, 0.92))
+		var hint := HomeKit.text(Lang.t("La partie continue pendant que ce menu est ouvert."), 24, Color(0.85, 0.83, 0.92))
 		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		box.add_child(hint)
 	box.add_child(HomeKit.separator())
-	var resume := _button("Reprendre", BevelStyle.Kind.GREEN, "play")
+	var resume := _button(Lang.t("Reprendre"), BevelStyle.Kind.GREEN, "play")
 	resume.name = "Resume"
 	resume.pressed.connect(func() -> void: resume_requested.emit())
 	box.add_child(resume)
 	if can_restart:
-		var restart := _button("Recommencer le niveau", BevelStyle.Kind.GOLD, "restart")
+		var restart := _button(Lang.t("Recommencer le niveau"), BevelStyle.Kind.GOLD, "restart")
 		restart.name = "Restart"
 		restart.pressed.connect(func() -> void: restart_requested.emit())
 		box.add_child(restart)
-	var quit := _button(quit_text, BevelStyle.Kind.STONE, "back")
+	var quit := _button(quit_text if quit_text != "" else Lang.t("Abandonner"), BevelStyle.Kind.STONE, "back")
 	quit.name = "Quit"
 	quit.pressed.connect(func() -> void: quit_requested.emit())
 	box.add_child(quit)
@@ -87,7 +87,7 @@ static func pause_button() -> Button:
 	b.custom_minimum_size = Vector2(64, 64)
 	b.size = Vector2(64, 64)
 	b.focus_mode = Control.FOCUS_NONE
-	b.tooltip_text = "Menu (Échap)"
+	b.tooltip_text = Lang.t("Menu (Échap)")
 	var bars := Control.new()
 	bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bars.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

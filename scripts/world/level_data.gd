@@ -170,6 +170,12 @@ static func split_series(path: String) -> Array:
 
 # --- Menus ------------------------------------------------------------------------------------------
 
+## Textes de DIFFICULTIES, pour l'outil d'extraction : traduits par le sélecteur.
+static func _i18n() -> void:
+	Lang.mark("1 · Facile")
+	Lang.mark("5 · Extrême")
+
+
 const DIFFICULTIES := [["1 · Facile", 1], ["2", 2], ["3", 3], ["4", 4], ["5 · Extrême", 5]]
 
 

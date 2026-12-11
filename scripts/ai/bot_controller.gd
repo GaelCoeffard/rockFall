@@ -10,7 +10,7 @@ extends MinerController
 ## Difficile : optimise valeur / distance, anticipe les éboulements, sécurise selon le temps restant.
 
 enum Level { EASY, NORMAL, HARD }
-const LEVEL_NAMES := ["Facile", "Normal", "Difficile"]
+const LEVEL_NAMES := ["Facile", "Normal", "Difficile"]   ## traduits à l'affichage (Lang.t, Lang.player)
 
 ## Paramètres par niveau. under : coût d'une case sous un objet ; falling : colonnes de chute interdites ;
 ## creature : coût près d'une créature ; secure : butin à partir duquel on va sécuriser ; replan : ticks ;
@@ -280,3 +280,10 @@ static func _dir_to(from: Vector2i, to: Vector2i) -> int:
 	if d.y > 0:
 		return Cell.Dir.DOWN
 	return Cell.Dir.UP if d.y < 0 else Cell.Dir.NONE
+
+
+## Textes des constantes, pour l'outil d'extraction (tools/i18n_extract.gd).
+static func _i18n() -> void:
+	Lang.mark("Facile")
+	Lang.mark("Normal")
+	Lang.mark("Difficile")

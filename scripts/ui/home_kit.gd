@@ -228,7 +228,7 @@ static func selector(caption: String, icon_name: String, options: Array, index: 
 	value_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	value_box.custom_minimum_size = Vector2(0, h)
 	value_box.add_theme_stylebox_override("panel", inset(Color(0.05, 0.04, 0.08, 0.95), 14, 8))
-	var value := text(str(options[index][0]), 28, VALUE)
+	var value := text(Lang.t(str(options[index][0])), 28, VALUE)
 	value.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -241,7 +241,7 @@ static func selector(caption: String, icon_name: String, options: Array, index: 
 	var state := {"i": index}
 	var change := func(delta: int) -> void:
 		state.i = posmod(state.i + delta, options.size())
-		value.text = str(options[state.i][0])
+		value.text = Lang.t(str(options[state.i][0]))
 		on_change.call(options[state.i][1])
 	for d in [-1, 1]:
 		var arrow := button("<" if d < 0 else ">", BevelStyle.Kind.GOLD, h, 0.0, Callable(), 14)

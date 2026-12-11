@@ -8,6 +8,7 @@ var _creating := false           ## un salon est demandé au serveur (succès «
 
 
 func _ready() -> void:
+	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # textes traduits explicitement (Lang.t)
 	if Net.is_server:
 		return
 	UiKit.apply_theme(get_window())
@@ -179,9 +180,9 @@ func _with_connection(action: Callable) -> void:
 	_pending = action
 	if Net.connect_to_server(address) != OK:
 		_pending = Callable()
-		_status("Adresse de serveur invalide : %s (voir Options avancées)." % address)
+		_status(Lang.t("Adresse de serveur invalide : %s (voir Options avancées).") % address)
 		return
-	_status("Connexion au serveur…")
+	_status(Lang.t("Connexion au serveur…"))
 
 
 func _on_connected() -> void:
@@ -194,13 +195,13 @@ func _on_connected() -> void:
 
 func _on_connection_failed() -> void:
 	_pending = Callable()
-	_status("Connexion au serveur impossible (%s)." % AdvancedMenu.server_address())
+	_status(Lang.t("Connexion au serveur impossible (%s).") % AdvancedMenu.server_address())
 
 
 func _on_disconnected() -> void:
 	if current is GameScreen and (current as GameScreen).online() or current is LobbyMenu:
 		show_main_menu()
-		_status("Déconnecté du serveur.")
+		_status(Lang.t("Déconnecté du serveur."))
 
 
 ## Fin de partie côté serveur : on revient au salon, sauf si les résultats sont affichés
@@ -211,7 +212,7 @@ func _on_match_ended() -> void:
 		if g.online() and g.session.sim != null and g.session.sim.finished:
 			return
 		show_lobby()
-		_status("L'hôte a arrêté la partie.")
+		_status(Lang.t("L'hôte a arrêté la partie."))
 
 
 func _notification(what: int) -> void:

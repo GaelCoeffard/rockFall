@@ -6,7 +6,7 @@ extends Control
 ## Tout est dessiné en code ; update() est appelé à chaque image par GameScreen.
 
 const HEIGHT := 214.0
-const ORDINALS := ["1er", "2e", "3e", "4e"]
+const ORDINALS := ["1er", "2e", "3e", "4e"]   ## traduits à l'affichage (voir _i18n)
 
 var sim: GameSimulation
 var focus: Miner
@@ -111,7 +111,7 @@ func _draw() -> void:
 		var face := Rect2(r.position + Vector2(6, 8), Vector2(52, 52))
 		draw_texture_rect_region(MinerSkins.miner_texture(m.slot, m.id), face, MinerSkins.region_from_old(Rect2(26, 6, 76, 76)),
 			Color(1, 1, 1, 1.0 if m.alive and not m.left else 0.4))
-		_text(r.position + Vector2(64, 34), ORDINALS[mini(i, 3)], 26, Color.WHITE)
+		_text(r.position + Vector2(64, 34), Lang.t(ORDINALS[mini(i, 3)]), 26, Color.WHITE)
 		_text(r.position + Vector2(64, 34), "P%d" % (m.slot + 1), 26, col, HORIZONTAL_ALIGNMENT_RIGHT,
 			r.size.x - 74)
 		var y := r.position.y + 84
@@ -122,7 +122,7 @@ func _draw() -> void:
 		if i == 0 and m.secured > 0:
 			_crown(Vector2(r.end.x - 26, r.position.y + 4))
 		if m.out:
-			_text(r.position + Vector2(0, 64), "ÉLIMINÉ", 22, Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+			_text(r.position + Vector2(0, 64), Lang.t("ÉLIMINÉ"), 22, Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# Ligne 3 (phase 8) : objectif du mode (quota, vies, sortie…)
 	# (Aventure, porte ouverte : étoiles du seuil des 3 étoiles devant le compteur)
 	var goal := sim.mode.objective_text(sim, focus)
@@ -146,3 +146,11 @@ func _crown(c: Vector2) -> void:
 	draw_colored_polygon(pts, Color(1.0, 0.78, 0.15))
 	pts.append(pts[0])
 	draw_polyline(pts, Color(0.55, 0.3, 0.02), 3)
+
+
+## Rangs (ORDINALS), pour l'outil d'extraction (tools/i18n_extract.gd).
+static func _i18n() -> void:
+	Lang.mark("1er")
+	Lang.mark("2e")
+	Lang.mark("3e")
+	Lang.mark("4e")

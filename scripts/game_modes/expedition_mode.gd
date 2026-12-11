@@ -33,10 +33,10 @@ func ranking(sim: GameSimulation) -> Array[Miner]:
 
 
 func objective_text(sim: GameSimulation, _focus: Miner) -> String:
-	return "Expédition : %d / %d points pour l'équipe" % [team_secured(sim), sim.quota]
+	return Lang.t("Expédition : %d / %d points pour l'équipe") % [team_secured(sim), sim.quota]
 
 
 func result(sim: GameSimulation, _focus: Miner) -> Dictionary:
 	var win := team_secured(sim) >= sim.quota
-	return {"title": "Expédition réussie !" if win else "Expédition manquée",
-		"subtitle": "L'équipe a sécurisé %d points sur %d." % [team_secured(sim), sim.quota], "win": win, "stars": 0}
+	return {"title": Lang.t("Expédition réussie !") if win else Lang.t("Expédition manquée"),
+		"subtitle": Lang.t("L'équipe a sécurisé %d points sur %d.") % [team_secured(sim), sim.quota], "win": win, "stars": 0}

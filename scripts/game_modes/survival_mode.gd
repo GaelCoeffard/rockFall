@@ -72,10 +72,11 @@ func ranking(sim: GameSimulation) -> Array[Miner]:
 func objective_text(sim: GameSimulation, focus: Miner) -> String:
 	var standing := sim.miners.filter(func(m: Miner) -> bool: return not m.out and not m.left).size()
 	if focus.out:
-		return "Survie : éliminé  ·  %d mineur%s encore debout" % [standing, "s" if standing > 1 else ""]
+		return Lang.tn("Survie : éliminé  ·  %d mineur encore debout", "Survie : éliminé  ·  %d mineurs encore debout",
+			standing) % standing
 	var left := maxi(0, sim.lives - focus.deaths)
-	return "Survie : %d vie%s  ·  %d mineur%s debout" % [left, "s" if left > 1 else "", standing,
-		"s" if standing > 1 else ""]
+	return (Lang.tn("Survie : %d vie", "Survie : %d vies", left) % left + "  ·  "
+		+ Lang.tn("%d mineur debout", "%d mineurs debout", standing) % standing)
 
 
 func result(sim: GameSimulation, focus: Miner) -> Dictionary:
@@ -83,13 +84,13 @@ func result(sim: GameSimulation, focus: Miner) -> Dictionary:
 	var win := first == focus and not focus.out
 	var sub := ""
 	if sim.miners.size() == 1:
-		sub = "Tu as tenu jusqu'au bout !" if win else "La grotte a eu raison de toi."
+		sub = Lang.t("Tu as tenu jusqu'au bout !") if win else Lang.t("La grotte a eu raison de toi.")
 	else:
 		var standing := sim.miners.filter(func(m: Miner) -> bool: return not m.out and not m.left).size()
 		if standing > 1:
-			sub = "Temps écoulé : %d mineurs ont tenu, %s a le meilleur score." % [standing, GameMode.winner_name(first)]
+			sub = Lang.t("Temps écoulé : %d mineurs ont tenu, %s a le meilleur score.") % [standing, GameMode.winner_name(first)]
 		elif standing == 1:
-			sub = "%s est le dernier debout." % GameMode.winner_name(first)
+			sub = Lang.t("%s est le dernier debout.") % GameMode.winner_name(first)
 		else:
-			sub = "Personne n'a survécu."
-	return {"title": "Survivant !" if win else "Fin de la Survie", "subtitle": sub, "win": win, "stars": 0}
+			sub = Lang.t("Personne n'a survécu.")
+	return {"title": Lang.t("Survivant !") if win else Lang.t("Fin de la Survie"), "subtitle": sub, "win": win, "stars": 0}

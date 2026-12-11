@@ -60,10 +60,10 @@ func _ready() -> void:
 	name_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	name_col.add_theme_constant_override("separation", 2)
-	var caption := HomeKit.text("Pseudo", 28)
+	var caption := HomeKit.text(Lang.t("Pseudo"), 28)
 	caption.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # le cadre épouse le libellé
 	name_col.add_child(caption)
-	name_edit = UiKit.line_edit(str(Prefs.get_value("name", "Mineur")), 16)
+	name_edit = UiKit.line_edit(str(Prefs.get_value("name", Lang.t("Mineur"))), 16)
 	name_edit.custom_minimum_size = Vector2(0, 70)
 	name_edit.text_changed.connect(func(t: String) -> void: Prefs.set_value("name", t.strip_edges()))
 	name_col.add_child(name_edit)
@@ -84,7 +84,7 @@ func _ready() -> void:
 	# --- Panneau de pierre : multijoueur, puis aventure et personnalisation.
 	var inner := VBoxContainer.new()
 	inner.add_theme_constant_override("separation", 14)
-	var create := HomeKit.button("Créer un salon", BevelStyle.Kind.GOLD, 104, 190, HomeKit.icon("trio", 1.3, 0.12))
+	var create := HomeKit.button(Lang.t("Créer un salon"), BevelStyle.Kind.GOLD, 104, 190, HomeKit.icon("trio", 1.3, 0.12))
 	var shine := ShineSweep.add_to(create, 22, 1.5)
 	create.add_theme_font_size_override("font_size", 42)
 	create.pressed.connect(func() -> void: create_requested.emit())
@@ -101,7 +101,7 @@ func _ready() -> void:
 		code_edit.caret_column = pos)
 	code_edit.text_submitted.connect(func(_t: String) -> void: _join())
 	join_row.add_child(code_edit)
-	var join := HomeKit.button("Rejoindre", BevelStyle.Kind.GOLD, 84, 66, HomeKit.icon("chain", 0.9))
+	var join := HomeKit.button(Lang.t("Rejoindre"), BevelStyle.Kind.GOLD, 84, 66, HomeKit.icon("chain", 0.9))
 	var join_shine := ShineSweep.add_to(join)
 	join_shine.follow(shine)
 	join.pressed.connect(_join)
@@ -113,14 +113,14 @@ func _ready() -> void:
 	ShineSweep.add_to(solo).follow(join_shine, 0.35)   # le reflet descend : Créer, Rejoindre, puis Solo
 	inner.add_child(solo)
 	var tools_row := HomeKit.row()
-	var editor := HomeKit.button("Éditeur", BevelStyle.Kind.STONE, 84, 84, HomeKit.icon("editor", 1.0))
+	var editor := HomeKit.button(Lang.t("Éditeur"), BevelStyle.Kind.STONE, 84, 84, HomeKit.icon("editor", 1.0))
 	editor.pressed.connect(func() -> void: editor_requested.emit())
 	tools_row.add_child(editor)
-	var settings := HomeKit.button("Réglages", BevelStyle.Kind.STONE, 84, 70, HomeKit.icon("gear", 0.9))
+	var settings := HomeKit.button(Lang.t("Réglages"), BevelStyle.Kind.STONE, 84, 70, HomeKit.icon("gear", 0.9))
 	settings.pressed.connect(func() -> void: settings_requested.emit())
 	tools_row.add_child(settings)
 	inner.add_child(tools_row)
-	_panel = TabbedPanel.new(HomeKit.tab("Multijoueur"), HomeKit.stone_panel(inner))
+	_panel = TabbedPanel.new(HomeKit.tab(Lang.t("Multijoueur")), HomeKit.stone_panel(inner))
 	box.add_child(_panel)
 	_intro_items = [create, code_edit, join, solo, editor, settings]
 
@@ -133,11 +133,11 @@ func _ready() -> void:
 
 	# --- Bas de page, sur le sol aux cristaux.
 	var bottom := HBoxContainer.new()
-	var version := HomeKit.text("version %s" % Net.app_version(), 24, Color(0.72, 0.68, 0.78))
+	var version := HomeKit.text(Lang.t("version %s") % Net.app_version(), 24, Color(0.72, 0.68, 0.78))
 	version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bottom.add_child(version)
-	var adv := HomeKit.button("Options avancées", BevelStyle.Kind.GOLD, 60, 0, Callable(), 18)
+	var adv := HomeKit.button(Lang.t("Options avancées"), BevelStyle.Kind.GOLD, 60, 0, Callable(), 18)
 	adv.size_flags_horizontal = Control.SIZE_SHRINK_END
 	adv.add_theme_font_size_override("font_size", 24)
 	adv.add_theme_constant_override("outline_size", 6)
@@ -265,7 +265,7 @@ func _dust(target: Control) -> void:
 
 func player_name() -> String:
 	var n := name_edit.text.strip_edges()
-	return n if not n.is_empty() else "Mineur"
+	return n if not n.is_empty() else Lang.t("Mineur")
 
 
 func set_status(text: String) -> void:
@@ -276,7 +276,7 @@ func set_status(text: String) -> void:
 func _join() -> void:
 	var code := code_edit.text.strip_edges().to_upper()
 	if code.length() != Net.CODE_LENGTH:
-		set_status("Entre le code à 4 lettres du salon.")
+		set_status(Lang.t("Entre le code à 4 lettres du salon."))
 		return
 	join_requested.emit(code)
 
@@ -314,7 +314,7 @@ func _solo_button() -> Button:
 	line.offset_bottom = -8
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 14)
-	var title := HomeKit.text("Solo", 48, CREAM)
+	var title := HomeKit.text(Lang.t("Solo"), 48, CREAM)
 	title.add_theme_color_override("font_outline_color", BevelStyle.PALETTES[BevelStyle.Kind.GREEN].outline)
 	title.add_theme_constant_override("outline_size", 10)
 	line.add_child(title)
@@ -373,7 +373,7 @@ func _make_avatar() -> Button:
 	var c := Button.new()
 	c.custom_minimum_size = Vector2(112, 112)
 	c.size_flags_vertical = Control.SIZE_SHRINK_END
-	c.tooltip_text = "Mon profil"
+	c.tooltip_text = Lang.t("Mon profil")
 	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	for st in ["normal", "hover", "pressed", "focus", "disabled"]:
 		c.add_theme_stylebox_override(st, StyleBoxEmpty.new())

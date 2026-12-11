@@ -36,13 +36,13 @@ const DURATIONS := [1, 2, 3, 5, 8]   ## minutes acceptées par le serveur (1 : t
 ## Version du protocole réseau : À INCRÉMENTER à chaque modification des RPC ou des règles partagées
 ## (net.gd, net_frame.gd, simulation, game_config.gd…). Client et serveur doivent avoir la même.
 ## La vérification passe par des paquets bruts (send_bytes), indépendants des RPC.
-const PROTOCOL_VERSION := 13   # 13 : « Creuser » ramasse le cristal regardé ; 12 : tenue avec le corps (homme/femme), look jusqu'à 65535 ; 11 : le scarabée détruit explose en 3 × 3 ; 10 : le mineur bloque le magma ; 9 : caisses à gadget imposé ; 8 : les objets roulent sur les murs ; 7 : mur magique ; 6 : phase 8 (modes, gadgets spéciaux, créatures, chapeaux)
+const PROTOCOL_VERSION := 14   # 14 : erreurs du serveur envoyées en gabarit + valeurs, traduites par le client ; 13 : « Creuser » ramasse le cristal regardé ; 12 : tenue avec le corps (homme/femme), look jusqu'à 65535 ; 11 : le scarabée détruit explose en 3 × 3 ; 10 : le mineur bloque le magma ; 9 : caisses à gadget imposé ; 8 : les objets roulent sur les murs ; 7 : mur magique ; 6 : phase 8 (modes, gadgets spéciaux, créatures, chapeaux)
 const HANDSHAKE_PREFIX := "ROCKFALL "
 const HANDSHAKE_TIMEOUT := 4.0
 
 var is_server := false
 var current_address := ""         ## client : serveur demandé lors de la dernière connexion
-var server_status := "non connecté"
+var server_status := Lang.mark("non connecté")   ## affiché traduit (Lang.t) par les menus
 var _verified := false
 var _handshake_token := 0
 var _verified_peers := {}         ## serveur : peers dont la version a été vérifiée
@@ -112,8 +112,8 @@ func _on_transport_connected() -> void:
 	_send_text(1, HANDSHAKE_PREFIX + str(PROTOCOL_VERSION))
 	get_tree().create_timer(HANDSHAKE_TIMEOUT).timeout.connect(func() -> void:
 		if token == _handshake_token and not _verified and multiplayer.multiplayer_peer is ENetMultiplayerPeer:
-			_fail_handshake("Le serveur ne répond pas à la vérification de version : ce n'est sans doute pas "
-					+ "un serveur RockFall, ou il est trop ancien."))
+			_fail_handshake(Lang.t("Le serveur ne répond pas à la vérification de version : ce n'est sans doute pas "
+					+ "un serveur RockFall, ou il est trop ancien.")))
 
 
 func _on_packet(id: int, packet: PackedByteArray) -> void:
@@ -137,16 +137,16 @@ func _on_packet(id: int, packet: PackedByteArray) -> void:
 	var server_app := parts[2] if parts.size() > 2 else "?"
 	if parts[0] == "OK":
 		_verified = true
-		_set_server_status("v%s (protocole %d)" % [server_app, server_protocol])
+		_set_server_status(Lang.t("v%s (protocole %d)") % [server_app, server_protocol])
 		connected.emit()
 	elif parts[0] == "BAD":
-		var fix := "Mets l'application à jour." if server_protocol > PROTOCOL_VERSION else "Il faut mettre le serveur à jour."
-		_fail_handshake("Version incompatible (application %d, serveur %d). %s" % [PROTOCOL_VERSION, server_protocol, fix])
+		var fix := Lang.t("Mets l'application à jour.") if server_protocol > PROTOCOL_VERSION else Lang.t("Il faut mettre le serveur à jour.")
+		_fail_handshake(Lang.t("Version incompatible (application %d, serveur %d). %s") % [PROTOCOL_VERSION, server_protocol, fix])
 
 
 func _fail_handshake(text: String) -> void:
 	disconnect_from_server()
-	_set_server_status("version incompatible")
+	_set_server_status(Lang.t("version incompatible"))
 	error_received.emit(text)
 
 
@@ -191,7 +191,7 @@ func connect_to_server(address: String) -> Error:
 		return err
 	multiplayer.multiplayer_peer = peer
 	current_address = address.strip_edges()
-	_set_server_status("connexion…")
+	_set_server_status(Lang.t("connexion…"))
 	return OK
 
 
@@ -232,7 +232,7 @@ func _on_connection_failed() -> void:
 
 func _on_server_disconnected() -> void:
 	_verified = false
-	_set_server_status("déconnecté")
+	_set_server_status(Lang.t("déconnecté"))
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_clear_room()
 	disconnected.emit()
@@ -376,8 +376,9 @@ func _cl_room_state(players: Array, host: int, settings: Dictionary, playing: bo
 
 
 @rpc("authority", "call_remote", "reliable")
-func _cl_error(text: String) -> void:
-	error_received.emit(text)
+func _cl_error(text: String, values: Array) -> void:
+	var msg := Lang.t(text)
+	error_received.emit(msg % values if not values.is_empty() else msg)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -613,14 +614,14 @@ func _srv_join_room(code: String, player_name: String, look: int) -> void:
 		return
 	code = code.strip_edges().to_upper()
 	if not _rooms.has(code):
-		_cl_error.rpc_id(id, "Salon %s introuvable." % code)
+		_cl_error.rpc_id(id, "Salon %s introuvable.", [code])
 		return
 	var room: Dictionary = _rooms[code]
 	if room.match != null:
-		_cl_error.rpc_id(id, "Une partie est en cours dans ce salon. Réessaie quand elle sera finie.")
+		_cl_error.rpc_id(id, "Une partie est en cours dans ce salon. Réessaie quand elle sera finie.", [])
 		return
 	if room.players.size() >= GameConfig.MAX_PLAYERS:
-		_cl_error.rpc_id(id, "Salon complet.")
+		_cl_error.rpc_id(id, "Salon complet.", [])
 		return
 	_leave_room(id)
 	room.names[id] = _clean_name(player_name, room)
@@ -668,7 +669,7 @@ func _srv_add_bot(level: int) -> void:
 	if room.is_empty():
 		return
 	if room.players.size() >= GameConfig.MAX_PLAYERS:
-		_cl_error.rpc_id(id, "Salon complet.")
+		_cl_error.rpc_id(id, "Salon complet.", [])
 		return
 	var bid: int = room.next_bot
 	room.next_bot = bid - 1
@@ -701,7 +702,7 @@ func _srv_start_match() -> void:
 	if room.is_empty():
 		return
 	if room.players.size() < MIN_PLAYERS or str(room.settings.level).is_empty():
-		_cl_error.rpc_id(id, "Impossible de lancer la partie.")
+		_cl_error.rpc_id(id, "Impossible de lancer la partie.", [])
 		return
 	var players := []
 	for i in room.players.size():
@@ -720,7 +721,7 @@ func _srv_start_match() -> void:
 	var m := RoomMatch.new(_next_match, settings, players)
 	if m.sim == null or m.sim.world.spawns.size() < players.size():
 		m.free_controllers()
-		_cl_error.rpc_id(id, "Grotte illisible, ou pas assez de départs pour %d joueurs." % players.size())
+		_cl_error.rpc_id(id, "Grotte illisible, ou pas assez de départs pour %d joueurs.", [players.size()])
 		return
 	room.match = m
 	_log("salon %s : partie lancée (%d mineurs dont %d bots)" % [room.code, players.size(), room.bots.size()])
@@ -806,3 +807,13 @@ func _leave_room(id: int) -> void:
 	if room.host == id:
 		room.host = humans[0]
 	_broadcast_state(room)
+
+
+## Erreurs envoyées par le serveur (_cl_error) : gabarit français + valeurs, traduits par le client.
+## Pour l'outil d'extraction (tools/i18n_extract.gd).
+static func _i18n() -> void:
+	Lang.mark("Salon %s introuvable.")
+	Lang.mark("Une partie est en cours dans ce salon. Réessaie quand elle sera finie.")
+	Lang.mark("Salon complet.")
+	Lang.mark("Impossible de lancer la partie.")
+	Lang.mark("Grotte illisible, ou pas assez de départs pour %d joueurs.")

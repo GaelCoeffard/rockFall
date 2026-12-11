@@ -11,9 +11,9 @@ extends Control
 signal back_requested
 
 ## Sections du profil, dans l'ordre des onglets. « soon » : section prévue mais pas encore disponible.
-const SECTIONS := [
-	{"id": "miner", "title": "Mon mineur", "icon": "pickaxes"},
-	{"id": "achievements", "title": "Succès", "icon": "flag"},
+static var SECTIONS := [
+	{"id": "miner", "title": Lang.mark("Mon mineur"), "icon": "pickaxes"},
+	{"id": "achievements", "title": Lang.mark("Succès"), "icon": "flag"},
 ]
 const TILE := Vector2(148, 170)   ## vignette de tenue ou de chapeau
 const DIM := Color(0.85, 0.82, 0.9)
@@ -44,7 +44,7 @@ func _ready() -> void:
 	if _section.is_empty() or _index_of(_section) < 0:
 		_section = _last_section
 	var box := HomeKit.page(self, 10)
-	box.add_child(HomeKit.title_plate("Profil", "trio"))
+	box.add_child(HomeKit.title_plate(Lang.t("Profil"), "trio"))
 	box.add_child(_identity_card())
 
 	_tabs = HBoxContainer.new()
@@ -66,7 +66,7 @@ func _ready() -> void:
 	_content.add_theme_constant_override("separation", 12)
 	pad.add_child(_content)
 
-	var back := HomeKit.button("Retour", BevelStyle.Kind.GOLD, 78)
+	var back := HomeKit.button(Lang.t("Retour"), BevelStyle.Kind.GOLD, 78)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.custom_minimum_size.x = 400
 	back.pressed.connect(func() -> void: back_requested.emit())
@@ -94,8 +94,8 @@ func _identity_card() -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 6)
-	col.add_child(HomeKit.text("Pseudo", 28))
-	var name_edit := UiKit.line_edit(str(Prefs.get_value("name", "Mineur")), 16)
+	col.add_child(HomeKit.text(Lang.t("Pseudo"), 28))
+	var name_edit := UiKit.line_edit(str(Prefs.get_value("name", Lang.t("Mineur"))), 16)
 	name_edit.custom_minimum_size = Vector2(0, 70)
 	name_edit.text_changed.connect(func(t: String) -> void: Prefs.set_value("name", t.strip_edges()))
 	col.add_child(name_edit)
@@ -108,7 +108,7 @@ func _identity_card() -> Control:
 
 
 func _update_counters() -> void:
-	_counters.text = "★ %d / %d étoiles    Tenues %d / %d" % [Adventure.total_stars(), Adventure.max_stars(),
+	_counters.text = Lang.t("★ %d / %d étoiles    Tenues %d / %d") % [Adventure.total_stars(), Adventure.max_stars(),
 		MinerSkins.unlocked_count(), MinerSkins.item_count()]
 
 
@@ -153,7 +153,7 @@ func _open(id: String) -> void:
 		c.queue_free()
 	for s: Dictionary in SECTIONS:
 		var active: bool = s.id == id
-		var b := HomeKit.button(s.title, BevelStyle.Kind.GOLD if active else BevelStyle.Kind.STONE, 72, 58,
+		var b := HomeKit.button(Lang.t(s.title), BevelStyle.Kind.GOLD if active else BevelStyle.Kind.STONE, 72, 58,
 			HomeKit.icon(s.icon, 0.85))
 		b.add_theme_font_size_override("font_size", 30)
 		if s.get("soon", false):
@@ -170,7 +170,7 @@ func _open(id: String) -> void:
 
 ## Petite étiquette « bientôt » dans le coin d'un onglet.
 func _soon_badge() -> Control:
-	var l := HomeKit.text("bientôt", 18, Color(1.0, 0.85, 0.4))
+	var l := HomeKit.text(Lang.t("bientôt"), 18, Color(1.0, 0.85, 0.4))
 	l.add_theme_constant_override("outline_size", 6)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -205,7 +205,7 @@ func _build_miner(box: VBoxContainer) -> void:
 	for g in MinerSkins.GENDERS.size():
 		var body := MinerSkins.body_code(g, MinerSkins.tone_of(MinerSkins.code(0, 0, _body)))
 		var look_g := MinerSkins.code(_costume, _helmet, body)
-		var t := _tile(MinerSkins.GENDERS[g].name, body == _body, "",
+		var t := _tile(Lang.t(MinerSkins.GENDERS[g].name), body == _body, "",
 			func(ci: Control, r: Rect2) -> void: _draw_miner(ci, r, look_g, false))
 		t.pressed.connect(func() -> void:
 			if body != _body:
@@ -214,14 +214,14 @@ func _build_miner(box: VBoxContainer) -> void:
 			_body = body
 			_refresh_miner())
 		people.add_child(t)
-	box.add_child(_section_panel("Personnage", "trio", people))
+	box.add_child(_section_panel(Lang.t("Personnage"), "trio", people))
 
 	var costumes := _grid()
 	for i in MinerSkins.COSTUMES.size():
 		var c: Dictionary = MinerSkins.COSTUMES[i]
 		var locked := not MinerSkins.costume_unlocked(i)
 		var look := MinerSkins.code(i, 0, _body)
-		var t := _tile(c.name, i == _costume, c.name if locked else "",
+		var t := _tile(Lang.t(c.name), i == _costume, Lang.t(c.name) if locked else "",
 			func(ci: Control, r: Rect2) -> void: _draw_miner(ci, r, look, locked))
 		t.pressed.connect(func() -> void:
 			_costume = i
@@ -231,7 +231,7 @@ func _build_miner(box: VBoxContainer) -> void:
 				Prefs.set_value("costume", i)
 			_refresh_miner())
 		costumes.add_child(t)
-	box.add_child(_section_panel("Tenue", "group", costumes))
+	box.add_child(_section_panel(Lang.t("Tenue"), "group", costumes))
 
 	var full: bool = MinerSkins.COSTUMES[_costume].get("full", false)
 	var helmets := _grid()
@@ -241,7 +241,7 @@ func _build_miner(box: VBoxContainer) -> void:
 			continue
 		var locked := not MinerSkins.helmet_unlocked(i)
 		var look := MinerSkins.code(0, i, _body)
-		var t := _tile(h.name, i == _helmet and not full, h.name if locked else "",
+		var t := _tile(Lang.t(h.name), i == _helmet and not full, Lang.t(h.name) if locked else "",
 			func(ci: Control, r: Rect2) -> void: _draw_miner(ci, r, look, locked))
 		if full:
 			t.modulate = Color(1, 1, 1, 0.45)
@@ -253,7 +253,7 @@ func _build_miner(box: VBoxContainer) -> void:
 				Prefs.set_value("helmet", i)
 			_refresh_miner())
 		helmets.add_child(t)
-	box.add_child(_section_panel("Couvre-chef", "pickaxes", helmets))
+	box.add_child(_section_panel(Lang.t("Couvre-chef"), "pickaxes", helmets))
 	_update_hint()
 
 
@@ -273,11 +273,12 @@ func _update_hint() -> void:
 	var h: Dictionary = MinerSkins.HELMETS[MinerSkins.helmet_of(MinerSkins.code(_costume, _helmet))]
 	var lines := []
 	if not MinerSkins.costume_unlocked(_costume):
-		lines.append("%s : %s." % [c.name, MinerSkins.unlock_text(MinerSkins.unlock_of("costume", _costume))])
+		lines.append(Lang.t("%s : %s.") % [Lang.t(c.name), MinerSkins.unlock_text(MinerSkins.unlock_of("costume", _costume))])
 	if not full and not MinerSkins.helmet_unlocked(_helmet):
-		lines.append("%s : %s." % [h.name, MinerSkins.unlock_text(MinerSkins.unlock_of("helmet", MinerSkins.HELMETS.find(h)))])
+		lines.append(Lang.t("%s : %s.") % [Lang.t(h.name), MinerSkins.unlock_text(MinerSkins.unlock_of("helmet", MinerSkins.HELMETS.find(h)))])
 	if lines.is_empty():
-		lines.append("%s, %s" % [c.name, h.name.to_lower()] if not full else "%s (tenue complète, avec son casque)" % c.name)
+		lines.append(Lang.t("%s, %s") % [Lang.t(c.name), Lang.t(h.name).to_lower()] if not full
+			else Lang.t("%s (tenue complète, avec son casque)") % Lang.t(c.name))
 	_hint.text = "\n".join(lines)
 
 
@@ -379,7 +380,7 @@ func _build_achievements(box: VBoxContainer) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_theme_constant_override("separation", 8)
-	var count := HomeKit.text("%d / %d succès" % [done, total], 36, HomeKit.VALUE)
+	var count := HomeKit.text(Lang.t("%d / %d succès") % [done, total], 36, HomeKit.VALUE)
 	count.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
 	col.add_child(count)
 	col.add_child(_bar(float(done) / maxf(1.0, total), 22.0))
@@ -396,7 +397,7 @@ func _build_achievements(box: VBoxContainer) -> void:
 			n += 1
 			got += int(Achievements.is_unlocked(a.id))
 			list.add_child(_achievement_row(a))
-		box.add_child(_section_panel("%s  %d/%d" % [g[1], got, n], g[2], list))
+		box.add_child(_section_panel("%s  %d/%d" % [Lang.t(g[1]), got, n], g[2], list))
 
 
 func _achievement_row(a: Dictionary) -> Control:
@@ -421,7 +422,7 @@ func _achievement_row(a: Dictionary) -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 2)
 	row.add_child(col)
-	var title := HomeKit.text(str(a.title), 30, HomeKit.CREAM if open else Color(0.85, 0.83, 0.9))
+	var title := HomeKit.text(Lang.t(str(a.title)), 30, HomeKit.CREAM if open else Color(0.85, 0.83, 0.9))
 	col.add_child(title)
 	var desc := HomeKit.text(Achievements.description(id), 22, DIM)
 	desc.add_theme_constant_override("outline_size", 6)
@@ -430,7 +431,7 @@ func _achievement_row(a: Dictionary) -> Control:
 	var goal := Achievements.goal(id)
 	if open:
 		var when := Time.get_date_dict_from_unix_time(Achievements.unlocked_at(id))
-		var date := HomeKit.text("Débloqué le %02d/%02d/%d" % [when.day, when.month, when.year], 20, HomeKit.VALUE)
+		var date := HomeKit.text(Lang.t("Débloqué le %s") % Lang.date(when), 20, HomeKit.VALUE)
 		date.add_theme_color_override("font_outline_color", Color(0.25, 0.1, 0.02))
 		date.add_theme_constant_override("outline_size", 6)
 		col.add_child(date)
@@ -453,8 +454,9 @@ func _achievement_row(a: Dictionary) -> Control:
 static func _num(n: int) -> String:
 	var s := str(n)
 	var out := ""
+	var sep := " " if Lang.is_source() else ","
 	while s.length() > 3:
-		out = " " + s.right(3) + out
+		out = sep + s.right(3) + out
 		s = s.left(s.length() - 3)
 	return s + out
 

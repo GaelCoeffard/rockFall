@@ -17,6 +17,7 @@ const DEFAULTS := {
 	"camera_cells": GameConfig.CAMERA_WIDTH_CELLS,   ## cases visibles en largeur : 9, 11 ou 13 (CdC §16)
 	"lights": true,           ## éclairage 2D (LightRig) : à couper sur un téléphone peu puissant
 	"show_fps": false,        ## compteur de performances en partie (profilage)
+	"language": "",           ## "fr", "en" ou vide = langue du système (Lang)
 }
 
 
@@ -31,6 +32,8 @@ static func set_value(key: String, value: Variant) -> void:
 
 static func reset() -> void:
 	for key: String in DEFAULTS:
+		if key == "language":   # « Par défaut » ne change pas la langue choisie
+			continue
 		Prefs.set_value("set_" + key, DEFAULTS[key])
 	apply()
 
@@ -49,6 +52,7 @@ static func camera_cells() -> int:
 
 ## Applique au moteur ce qui en dépend. Jamais appelé sur le serveur dédié (qui fixe ses propres images/s).
 static func apply() -> void:
+	Lang.apply()
 	var fps := int(get_value("fps"))
 	Engine.max_fps = 30 if fps == 30 else 60
 	_bus_volume("Music", int(get_value("music_volume")))

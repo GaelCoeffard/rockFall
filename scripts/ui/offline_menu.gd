@@ -37,7 +37,7 @@ func _ready() -> void:
 		_mode = "rush"
 	_quota = int(Prefs.get_value("offline_quota", GameConfig.RACE_QUOTA))
 	var box := HomeKit.page(self, 10)
-	box.add_child(HomeKit.title_plate("Solo", "gamepad"))
+	box.add_child(HomeKit.title_plate(Lang.t("Solo"), "gamepad"))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -56,7 +56,7 @@ func _ready() -> void:
 	# --- Configuration de partie.
 	var game := _rows()
 	var modes := GameConfig.MODES.map(func(m: String) -> Array: return [GameConfig.MODE_NAMES[m], m])
-	game.add_child(_selector("Mode", "flag", modes, maxi(0, GameConfig.MODES.find(_mode)), func(v: Variant) -> void:
+	game.add_child(_selector(Lang.t("Mode"), "flag", modes, maxi(0, GameConfig.MODES.find(_mode)), func(v: Variant) -> void:
 		_mode = str(v)
 		_refresh()))
 	_mode_hint = HomeKit.text("", 22, Color(0.88, 0.85, 0.92))
@@ -64,45 +64,45 @@ func _ready() -> void:
 	_mode_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_mode_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	game.add_child(_mode_hint)
-	var quotas := GameConfig.RACE_QUOTAS.map(func(q: int) -> Array: return ["%d points" % q, q])
-	_quota_row = _selector("Quota", "", quotas, maxi(0, GameConfig.RACE_QUOTAS.find(_quota)),
+	var quotas := GameConfig.RACE_QUOTAS.map(func(q: int) -> Array: return [Lang.t("%d points") % q, q])
+	_quota_row = _selector(Lang.t("Quota"), "", quotas, maxi(0, GameConfig.RACE_QUOTAS.find(_quota)),
 		func(v: Variant) -> void: _quota = int(v))
 	game.add_child(_quota_row)
-	var levels := LevelData.menu_entries(true)
-	game.add_child(_selector("Grotte", "cave", levels,
+	var levels := LevelData.menu_entries(true).map(func(o: Array) -> Array: return [Lang.level(str(o[0])), o[1]])
+	game.add_child(_selector(Lang.t("Grotte"), "cave", levels,
 		maxi(0, levels.map(func(o: Array) -> String: return o[1]).find(_level_entry)),
 		func(v: Variant) -> void:
 			_level_entry = str(v)
 			_refresh()))
-	_difficulty_row = _selector("Difficulté", "difficulty", LevelData.DIFFICULTIES, clampi(_difficulty - 1, 0, 4),
+	_difficulty_row = _selector(Lang.t("Difficulté"), "difficulty", LevelData.DIFFICULTIES, clampi(_difficulty - 1, 0, 4),
 		func(v: Variant) -> void: _difficulty = int(v))
 	game.add_child(_difficulty_row)
-	game.add_child(_selector("Durée", "stopwatch", DURATIONS,
+	game.add_child(_selector(Lang.t("Durée"), "stopwatch", DURATIONS,
 		maxi(0, DURATIONS.map(func(o: Array) -> int: return o[1]).find(_duration)),
 		func(v: Variant) -> void: _duration = int(v)))
-	panels.add_child(TabbedPanel.new(HomeKit.tab("Configuration de partie", "pickaxes"), HomeKit.stone_panel(game, 40)))
+	panels.add_child(TabbedPanel.new(HomeKit.tab(Lang.t("Configuration de partie"), "pickaxes"), HomeKit.stone_panel(game, 40)))
 
 	# --- Joueurs : leur nombre, P1 (toi ou un bot), puis le niveau de chaque bot.
 	var team := _rows()
-	team.add_child(_selector("Nombre", "players", [["1", 1], ["2", 2], ["3", 3], ["4", 4]], _players - 1,
+	team.add_child(_selector(Lang.t("Nombre"), "players", [["1", 1], ["2", 2], ["3", 3], ["4", 4]], _players - 1,
 		func(v: Variant) -> void:
 			_players = int(v)
 			_refresh()))
-	team.add_child(_selector("P1 (toi)", "", [["Humain", false], ["Bot", true]], 0, func(v: Variant) -> void:
+	team.add_child(_selector(Lang.t("P1 (toi)"), "", [[Lang.t("Humain"), false], [Lang.t("Bot"), true]], 0, func(v: Variant) -> void:
 		_p1_bot = bool(v)
 		_refresh(), 0))
 	for i in 4:
-		var row := _selector("P%d bot" % (i + 1), "", LEVEL_OPTIONS, int(_levels[i]),
+		var row := _selector(Lang.t("P%d bot") % (i + 1), "", LEVEL_OPTIONS, int(_levels[i]),
 			func(v: Variant) -> void: _levels[i] = int(v), i)
 		_level_rows.append(row)
 		team.add_child(row)
-	panels.add_child(TabbedPanel.new(HomeKit.tab("Joueurs", "group"), HomeKit.stone_panel(team, 40)))
+	panels.add_child(TabbedPanel.new(HomeKit.tab(Lang.t("Joueurs"), "group"), HomeKit.stone_panel(team, 40)))
 
-	var play := HomeKit.button("Jouer", BevelStyle.Kind.GOLD, 96)
+	var play := HomeKit.button(Lang.t("Jouer"), BevelStyle.Kind.GOLD, 96)
 	play.add_theme_font_size_override("font_size", 54)
 	play.pressed.connect(_play)
 	box.add_child(play)
-	var back := HomeKit.button("Retour", BevelStyle.Kind.STONE, 70)
+	var back := HomeKit.button(Lang.t("Retour"), BevelStyle.Kind.STONE, 70)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.custom_minimum_size.x = 400
 	back.pressed.connect(func() -> void: back_requested.emit())
@@ -135,6 +135,14 @@ func _selector(caption: String, icon_name: String, options: Array, index: int, o
 	return row
 
 
+## Textes des constantes, pour l'outil d'extraction (tools/i18n_extract.gd) : traduits à l'affichage.
+static func _i18n() -> void:
+	Lang.mark("Sécurise le plus de cristaux avant la fin du temps.")
+	Lang.mark("Le premier qui sécurise le quota gagne.")
+	Lang.mark("La grotte s'effondre : 3 vies, le dernier debout gagne.")
+	Lang.mark("Tous ensemble : sécurisez le quota de l'équipe à temps.")
+
+
 ## Une phrase par mode, sous le sélecteur.
 const MODE_HINTS := {
 	"rush": "Sécurise le plus de cristaux avant la fin du temps.",
@@ -147,7 +155,7 @@ const MODE_HINTS := {
 func _refresh() -> void:
 	_difficulty_row.visible = _level_entry.begins_with("series:")
 	_quota_row.visible = _mode == "race"
-	_mode_hint.text = MODE_HINTS.get(_mode, "")
+	_mode_hint.text = Lang.t(MODE_HINTS.get(_mode, ""))
 	for i in 4:
 		_level_rows[i].visible = i < _players and (i > 0 or _p1_bot)
 	for f in _faces:
@@ -163,10 +171,10 @@ func _play() -> void:
 	Prefs.set_value("offline_mode", _mode)
 	Prefs.set_value("offline_quota", _quota)
 	var players := []
-	var nick := str(Prefs.get_value("name", "Mineur"))
+	var nick := str(Prefs.get_value("name", Lang.t("Mineur")))
 	for i in _players:
 		if i == 0 and not _p1_bot:
-			players.append({"id": 1, "name": nick if nick != "" else "Mineur", "bot": -1, "look": MinerSkins.selected()})
+			players.append({"id": 1, "name": nick if nick != "" else Lang.t("Mineur"), "bot": -1, "look": MinerSkins.selected()})
 		else:
 			var lv := int(_levels[i])
 			players.append({"id": -(i + 1), "name": "Bot %s" % BotController.LEVEL_NAMES[lv], "bot": lv})
