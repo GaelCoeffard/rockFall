@@ -1179,18 +1179,34 @@ func _check_shield() -> void:
 func _check_drill() -> void:
 	var sim := _sim([
 		"##########",
-		"#1:%O:#::#",
+		"#1#M%hO:X#",
 		"##########"])
 	sim.miners[0].special = Cell.Gadget.DRILL
 	sim.miners[0].facing = R
 	_act(sim, 1, MinerInput.Action.SPECIAL)
 	var w := sim.world
 	_expect(w.terrain_at(Vector2i(2, 1)) == Cell.Terrain.EMPTY and w.terrain_at(Vector2i(3, 1)) == Cell.Terrain.EMPTY
-		and _obj(sim, 4, 1) == Cell.Obj.NONE and w.terrain_at(Vector2i(5, 1)) == Cell.Terrain.EMPTY,
-		"Foreuse : terre, mur fissuré et rocher détruits")
-	_expect(w.terrain_at(Vector2i(6, 1)) == Cell.Terrain.WALL and w.terrain_at(Vector2i(7, 1)) == Cell.Terrain.DIRT,
-		"Foreuse : s'arrête sur un mur")
-	_expect(sim.miners[0].cell == Vector2i(1, 1), "Foreuse : le mineur ne bouge pas")
+		and w.terrain_at(Vector2i(4, 1)) == Cell.Terrain.EMPTY and _obj(sim, 6, 1) == Cell.Obj.NONE,
+		"Foreuse : mur, mur magique, mur fissuré et rocher percés")
+	_expect(w.terrain_at(Vector2i(7, 1)) == Cell.Terrain.DIRT, "Foreuse : limitée à DRILL_LENGTH cases")
+	_expect(sim.creatures.all(func(cr: Creature) -> bool: return not cr.alive), "Foreuse : tue la créature touchée")
+	_expect(sim.miners[0].cell == Vector2i(1, 1) and sim.miners[0].alive, "Foreuse : le mineur ne bouge pas")
+	# Bord de la grotte et sortie : jamais percés.
+	sim = _sim([
+		"######",
+		"#1::X#",
+		"#::::#",
+		"######"])
+	sim.miners[0].special = Cell.Gadget.DRILL
+	sim.miners[0].facing = R
+	_act(sim, 1, MinerInput.Action.SPECIAL)
+	w = sim.world
+	_expect(w.terrain_at(Vector2i(2, 1)) == Cell.Terrain.EMPTY and w.terrain_at(Vector2i(4, 1)) == Cell.Terrain.EXIT,
+		"Foreuse : s'arrête sur la sortie")
+	sim.miners[0].special = Cell.Gadget.DRILL
+	sim.miners[0].facing = U
+	_act(sim, 1, MinerInput.Action.SPECIAL)
+	_expect(sim.world.terrain_at(Vector2i(1, 0)) == Cell.Terrain.WALL, "Foreuse : ne perce pas le bord de la grotte")
 
 
 func _check_magnet() -> void:

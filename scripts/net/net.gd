@@ -36,7 +36,7 @@ const DURATIONS := [1, 2, 3, 5, 8]   ## minutes acceptées par le serveur (1 : t
 ## Version du protocole réseau : À INCRÉMENTER à chaque modification des RPC ou des règles partagées
 ## (net.gd, net_frame.gd, simulation, game_config.gd…). Client et serveur doivent avoir la même.
 ## La vérification passe par des paquets bruts (send_bytes), indépendants des RPC.
-const PROTOCOL_VERSION := 14   # 14 : erreurs du serveur envoyées en gabarit + valeurs, traduites par le client ; 13 : « Creuser » ramasse le cristal regardé ; 12 : tenue avec le corps (homme/femme), look jusqu'à 65535 ; 11 : le scarabée détruit explose en 3 × 3 ; 10 : le mineur bloque le magma ; 9 : caisses à gadget imposé ; 8 : les objets roulent sur les murs ; 7 : mur magique ; 6 : phase 8 (modes, gadgets spéciaux, créatures, chapeaux)
+const PROTOCOL_VERSION := 15   # 15 : la foreuse perce tous les murs sauf le bord et tue les créatures ; 14 : erreurs du serveur envoyées en gabarit + valeurs, traduites par le client ; 13 : « Creuser » ramasse le cristal regardé ; 12 : tenue avec le corps (homme/femme), look jusqu'à 65535 ; 11 : le scarabée détruit explose en 3 × 3 ; 10 : le mineur bloque le magma ; 9 : caisses à gadget imposé ; 8 : les objets roulent sur les murs ; 7 : mur magique ; 6 : phase 8 (modes, gadgets spéciaux, créatures, chapeaux)
 const HANDSHAKE_PREFIX := "ROCKFALL "
 const HANDSHAKE_TIMEOUT := 4.0
 

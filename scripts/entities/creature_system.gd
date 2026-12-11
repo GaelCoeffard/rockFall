@@ -139,7 +139,7 @@ static func destroy(sim: GameSimulation, cr: Creature, cause: String, owner: int
 	if not cr.alive:
 		return
 	cr.alive = false
-	sim.emit("creature_death", {"cell": cr.cell, "kind": cr.kind, "cause": cause})
+	sim.emit("creature_death", {"cell": cr.cell, "kind": cr.kind, "cause": cause, "owner": owner})
 	if cr.kind == Cell.Creature.BEETLE:
 		GadgetSystem.creature_blast(sim, cr.cell, owner)
 	if cr.kind == Cell.Creature.BUTTERFLY:

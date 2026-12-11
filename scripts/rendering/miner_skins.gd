@@ -29,29 +29,29 @@ const COSTUMES := [
 		"mask": "aventurier_suit_mask.png", "tints": TINTS_BROWN, "unlock": ["tuto"],
 		"old_unlock": ["level", "original-1-005.json", 3]},
 	{"id": "viking", "name": "Viking", "texture": "viking_suit.png", "mask": "viking_suit_mask.png",
-		"body_mask": "viking_body_mask.png", "tints": TINTS, "unlock": ["stars", 25], "old_unlock": ["diff", 1, 1]},
+		"body_mask": "viking_body_mask.png", "tints": TINTS, "unlock": ["stars", 15], "old_unlock": ["diff", 1, 1]},
 	{"id": "chevalier", "name": "Chevalier", "texture": "chevalier_suit.png",
 		"mask": "chevalier_suit_mask.png", "body_mask": "chevalier_body_mask.png", "tints": TINTS,
-		"unlock": ["stars", 60], "old_unlock": ["diff", 2, 1]},
+		"unlock": ["stars", 30], "old_unlock": ["diff", 2, 1]},
 	{"id": "astronaute", "name": "Astronaute", "texture": "astronaute_suit.png",
 		"mask": "astronaute_suit_mask.png", "tints": TINTS, "full": true, "helmet": 4, "unlock": ["levels", 100],
 		"old_unlock": ["diff", 5, 1]},
 	## Père Noël (09/12) : dessiné en rouge (TINTS_RED), corps de base masqué sous le menton comme le viking.
 	{"id": "noel", "name": "Père Noël", "texture": "noel_suit.png", "mask": "noel_suit_mask.png",
-		"body_mask": "noel_body_mask.png", "tints": TINTS_RED, "solo_tint": ORIGINAL, "unlock": ["stars", 100]},
+		"body_mask": "noel_body_mask.png", "tints": TINTS_RED, "solo_tint": ORIGINAL, "unlock": ["stars", 40]},
 	## Dinosaure (10/12) : grenouillère dessinée en vert (TINTS_GREEN), corps de base masqué sous le menton.
 	{"id": "dino", "name": "Dinosaure", "texture": "dino_suit.png", "mask": "dino_suit_mask.png",
-		"body_mask": "dino_body_mask.png", "tints": TINTS_GREEN, "solo_tint": ORIGINAL, "unlock": ["stars", 120]},
+		"body_mask": "dino_body_mask.png", "tints": TINTS_GREEN, "solo_tint": ORIGINAL, "unlock": ["stars", 55]},
 	## Super-héros (10/12) : combinaison bleue (recolorée comme le mineur, TINTS), gants, bottes et cape
 	## tricolores gardés ; corps de base masqué sous le menton. Masque des yeux à part (couvre-chef « masque »).
 	{"id": "hero", "name": "Super-héros", "texture": "hero_suit.png", "mask": "hero_suit_mask.png",
-		"body_mask": "hero_body_mask.png", "tints": TINTS, "unlock": ["stars", 140]},
+		"body_mask": "hero_body_mask.png", "tints": TINTS, "unlock": ["stars", 70]},
 ]
 const HELMETS := [
 	{"id": "casque", "name": "Casque à lampe", "texture": "helmet.png", "mask": "helmet_mask.png",
 		"body": "body.png", "tints": TINTS, "unlock": []},
 	{"id": "fedora", "name": "Chapeau d'aventurier", "texture": "aventurier_hat.png",
-		"mask": "aventurier_hat_mask.png", "body": "aventurier_body.png", "tints": TINTS, "unlock": ["stars", 9],
+		"mask": "aventurier_hat_mask.png", "body": "aventurier_body.png", "tints": TINTS, "unlock": ["stars", 3],
 		"old_unlock": ["tuto"]},
 	{"id": "cornes", "name": "Casque à cornes", "texture": "viking_hat.png", "mask": "viking_hat_mask.png",
 		"body": "viking_body.png", "tints": TINTS, "unlock": ["stars", 40], "old_unlock": ["diff", 1, 3]},
@@ -62,15 +62,15 @@ const HELMETS := [
 		"body": "astronaute_body.png", "tints": TINTS, "hidden": true, "unlock": ["levels", 100],
 		"old_unlock": ["diff", 5, 1]},
 	{"id": "bonnet", "name": "Bonnet de Noël", "texture": "noel_hat.png", "mask": "noel_hat_mask.png",
-		"body": "noel_body.png", "tints": TINTS_RED, "solo_tint": ORIGINAL, "unlock": ["stars", 100]},
+		"body": "noel_body.png", "tints": TINTS_RED, "solo_tint": ORIGINAL, "unlock": ["stars", 45]},
 	## Capuche du dinosaure (10/12) : le visage reste visible dans la gueule ; les cheveux du corps sont coupés
 	## hors de la capuche.
 	{"id": "capuche", "name": "Capuche de dinosaure", "texture": "dino_hat.png", "mask": "dino_hat_mask.png",
-		"body": "dino_body.png", "tints": TINTS_GREEN, "solo_tint": ORIGINAL, "unlock": ["stars", 120]},
+		"body": "dino_body.png", "tints": TINTS_GREEN, "solo_tint": ORIGINAL, "unlock": ["stars", 60]},
 	## Masque de super-héros (10/12) : posé sur les yeux, coiffure entière (bare : corps tête nue, pour la femme
 	## body_nue/hair_nue). Dernière place libre : le code look ne garde que 8 couvre-chefs (costume * 8 + couvre-chef).
 	{"id": "masque", "name": "Masque de super-héros", "texture": "hero_hat.png", "mask": "hero_hat_mask.png",
-		"body": "body_bare.png", "bare": true, "tints": TINTS, "unlock": ["stars", 140]},
+		"body": "body_bare.png", "bare": true, "tints": TINTS, "unlock": ["stars", 75]},
 ]
 ## Corps (09/12) : homme ou femme. Les planches de la femme sont dans femme/ (mêmes cases que le mineur) :
 ## body_<couvre-chef>.png (cheveux coupés à sa forme, body_nue.png tête nue), hair_<couvre-chef>.png (cheveux

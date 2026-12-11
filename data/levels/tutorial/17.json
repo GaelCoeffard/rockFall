@@ -1,0 +1,29 @@
+{
+ "name": "La capture",
+ "version": 1,
+ "quota": 60.0,
+ "time_s": 180.0,
+ "bonus": 70,
+ "hint": "Enferme le magma pour le transformer en cristaux.",
+ "rules": {
+  "magma_grow_percent": 6.0,
+  "magma_fast_ticks": 1200.0,
+  "magma_fast_percent": 10.0,
+  "magma_max_cells": 200.0
+ },
+ "rows": [
+  "####################",
+  "#1.:::::::::::::::.#",
+  "#::::::::::::::::::#",
+  "#::a::::OOOOO:::r::#",
+  "#:::::O::~~:O::::::#",
+  "#:::r:O::~~:O::a:::#",
+  "#:::::O:::::O::::::#",
+  "#:e:::OOOOOOO:::::e#",
+  "#::::::::::::::::::#",
+  "#::a:::::r::::::a::#",
+  "#::::::::::::::::::#",
+  "#:::::::::::::::::X#",
+  "####################"
+ ]
+}

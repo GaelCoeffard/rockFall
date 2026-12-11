@@ -13,9 +13,10 @@ extends RefCounted
 ## Gadgets spéciaux (phase 8) : la caisse mystère donne un gadget tiré au sort (générateur de la partie) ;
 ## le mineur n'en porte qu'un, une nouvelle caisse le remplace. Bouton Gadget / G pour l'utiliser :
 ## - Bouclier : invulnérable SHIELD_TICKS (rochers, explosions, créatures, magma) ;
-## - Foreuse : creuse devant le mineur une galerie droite de DRILL_LENGTH cases (terre, murs fissurés et
-##   rochers réduits en poussière ; s'arrête sur un mur, une extraction ou une sortie ; cristaux et caisses
-##   restent en place) ;
+## - Foreuse : creuse devant le mineur une galerie droite de DRILL_LENGTH cases ; perce tout (terre, magma,
+##   murs fissurés, murs standard et murs magiques, rochers) sauf le bord de la grotte, une extraction ou une
+##   sortie, où elle s'arrête ; tue les créatures de la galerie (un scarabée explose) ; cristaux, caisses et
+##   supports restent en place ;
 ## - Aimant : ramasse tous les cristaux à MAGNET_RADIUS cases ou moins ;
 ## - Téléporteur : transporte le mineur sur l'extraction la plus proche (le butin est aussitôt sécurisé), ou à
 ##   son départ s'il n'y en a pas.
@@ -145,15 +146,27 @@ static func _drill(sim: GameSimulation, m: Miner) -> void:
 		c += step
 		if not w.in_bounds(c):
 			break
-		var ter := w.terrain_at(c)
-		if Cell.is_hard_wall(ter) or ter == Cell.Terrain.EXTRACTION or ter == Cell.Terrain.EXIT:
+		if _is_border(w, c):
 			break
-		if ter == Cell.Terrain.DIRT or ter == Cell.Terrain.CRACKED_WALL or ter == Cell.Terrain.MAGMA:
+		var ter := w.terrain_at(c)
+		if ter == Cell.Terrain.EXTRACTION or ter == Cell.Terrain.EXIT:
+			break
+		if ter != Cell.Terrain.EMPTY:
 			w.set_terrain(c, Cell.Terrain.EMPTY)
 		if w.obj_at(c) == Cell.Obj.ROCK:
 			w.clear_object(c)
 		cells.append(c)
 	sim.emit("drill", {"miner": m.id, "cell": m.cell, "dir": m.facing, "cells": cells})
+	# Créatures touchées, après le décor (un scarabée explose sur une galerie déjà creusée).
+	for cc in cells:
+		var cr := sim.creature_at(cc)
+		if cr != null:
+			CreatureSystem.destroy(sim, cr, "drill", m.id)
+
+
+## Case du bord de la grille : le mur d'enceinte de la grotte, que même la foreuse ne perce pas.
+static func _is_border(w: GridWorld, c: Vector2i) -> bool:
+	return c.x <= 0 or c.y <= 0 or c.x >= w.width - 1 or c.y >= w.height - 1
 
 
 static func _magnet(sim: GameSimulation, m: Miner) -> void:

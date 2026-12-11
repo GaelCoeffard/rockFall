@@ -9,7 +9,7 @@ extends RefCounted
 ## Tous les murs magiques de la grotte partagent un même état (GameSimulation.magic_wall_end) :
 ##   en sommeil --(premier objet qui traverse)--> actifs pendant magic_wall_ticks (30 s)
 ##   --> éteints : ils deviennent des murs standard, définitivement.
-## Le mur magique ne se creuse pas et résiste à la dynamite et à la foreuse, comme le mur standard.
+## Le mur magique ne se creuse pas et résiste à la dynamite, comme le mur standard ; la foreuse le perce.
 
 
 ## Fin de l'activité : les murs magiques deviennent des murs standard.

@@ -69,7 +69,7 @@ Commandes : bouton Interaction / Espace, bouton Étai / E, bouton TNT / F. Les a
 
 ## Mur magique
 
-- Case de terrain `M`. Infranchissable pour les mineurs et les créatures, indestructible (dynamite, foreuse).
+- Case de terrain `M`. Infranchissable pour les mineurs et les créatures, résiste à la dynamite (la foreuse le perce).
 - Un rocher ou un cristal qui **tombe** sur le mur le traverse : un rocher ressort en saphir **(défaut)**, un
   cristal (quel qu'il soit) ressort en rocher, et continue de tomber. Un objet simplement posé dessus ne passe pas.
 - Si la case sous le mur n'est pas libre (terre, mur, objet, mineur, créature), l'objet qui passe est détruit.
@@ -174,7 +174,7 @@ En Aventure, chaque essai tire une nouvelle graine : une caisse mystère ne donn
 | Gadget | Effet **(défaut)** |
 |---|---|
 | Bouclier | invulnérable 6 s (rochers, explosions, créatures, magma), bulle autour du mineur |
-| Foreuse | galerie droite de 5 cases devant le mineur : terre, murs fissurés, magma et rochers détruits ; s'arrête sur un mur, une extraction ou une sortie ; cristaux et caisses restent |
+| Foreuse | galerie droite de 5 cases devant le mineur : perce tout (terre, magma, murs fissurés, murs standard et magiques, rochers) ; s'arrête sur le bord de la grotte, une extraction ou une sortie ; tue les créatures touchées (un scarabée explose) ; cristaux, caisses et supports restent |
 | Aimant | ramasse tous les cristaux à 3 cases ou moins (carré 7 × 7), même à travers la terre |
 | Téléporteur | sur l'extraction la plus proche (butin sécurisé aussitôt), ou au départ s'il n'y en a pas |
 

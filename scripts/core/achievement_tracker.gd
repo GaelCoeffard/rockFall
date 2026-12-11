@@ -158,6 +158,8 @@ func _on_creature_death(e: Dictionary, explosions: Array[Dictionary]) -> void:
 				by_me = true
 	elif cause == "crushed":
 		by_me = _solo()
+	elif cause == "drill":
+		by_me = int(e.get("owner", 0)) == me_id
 	if not by_me:
 		return
 	_creature_kills += 1

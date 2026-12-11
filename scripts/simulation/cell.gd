@@ -70,7 +70,7 @@ static func opposite(dir: int) -> int:
 	return ((dir + 1) % 4) + 1
 
 
-## Mur qu'aucun outil ne détruit (dynamite, foreuse) : mur standard ou mur magique.
+## Mur que la dynamite ne détruit pas : mur standard ou mur magique (la foreuse, elle, le perce).
 static func is_hard_wall(t: int) -> bool:
 	return t == Terrain.WALL or t == Terrain.MAGIC_WALL
 
