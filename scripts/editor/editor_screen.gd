@@ -20,8 +20,16 @@ var path := ""                  ## fichier enregistré ("" : jamais enregistré)
 var dirty := false
 var canvas: LevelCanvas
 var palette: EditorPalette
-var _undo: Array[PackedStringArray] = []
-var _redo: Array[PackedStringArray] = []
+## Historique : chaque entrée est un état complet {"rows", "data"} (grille + réglages du niveau).
+var _undo: Array[Dictionary] = []
+var _redo: Array[Dictionary] = []
+var _last := {}                 ## état courant, empilé dans _undo à la prochaine modification
+var _group := ""                ## réglage en cours de saisie : ses frappes successives ne font qu'une étape
+var _session := 0               ## numéro d'ouverture des réglages (une étape par champ et par ouverture)
+var _undo_button: Button
+var _redo_button: Button
+## Historique gardé pendant « Tester » : l'éditeur est recréé au retour (source {"draft": true}).
+static var _kept := {}
 var _title: Label
 var _info: Label
 var _status: Label
@@ -93,8 +101,10 @@ func _ready() -> void:
 	_status.clip_text = true
 	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	actions.add_child(_status)
-	_small_button(actions, "Annuler", false, undo)
-	_small_button(actions, "Rétablir", false, redo)
+	_undo_button = _small_button(actions, "↶ Annuler", false, undo)
+	_undo_button.tooltip_text = "Annuler (Ctrl+Z)"
+	_redo_button = _small_button(actions, "↷ Rétablir", false, redo)
+	_redo_button.tooltip_text = "Rétablir (Ctrl+Y ou Ctrl+Maj+Z)"
 	_small_button(actions, "Cadrer", false, func() -> void: canvas.fit())
 	palette = EditorPalette.new()
 	palette.chosen.connect(_choose_brush)
@@ -107,6 +117,12 @@ func _ready() -> void:
 	_set_tool(LevelCanvas.Tool.PENCIL)
 	(_tool_buttons[LevelCanvas.Tool.PENCIL] as Button).button_pressed = true
 	_choose_brush(":")
+	_last = _state()
+	if source.get("draft", false) and not _kept.is_empty() and str(_kept.get("path", "")) == path:
+		_undo.assign(_kept.undo)
+		_redo.assign(_kept.redo)
+	_kept = {}
+	_refresh_undo_buttons()
 	_refresh_header()
 	_run_check()
 	_save_draft()
@@ -205,16 +221,38 @@ func _set_status(text: String) -> void:
 
 # --- Modifications, annulation ----------------------------------------------------------------------------
 
-func _on_edited(before: PackedStringArray) -> void:
-	_push_undo(before)
+func _on_edited(_before: PackedStringArray) -> void:
+	_record()
 	_changed()
 
 
-func _push_undo(before: PackedStringArray) -> void:
-	_undo.append(before)
-	if _undo.size() > UNDO_LIMIT:
-		_undo.pop_front()
+func _state() -> Dictionary:
+	return {"rows": canvas.rows.duplicate(), "data": data.duplicate(true)}
+
+
+## À appeler juste après une modification : l'état d'avant (_last) part dans l'historique. Avec un groupe
+## (un champ des réglages), les modifications qui se suivent dans le même groupe ne font qu'une étape.
+func _record(group := "") -> void:
+	if group == "" or group != _group:
+		_undo.append(_last)
+		if _undo.size() > UNDO_LIMIT:
+			_undo.pop_front()
 	_redo.clear()
+	_group = group
+	_last = _state()
+	_refresh_undo_buttons()
+
+
+## Un réglage du niveau vient de changer (data déjà modifié).
+func _setting_changed(key: String) -> void:
+	_record("%d:%s" % [_session, key])
+	_changed()
+
+
+func _refresh_undo_buttons() -> void:
+	if _undo_button != null:
+		_undo_button.disabled = _undo.is_empty()
+		_redo_button.disabled = _redo.is_empty()
 
 
 func _changed() -> void:
@@ -226,25 +264,38 @@ func _changed() -> void:
 
 
 func undo() -> void:
+	get_viewport().gui_release_focus()   # valide d'abord un champ des réglages en cours de saisie
 	if _undo.is_empty():
 		_set_status("Rien à annuler.")
 		return
-	_redo.append(canvas.rows.duplicate())
+	_redo.append(_state())
 	_restore(_undo.pop_back())
+	_set_status("Annulé (%d restant%s)." % [_undo.size(), "s" if _undo.size() > 1 else ""])
 
 
 func redo() -> void:
+	get_viewport().gui_release_focus()   # valide d'abord un champ des réglages en cours de saisie
 	if _redo.is_empty():
 		_set_status("Rien à rétablir.")
 		return
-	_undo.append(canvas.rows.duplicate())
+	_undo.append(_state())
 	_restore(_redo.pop_back())
+	_set_status("Rétabli.")
 
 
-func _restore(rows: PackedStringArray) -> void:
+func _restore(state: Dictionary) -> void:
+	var rows: PackedStringArray = state.rows
 	var resized := rows.size() != canvas.rows.size() or rows[0].length() != canvas.rows[0].length()
-	canvas.set_rows(rows, resized)
+	data = (state.data as Dictionary).duplicate(true)
+	canvas.set_rows(rows.duplicate(), resized)
+	_last = _state()
+	_group = ""
+	_refresh_undo_buttons()
 	_changed()
+	if _settings != null:   # les champs affichés tiennent l'ancien état : on reconstruit la fenêtre
+		_settings.free()
+		_settings = null
+		_open_settings()
 
 
 func _save_draft() -> void:
@@ -323,6 +374,7 @@ func _test() -> void:
 		_set_status("Impossible de tester : " + str((_check.errors as Array).front() if not (_check.errors as Array).is_empty() else ""))
 		return
 	_save_draft()
+	_kept = {"path": path, "undo": _undo.duplicate(), "redo": _redo.duplicate()}
 	test_requested.emit(UserLevels.play_config(UserLevels.DRAFT, "edit"))
 
 
@@ -332,6 +384,7 @@ func _on_back() -> void:
 		_set_status("Non enregistré : appuie encore sur Menu pour quitter sans enregistrer.")
 		return
 	UserLevels.clear_draft()
+	_kept = {}
 	back_requested.emit()
 
 
@@ -374,6 +427,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _open_settings() -> void:
 	if _settings != null:
 		return
+	_session += 1
 	canvas.enabled = false
 	_settings = Control.new()
 	_settings.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -400,14 +454,14 @@ func _open_settings() -> void:
 	var name_edit := UiKit.line_edit(str(data.get("name", "")), 40)
 	name_edit.text_changed.connect(func(t: String) -> void:
 		data["name"] = t.strip_edges() if t.strip_edges() != "" else "Ma grotte"
-		_changed())
+		_setting_changed("name"))
 	box.add_child(name_edit)
 	box.add_child(UiKit.label("Conseil affiché avant de jouer", 26))
 	var hint := UiKit.line_edit(str(data.get("hint", "")), 140)
 	hint.add_theme_font_size_override("font_size", 26)
 	hint.text_changed.connect(func(t: String) -> void:
 		data["hint"] = t.strip_edges()
-		_changed())
+		_setting_changed("hint"))
 	box.add_child(hint)
 	var kind := UiKit.label("", 24, Color(0.6, 0.85, 1.0))
 	kind.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -417,25 +471,25 @@ func _open_settings() -> void:
 	if adventure():
 		box.add_child(_stepper("Quota (0 = tout)", int(data.get("quota", 0)), 0, 999, 5, func(v: int) -> void:
 			data["quota"] = v
-			_changed()))
+			_setting_changed("quota")))
 		box.add_child(_stepper("3 étoiles dès (0 = tout)", int(data.get("bonus", 0)), 0, 9999, 5, func(v: int) -> void:
 			data["bonus"] = v
-			_changed()))
+			_setting_changed("bonus")))
 		box.add_child(_stepper("Vies (0 = 3)", int(data.get("lives", 0)), 0, 9, 1, func(v: int) -> void:
 			data["lives"] = v
-			_changed()))
+			_setting_changed("lives")))
 	box.add_child(_stepper("Durée (s)", int(data.get("time_s", 150)), 30, 900, 15, func(v: int) -> void:
 		data["time_s"] = v
-		_changed()))
+		_setting_changed("time_s")))
 	var rules: Dictionary = data.rules
 	box.add_child(_stepper("Étais au départ", int(rules.get("start_supports", GameConfig.START_SUPPORTS)), 0, 9, 1,
 		func(v: int) -> void:
 			rules["start_supports"] = v
-			_changed()))
+			_setting_changed("start_supports")))
 	box.add_child(_stepper("Dynamite au départ", int(rules.get("start_dynamite", GameConfig.START_DYNAMITE)), 0, 9, 1,
 		func(v: int) -> void:
 			rules["start_dynamite"] = v
-			_changed()))
+			_setting_changed("start_dynamite")))
 	box.add_child(UiKit.label("Taille de la grotte", 26))
 	var g := canvas.grid_size()
 	var want := {"w": g.x, "h": g.y}
@@ -539,7 +593,7 @@ func _official_settings(box: VBoxContainer) -> void:
 	chapter.add_theme_font_size_override("font_size", 26)
 	chapter.text_changed.connect(func(t: String) -> void:
 		data["chapter"] = t.strip_edges()
-		_changed())
+		_setting_changed("chapter"))
 	box.add_child(chapter)
 	if path.begins_with(LevelData.ADVENTURE_DIR) or path.begins_with(LevelData.TUTORIAL_DIR):
 		box.add_child(UiKit.label("Fichier : " + path, 22))
@@ -616,8 +670,8 @@ func resize_grid(w: int, h: int) -> void:
 			else:
 				row += ":"
 		rows.append(row)
-	_push_undo(before)
 	canvas.set_rows(rows, true)
+	_record()
 	_changed()
 
 
@@ -629,6 +683,6 @@ func wall_border() -> void:
 			if x == 0 or y == 0 or x == g.x - 1 or y == g.y - 1:
 				canvas.put(Vector2i(x, y), "#")
 	if canvas.rows != before:
-		_push_undo(before)
+		_record()
 		canvas.queue_redraw()
 		_changed()
