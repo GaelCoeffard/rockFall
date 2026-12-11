@@ -124,13 +124,20 @@ func _draw() -> void:
 		if m.out:
 			_text(r.position + Vector2(0, 64), "ÉLIMINÉ", 22, Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	# Ligne 3 (phase 8) : objectif du mode (quota, vies, sortie…)
+	# (Aventure, porte ouverte : étoiles du seuil des 3 étoiles devant le compteur)
 	var goal := sim.mode.objective_text(sim, focus)
 	if goal != "":
 		var font := UiKit.bold()
+		var stars: Array = sim.mode.objective_stars(sim, focus)
+		var sw := 0.0 if stars.is_empty() else int(stars[1]) * 26.0 + 8.0
 		var tw := font.get_string_size(goal, HORIZONTAL_ALIGNMENT_LEFT, -1, 24).x
-		var gr := Rect2((w - tw) * 0.5 - 20, HEIGHT - 16, tw + 40, 38)
-		_pill(gr, Color(0.55, 0.85, 0.3) if sim.exit_open else UiKit.ACCENT)
-		_text(Vector2(gr.position.x + 20, gr.position.y + 28), goal, 24, Color.WHITE)
+		var gr := Rect2((w - tw - sw) * 0.5 - 20, HEIGHT - 16, tw + sw + 40, 38)
+		var reached := not stars.is_empty() and int(stars[0]) > 0
+		_pill(gr, Color(1.0, 0.8, 0.15) if reached else (Color(0.55, 0.85, 0.3) if sim.exit_open else UiKit.ACCENT))
+		for i in (0 if stars.is_empty() else int(stars[1])):
+			StarRow.draw_star(self, Vector2(gr.position.x + 32 + i * 26, gr.position.y + 19), 12, reached)
+		_text(Vector2(gr.position.x + 20 + sw, gr.position.y + 28), goal, 24,
+			Color(1.0, 0.88, 0.4) if reached else Color.WHITE)
 
 
 func _crown(c: Vector2) -> void:

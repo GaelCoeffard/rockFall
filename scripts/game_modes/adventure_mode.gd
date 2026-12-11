@@ -58,8 +58,28 @@ func objective_text(sim: GameSimulation, focus: Miner) -> String:
 	var left := maxi(0, sim.lives - focus.deaths)
 	var lives := "  ·  %d vie%s" % [left, "s" if left > 1 else ""]
 	if sim.exit_open:
+		if _show_bonus(sim):
+			# porte ouverte : le prochain objectif est le butin des 3 étoiles (étoiles dessinées par HudBar)
+			var got := collected(focus)
+			if got >= sim.bonus:
+				return "%d / %d  ·  Sortie ouverte !" % [got, sim.bonus] + lives
+			return "%d / %d  ·  Sortie ouverte" % [got, sim.bonus] + lives
 		return "Sortie ouverte : rejoins-la !" + lives
 	return "Cristaux : %d / %d" % [collected(focus), sim.quota] + lives
+
+
+## Le seuil des 3 étoiles s'affiche une fois la porte ouverte s'il dépasse le quota.
+static func _show_bonus(sim: GameSimulation) -> bool:
+	return sim.bonus > sim.quota
+
+
+## Porte ouverte : étoiles encore possibles avec le seuil de butin (3, ou 2 après une mort), pleines une fois
+## le seuil atteint.
+func objective_stars(sim: GameSimulation, focus: Miner) -> Array:
+	if not sim.exit_open or not _show_bonus(sim):
+		return []
+	var reachable := 2 + int(focus.deaths == 0)
+	return [reachable if collected(focus) >= sim.bonus else 0, reachable]
 
 
 ## Étoiles gagnées (0 si le niveau est perdu).

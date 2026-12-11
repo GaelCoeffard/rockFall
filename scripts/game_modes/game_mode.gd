@@ -43,6 +43,11 @@ func objective_text(_sim: GameSimulation, _focus: Miner) -> String:
 	return ""
 
 
+## Étoiles dessinées devant l'objectif : [pleines, total] ([] : aucune). Aventure : seuil des 3 étoiles.
+func objective_stars(_sim: GameSimulation, _focus: Miner) -> Array:
+	return []
+
+
 ## Fin de partie, du point de vue du joueur suivi : {title, subtitle, win (bool), stars (0-3, Aventure)}.
 func result(_sim: GameSimulation, _focus: Miner) -> Dictionary:
 	return {"title": "Fin de la partie", "subtitle": "", "win": true, "stars": 0}
