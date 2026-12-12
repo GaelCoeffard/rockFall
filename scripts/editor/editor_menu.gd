@@ -11,12 +11,17 @@ signal skins_requested   ## PC : éditeur de skins (scripts/editor/skin_editor.g
 var _type := true            ## nouveau niveau : Aventure (sortie X) ou multijoueur
 var _size := 0               ## index dans UserLevels.SIZES
 var _template := ""          ## niveau du jeu à copier (ou à modifier) : gardé d'une visite à l'autre
-var _sections: Array = []    ## [[titre, [[libellé court, chemin], ...]], ...] : voir _templates()
+var _sections: Array = []    ## [[titre, [[libellé court, chemin], ...]], ...] : voir templates()
 var _options: Array = []     ## toutes les entrées à la suite, « (grotte vide) » en tête : [[libellé, chemin], ...]
 var _template_label: Button
 var _original: Button
 var _main_box: Control       ## contenu de l'écran, caché sous la liste (son défilement au doigt resterait actif)
 var _picker: Control         ## liste complète des niveaux du jeu, par-dessus l'écran (null : fermée)
+var _picker_tabs: HBoxContainer
+var _picker_scroll: ScrollContainer
+var _picker_list: VBoxContainer
+var _picker_note: Label
+var _reordering := false     ## liste en mode « Réorganiser » (PC, voir can_reorder())
 var _chosen := ""
 var _info: Label
 var _actions: HBoxContainer
@@ -44,11 +49,8 @@ func _ready() -> void:
 		func(v: Variant) -> void: _type = bool(v)))
 	box.add_child(UiKit.selector(Lang.t("Taille"), UserLevels.SIZES.map(func(s: Array) -> Array: return [s[0], UserLevels.SIZES.find(s)]),
 		_size, func(v: Variant) -> void: _size = int(v)))
-	_sections = _templates()
-	_options = [[Lang.t("(grotte vide)"), ""]]
-	for sec: Array in _sections:
-		for e: Array in sec[1]:
-			_options.append([_long_label(str(sec[0]), str(e[0])), e[1]])
+	_sections = templates()
+	_build_options()
 	_template = str(Prefs.get_value("editor_template", ""))
 	if _option_index(_template) < 0:
 		_template = ""
@@ -180,6 +182,13 @@ func _template_row() -> HBoxContainer:
 	return row
 
 
+func _build_options() -> void:
+	_options = [[Lang.t("(grotte vide)"), ""]]
+	for sec: Array in _sections:
+		for e: Array in sec[1]:
+			_options.append([_long_label(str(sec[0]), str(e[0])), e[1]])
+
+
 func _option_index(path: String) -> int:
 	for i in _options.size():
 		if str(_options[i][1]) == path:
@@ -209,7 +218,9 @@ static func _long_label(section: String, short: String) -> String:
 	return "%s %s" % [section, short] if section in Adventure.TITLES.values().map(Lang.t) else short
 
 
-## Liste complète des niveaux du jeu, groupés par section, avec des raccourcis vers chaque section.
+## Liste complète des niveaux du jeu, groupés par section, avec des raccourcis vers chaque section. Sur PC,
+## jeu lancé depuis l'éditeur Godot : bouton « Réorganiser » (ordre de l'Aventure et du Tutoriel, passage de
+## l'un à l'autre, voir LevelOrder).
 func _open_picker() -> void:
 	if _picker != null:
 		return
@@ -233,47 +244,173 @@ func _open_picker() -> void:
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
 	box.add_child(UiKit.title(Lang.t("Choisir un niveau"), 44))
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
-	box.add_child(tabs)
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
-	scroll.add_child(preload("res://scripts/ui/drag_scroll.gd").new())   # glisser le doigt n'importe où
-	var list := VBoxContainer.new()
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 6)
-	scroll.add_child(list)
-	var current: Button = null
-	var empty := _picker_item(Lang.t("(grotte vide)"), "")
-	list.add_child(empty)
-	if _template == "":
-		current = empty
-	for sec: Array in _sections:
+	_picker_tabs = HBoxContainer.new()
+	_picker_tabs.add_theme_constant_override("separation", 8)
+	box.add_child(_picker_tabs)
+	_picker_scroll = ScrollContainer.new()
+	_picker_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_picker_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(_picker_scroll)
+	_picker_scroll.add_child(preload("res://scripts/ui/drag_scroll.gd").new())   # glisser le doigt n'importe où
+	_picker_list = VBoxContainer.new()
+	_picker_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_picker_list.add_theme_constant_override("separation", 6)
+	_picker_scroll.add_child(_picker_list)
+	_picker_note = UiKit.label("", 22, Color(0.85, 0.8, 0.7))
+	_picker_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_picker_note.visible = false
+	box.add_child(_picker_note)
+	var bottom := HBoxContainer.new()
+	bottom.add_theme_constant_override("separation", 10)
+	box.add_child(bottom)
+	if can_reorder():
+		var reorder := UiKit.button(Lang.t("Réorganiser"))
+		reorder.custom_minimum_size = Vector2(0, 80)
+		reorder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		reorder.toggle_mode = true
+		reorder.button_pressed = _reordering
+		reorder.tooltip_text = Lang.t("Changer l'ordre de l'Aventure et du Tutoriel, ou passer un niveau de l'un à l'autre")
+		reorder.toggled.connect(func(on: bool) -> void:
+			_reordering = on
+			_fill_picker(_picker_scroll.scroll_vertical))
+		bottom.add_child(reorder)
+	var close := UiKit.button(Lang.t("Fermer"))
+	close.custom_minimum_size = Vector2(0, 80)
+	close.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	close.pressed.connect(_close_picker)
+	bottom.add_child(close)
+	_fill_picker(-1)
+
+
+## Réorganiser les niveaux du jeu : PC, jeu lancé depuis l'éditeur Godot (res:// modifiable).
+static func can_reorder() -> bool:
+	return OS.has_feature("pc") and UserLevels.official_allowed()
+
+
+## (Re)remplit la liste. scroll_to < 0 : centre le niveau choisi ; sinon garde ce défilement.
+func _fill_picker(scroll_to: int, focus := "") -> void:
+	for parent: Control in [_picker_tabs, _picker_list]:
+		for c in parent.get_children():
+			parent.remove_child(c)   # queue_free : le bouton qui a déclenché la mise à jour est peut-être dedans
+			c.queue_free()
+	_picker_note.visible = _reordering
+	if _reordering and _picker_note.text == "":
+		_picker_note.text = Lang.t("▲ ▼ ou un numéro : place dans la liste. ⇄ : passe dans l'autre parcours. Enregistré dans %s.") \
+			% LevelData.ORDER_FILE.get_file()
+	var current: Control = null
+	if not _reordering:
+		var empty := _picker_item(Lang.t("(grotte vide)"), "")
+		_picker_list.add_child(empty)
+		if _template == "":
+			current = empty
+	for si in _sections.size():
+		var sec: Array = _sections[si]
 		var entries: Array = sec[1]
-		if entries.is_empty():
+		var track := ""
+		if si < LevelOrder.TRACKS.size():
+			track = LevelOrder.TRACKS[si]   # _sections commence par l'Aventure puis le Tutoriel (templates())
+		if entries.is_empty() or (_reordering and track == ""):
 			continue
 		var header := UiKit.label("%s  (%d)" % [sec[0], entries.size()], 30, Color(0.6, 0.85, 1.0))
 		header.add_theme_font_override("font", UiKit.bold())
-		list.add_child(header)
+		_picker_list.add_child(header)
 		var jump := UiKit.button(str(sec[0]))
 		jump.custom_minimum_size = Vector2(0, 64)
 		jump.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		jump.add_theme_font_size_override("font_size", 26)
-		jump.pressed.connect(func() -> void: scroll.scroll_vertical = int(header.position.y))
-		tabs.add_child(jump)
-		for e: Array in entries:
-			var item := _picker_item(str(e[0]), str(e[1]))
-			list.add_child(item)
-			if str(e[1]) == _template:
+		jump.pressed.connect(func() -> void: _picker_scroll.scroll_vertical = int(header.position.y))
+		_picker_tabs.add_child(jump)
+		for i in entries.size():
+			var e: Array = entries[i]
+			var item: Control = _picker_item(str(e[0]), str(e[1]))
+			if _reordering:
+				item = _reorder_row(item as Button, str(e[1]), track, i, entries.size())
+			_picker_list.add_child(item)
+			if str(e[1]) == (focus if focus != "" else _template):
 				current = item
-	var close := UiKit.button(Lang.t("Fermer"))
-	close.custom_minimum_size = Vector2(0, 80)
-	close.pressed.connect(_close_picker)
-	box.add_child(close)
-	if current != null:
-		_scroll_into_view.call_deferred(scroll, current)
+	if scroll_to >= 0 and focus == "":
+		_restore_scroll.call_deferred(scroll_to)
+	elif current != null:
+		_scroll_into_view.call_deferred(_picker_scroll, current)
+
+
+func _restore_scroll(value: int) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(_picker_scroll):
+		_picker_scroll.scroll_vertical = value
+
+
+## Ligne de réorganisation : [▲] [▼] [niveau] [n°] [⇄ autre parcours].
+func _reorder_row(item: Button, path: String, track: String, index: int, count: int) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	for spec: Array in [["▲", index - 1, index > 0, Lang.t("Monter")], ["▼", index + 1, index < count - 1, Lang.t("Descendre")]]:
+		var b := UiKit.button(spec[0])
+		b.custom_minimum_size = Vector2(54, 66)
+		b.disabled = not spec[2]
+		b.tooltip_text = spec[3]
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_reorder.bind(path, int(spec[1])))
+		row.add_child(b)
+	item.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(item)
+	var pos := UiKit.line_edit(str(index + 1), 4)
+	pos.custom_minimum_size = Vector2(84, 66)
+	pos.size_flags_horizontal = Control.SIZE_SHRINK_END
+	pos.add_theme_font_size_override("font_size", 24)
+	for state in ["normal", "focus"]:
+		var sb := pos.get_theme_stylebox(state) as StyleBoxFlat
+		if sb != null:
+			sb = sb.duplicate() as StyleBoxFlat
+			sb.content_margin_left = 6
+			sb.content_margin_right = 6
+			pos.add_theme_stylebox_override(state, sb)
+	pos.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pos.tooltip_text = Lang.t("Nouvelle place (Entrée pour valider)")
+	pos.text_submitted.connect(func(t: String) -> void:
+		if t.is_valid_int():
+			_reorder(path, int(t) - 1)
+		else:
+			pos.text = str(index + 1))
+	row.add_child(pos)
+	var other: String = Adventure.TUTORIAL if track == Adventure.ADVENTURE else Adventure.ADVENTURE
+	var swap := UiKit.button("⇄ " + Lang.t(Adventure.TITLES[other]))
+	swap.custom_minimum_size = Vector2(150, 66)
+	swap.size_flags_horizontal = Control.SIZE_SHRINK_END
+	swap.add_theme_font_size_override("font_size", 20)
+	swap.focus_mode = Control.FOCUS_NONE
+	swap.tooltip_text = Lang.t("Passer ce niveau à la fin de : %s") % Lang.t(Adventure.TITLES[other])
+	swap.pressed.connect(_swap_track.bind(path))
+	row.add_child(swap)
+	return row
+
+
+func _reorder(path: String, index: int) -> void:
+	if LevelOrder.move_to(path, index):
+		_after_reorder(path, Lang.t("%s : place %d.") % [path.get_file(), Adventure.levels(Adventure.track_of(path)).find(path) + 1])
+	else:
+		_fill_picker(_picker_scroll.scroll_vertical)
+
+
+func _swap_track(path: String) -> void:
+	var moved := LevelOrder.change_track(path)
+	if moved == "":
+		_picker_note.text = Lang.t("Déplacement impossible : %s") % path.get_file()
+		_fill_picker(_picker_scroll.scroll_vertical)
+		return
+	if _template == path:
+		_template = moved
+	_after_reorder(moved, Lang.t("%s → %s, place %d.") % [moved.get_file(), Lang.t(Adventure.TITLES[Adventure.track_of(moved)]),
+		Adventure.levels(Adventure.track_of(moved)).find(moved) + 1])
+
+
+## Listes recalculées (numéros, sections), ligne du niveau déplacé gardée à l'écran.
+func _after_reorder(path: String, note: String) -> void:
+	_sections = templates()
+	_build_options()
+	_refresh_template()
+	_picker_note.text = note
+	_fill_picker(-1, path)
 
 
 func _picker_item(text: String, path: String) -> Button:
@@ -330,10 +467,10 @@ func _scroll_into_view(scroll: ScrollContainer, target: Control) -> void:
 
 
 ## Niveaux du jeu qu'on peut copier, par section : Aventure, Tutoriel, séries (difficulté 1 à 5), grottes de
-## data/levels. -> [[titre, [[libellé court, chemin], ...]], ...]
-func _templates() -> Array:
+## data/levels. -> [[titre, [[libellé court, chemin], ...]], ...]. Aventure et Tutoriel d'abord (LevelOrder.TRACKS).
+static func templates() -> Array:
 	var out := []
-	for t: String in [Adventure.ADVENTURE, Adventure.TUTORIAL]:
+	for t: String in LevelOrder.TRACKS:
 		var entries := []
 		var levels := Adventure.levels(t)
 		for i in levels.size():

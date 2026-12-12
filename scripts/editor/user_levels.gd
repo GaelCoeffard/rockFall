@@ -36,7 +36,10 @@ static func official_allowed() -> bool:
 
 ## Prochain fichier de l'Aventure : data/levels/adventure/NN.json.
 static func next_adventure_path() -> String:
-	return LevelData.ADVENTURE_DIR.path_join("%02d.json" % (LevelData.adventure_files().size() + 1))
+	var n := LevelData.adventure_files().size() + 1
+	while FileAccess.file_exists(LevelData.ADVENTURE_DIR.path_join("%02d.json" % n)):
+		n += 1
+	return LevelData.ADVENTURE_DIR.path_join("%02d.json" % n)
 
 
 static func is_user_level(path: String) -> bool:

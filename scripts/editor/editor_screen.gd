@@ -7,6 +7,7 @@ extends Control
 
 signal back_requested
 signal test_requested(config: Dictionary)
+signal open_requested(source: Dictionary)   ## flèches ◀ ▶ : ouvrir un autre niveau (même source qu'EditorMenu)
 
 ## Outils (noms traduits à l'affichage, voir _i18n).
 const TOOLS := [["Crayon", LevelCanvas.Tool.PENCIL], ["Rectangle", LevelCanvas.Tool.RECT],
@@ -41,6 +42,13 @@ var _check := {}
 var _check_timer: Timer
 var _quit_armed := false
 var _pending_rows := PackedStringArray()   ## lignes lues avant que la grille existe
+## Flèches ◀ ▶ (12/12) : niveaux voisins, voir nav_sections().
+var _nav: Array = []            ## [[section, chemin], ...] à la suite
+var _nav_index := -1            ## place de path dans _nav (-1 : niveau pas encore enregistré)
+var _nav_prev: Button
+var _nav_next: Button
+var _nav_label: Label
+var _switch_armed := 0          ## flèche appuyée une fois sur un niveau non enregistré (-1 / 1)
 
 
 func _ready() -> void:
@@ -59,10 +67,18 @@ func _ready() -> void:
 	_small_button(top, Lang.t("Réglages"), false, _open_settings)
 	_small_button(top, Lang.t("Tester"), true, _test)
 	_small_button(top, Lang.t("Enregistrer"), false, save)
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 8)
+	box.add_child(title_row)
+	_nav_prev = _nav_button(title_row, "◀", -1, Lang.t("Niveau précédent (Alt+←)"))
 	_title = UiKit.label("", 30, UiKit.ACCENT)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title.clip_text = true
 	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	box.add_child(_title)
+	title_row.add_child(_title)
+	_nav_label = UiKit.label("", 22, Color(0.85, 0.8, 0.7))
+	title_row.add_child(_nav_label)
+	_nav_next = _nav_button(title_row, "▶", 1, Lang.t("Niveau suivant (Alt+→)"))
 	_info = UiKit.label("", 22, Color(0.85, 0.8, 0.7))
 	_info.clip_text = true
 	box.add_child(_info)
@@ -124,6 +140,7 @@ func _ready() -> void:
 		_redo.assign(_kept.redo)
 	_kept = {}
 	_refresh_undo_buttons()
+	_refresh_nav()
 	_refresh_header()
 	_run_check()
 	_save_draft()
@@ -259,6 +276,7 @@ func _refresh_undo_buttons() -> void:
 func _changed() -> void:
 	dirty = true
 	_quit_armed = false
+	_switch_armed = 0
 	_refresh_header()
 	_save_draft()
 	_check_timer.start()
@@ -364,7 +382,10 @@ func save() -> void:
 	Prefs.set_value("editor_chosen" if UserLevels.is_user_level(path) else "editor_template", path)
 	dirty = false
 	_quit_armed = false
+	_switch_armed = 0
 	_save_draft()
+	if _nav_index < 0:
+		_refresh_nav()
 	_refresh_header()
 	_set_status(Lang.t("Enregistré : %s") % path.get_file())
 
@@ -377,6 +398,80 @@ func _test() -> void:
 	_save_draft()
 	_kept = {"path": path, "undo": _undo.duplicate(), "redo": _redo.duplicate()}
 	test_requested.emit(UserLevels.play_config(UserLevels.DRAFT, "edit"))
+
+
+# --- Niveau précédent / suivant ---------------------------------------------------------------------------
+
+func _nav_button(parent: Control, text: String, delta: int, tip: String) -> Button:
+	var b := UiKit.button(text)
+	b.custom_minimum_size = Vector2(84, 60)
+	b.add_theme_font_size_override("font_size", 26)
+	b.focus_mode = Control.FOCUS_NONE
+	b.tooltip_text = tip
+	b.pressed.connect(step_level.bind(delta))
+	parent.add_child(b)
+	return b
+
+
+## Niveaux que parcourent les flèches, par section, dans l'ordre de la liste du menu de l'éditeur : niveaux du
+## jeu (Aventure, Tutoriel, séries, grottes) ou « Mes niveaux » (par nom de fichier, pour un ordre stable).
+## -> [[section, [chemins]], ...] ; [] pour un niveau pas encore enregistré.
+static func nav_sections(level_path: String) -> Array:
+	if level_path == "":
+		return []
+	if UserLevels.is_user_level(level_path):
+		var mine := UserLevels.files()
+		mine.sort()
+		return [[Lang.t("Mes niveaux"), mine]]
+	var out := []
+	for t: String in LevelOrder.TRACKS:
+		out.append([Lang.t(Adventure.TITLES[t]), Adventure.levels(t)])
+	out.append([Lang.t("Séries"), LevelData.series_files()])
+	var caves := []
+	for entry: Array in LevelData.menu_entries():
+		if str(entry[1]).ends_with(".json"):
+			caves.append(str(entry[1]))
+	out.append([Lang.t("Grottes"), caves])
+	return out
+
+
+func _refresh_nav() -> void:
+	_nav.clear()
+	_nav_index = -1
+	var label := ""
+	for sec: Array in nav_sections(path):
+		var paths: Array = sec[1]
+		for i in paths.size():
+			if paths[i] == path:
+				_nav_index = _nav.size()
+				label = "%s %d/%d" % [sec[0], i + 1, paths.size()]
+			_nav.append([sec[0], paths[i]])
+	_nav_label.text = label
+	_nav_prev.disabled = _nav_index <= 0
+	_nav_next.disabled = _nav_index < 0 or _nav_index >= _nav.size() - 1
+	var unsaved := Lang.t("Enregistre d'abord ce niveau.")
+	_nav_prev.tooltip_text = unsaved if _nav_index < 0 else Lang.t("Niveau précédent (Alt+←)")
+	_nav_next.tooltip_text = unsaved if _nav_index < 0 else Lang.t("Niveau suivant (Alt+→)")
+
+
+## Ouvre le niveau voisin (delta -1 / 1). Niveau non enregistré : il faut appuyer deux fois.
+func step_level(delta: int) -> void:
+	if _nav_index < 0:
+		_set_status(Lang.t("Enregistre d'abord ce niveau : les flèches passent ensuite aux niveaux voisins."))
+		return
+	var i := _nav_index + delta
+	if i < 0 or i >= _nav.size():
+		return
+	if dirty and _switch_armed != delta:
+		_switch_armed = delta
+		_set_status(Lang.t("Non enregistré : appuie encore sur la flèche pour changer de niveau sans enregistrer."))
+		return
+	var target := str(_nav[i][1])
+	UserLevels.clear_draft()
+	_kept = {}
+	# De retour au menu de l'éditeur, ce niveau y sera choisi.
+	Prefs.set_value("editor_chosen" if UserLevels.is_user_level(target) else "editor_template", target)
+	open_requested.emit({"path": target})
 
 
 func _on_back() -> void:
@@ -412,8 +507,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				redo()
 			KEY_S:
 				save()
+			KEY_PAGEUP:
+				step_level(-1)
+			KEY_PAGEDOWN:
+				step_level(1)
 			_:
 				return
+		get_viewport().set_input_as_handled()
+	elif k.alt_pressed and (k.keycode == KEY_LEFT or k.keycode == KEY_RIGHT):
+		step_level(-1 if k.keycode == KEY_LEFT else 1)
 		get_viewport().set_input_as_handled()
 	elif k.keycode == KEY_F5:
 		_test()
@@ -608,6 +710,7 @@ func _official_settings(box: VBoxContainer) -> void:
 			return
 		path = target
 		save()
+		LevelOrder.append(target)   # fin de l'Aventure, si l'ordre a déjà été réorganisé
 		_close_settings())
 	box.add_child(add)
 

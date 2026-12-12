@@ -533,7 +533,7 @@ msgstr ""
 msgid "Vitesse et style"
 msgstr ""
 
-#: scripts/core/achievements.gd:386 scripts/editor/editor_menu.gd:43 scripts/editor/editor_screen.gd:311 scripts/ui/main_menu.gd:123
+#: scripts/core/achievements.gd:386 scripts/editor/editor_menu.gd:48 scripts/editor/editor_screen.gd:329 scripts/ui/main_menu.gd:123
 msgid "Multijoueur"
 msgstr ""
 
@@ -581,7 +581,7 @@ msgstr ""
 msgid "Étoile de diamant"
 msgstr ""
 
-#: scripts/core/adventure.gd:12 scripts/editor/editor_menu.gd:43 scripts/editor/editor_menu.gd:90 scripts/editor/editor_screen.gd:311
+#: scripts/core/adventure.gd:12 scripts/editor/editor_menu.gd:48 scripts/editor/editor_menu.gd:92 scripts/editor/editor_screen.gd:329
 msgid "Aventure"
 msgstr ""
 
@@ -725,427 +725,487 @@ msgstr ""
 msgid "Départ P4"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:35 scripts/ui/main_menu.gd:116
+#: scripts/editor/editor_menu.gd:40 scripts/ui/main_menu.gd:116
 msgid "Éditeur"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:38
+#: scripts/editor/editor_menu.gd:43
 msgid "Reprendre : %s"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:42
+#: scripts/editor/editor_menu.gd:47
 msgid "Nouveau niveau"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:43
+#: scripts/editor/editor_menu.gd:48
 msgid "Type"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:45 scripts/ui/settings_menu.gd:56
+#: scripts/editor/editor_menu.gd:50 scripts/ui/settings_menu.gd:56
 msgid "Taille"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:48 scripts/editor/editor_menu.gd:249
-msgid "(grotte vide)"
-msgstr ""
-
-#: scripts/editor/editor_menu.gd:59
+#: scripts/editor/editor_menu.gd:61
 msgid "Créer"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:65
+#: scripts/editor/editor_menu.gd:67
 msgid "Modifier l'original"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:72 scripts/ui/game_screen.gd:429
+#: scripts/editor/editor_menu.gd:74 scripts/editor/editor_screen.gd:425 scripts/ui/game_screen.gd:427
 msgid "Mes niveaux"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:90
+#: scripts/editor/editor_menu.gd:92
 msgid "Multi"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:102
+#: scripts/editor/editor_menu.gd:104
 msgid "Aucun niveau pour l'instant : crée le premier !"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:102
+#: scripts/editor/editor_menu.gd:104
 msgid "Choisis un niveau."
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:110
+#: scripts/editor/editor_menu.gd:112
 msgid "Modifier"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:110 scripts/ui/adventure_menu.gd:92 scripts/ui/offline_menu.gd:101
+#: scripts/editor/editor_menu.gd:112 scripts/ui/adventure_menu.gd:92 scripts/ui/offline_menu.gd:101
 msgid "Jouer"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:115 scripts/editor/editor_menu.gd:374
+#: scripts/editor/editor_menu.gd:117 scripts/editor/editor_menu.gd:511
 msgid "Supprimer"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:123
+#: scripts/editor/editor_menu.gd:125
 msgid "Dossier"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:129
+#: scripts/editor/editor_menu.gd:131
 msgid "Skins"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:133 scripts/ui/advanced_menu.gd:31 scripts/ui/adventure_menu.gd:103 scripts/ui/offline_menu.gd:105
+#: scripts/editor/editor_menu.gd:135 scripts/ui/advanced_menu.gd:31 scripts/ui/adventure_menu.gd:103 scripts/ui/offline_menu.gd:105
 msgid "Retour"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:156
+#: scripts/editor/editor_menu.gd:158
 msgid "Niveau"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:172
+#: scripts/editor/editor_menu.gd:174
 msgid "Voir tous les niveaux"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:235
+#: scripts/editor/editor_menu.gd:186 scripts/editor/editor_menu.gd:302
+msgid "(grotte vide)"
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:246
 msgid "Choisir un niveau"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:271 scripts/editor/editor_screen.gd:526
+#: scripts/editor/editor_menu.gd:267
+msgid "Réorganiser"
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:272
+msgid "Changer l'ordre de l'Aventure et du Tutoriel, ou passer un niveau de l'un à l'autre"
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:277 scripts/editor/editor_screen.gd:628
 msgid "Fermer"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:345
+#: scripts/editor/editor_menu.gd:298
+msgid "▲ ▼ ou un numéro : place dans la liste. ⇄ : passe dans l'autre parcours. Enregistré dans %s."
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:347
+msgid "Monter"
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:347
+msgid "Descendre"
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:369
+msgid "Nouvelle place (Entrée pour valider)"
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:382
+msgid "Passer ce niveau à la fin de : %s"
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:390
+msgid "%s : place %d."
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:398
+msgid "Déplacement impossible : %s"
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:403
+msgid "%s → %s, place %d."
+msgstr ""
+
+#: scripts/editor/editor_menu.gd:482 scripts/editor/editor_screen.gd:429
 msgid "Séries"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:351
+#: scripts/editor/editor_menu.gd:488 scripts/editor/editor_screen.gd:434
 msgid "Grottes"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:361
+#: scripts/editor/editor_menu.gd:498
 msgid "Copie de %s"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:361
+#: scripts/editor/editor_menu.gd:498
 msgid "niveau"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:380 scripts/editor/editor_screen.gd:314
+#: scripts/editor/editor_menu.gd:517 scripts/editor/editor_screen.gd:332
 msgid "butin %d"
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:380
+#: scripts/editor/editor_menu.gd:517
 msgid "%d départ"
 msgid_plural "%d départs"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scripts/editor/editor_menu.gd:398
+#: scripts/editor/editor_menu.gd:535
 msgid "Ce niveau n'a pas de départ : ouvre-le dans l'éditeur."
 msgstr ""
 
-#: scripts/editor/editor_menu.gd:408
+#: scripts/editor/editor_menu.gd:545
 msgid "Confirmer"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:58 scripts/ui/game_screen.gd:397 scripts/ui/pause_menu.gd:35
+#: scripts/editor/editor_screen.gd:66 scripts/ui/game_screen.gd:395 scripts/ui/pause_menu.gd:35
 msgid "Menu"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:59 scripts/ui/main_menu.gd:119 scripts/ui/settings_menu.gd:34
+#: scripts/editor/editor_screen.gd:67 scripts/ui/main_menu.gd:119 scripts/ui/settings_menu.gd:34
 msgid "Réglages"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:60
+#: scripts/editor/editor_screen.gd:68
 msgid "Tester"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:61
+#: scripts/editor/editor_screen.gd:69
 msgid "Enregistrer"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:105
+#: scripts/editor/editor_screen.gd:73 scripts/editor/editor_screen.gd:453
+msgid "Niveau précédent (Alt+←)"
+msgstr ""
+
+#: scripts/editor/editor_screen.gd:81 scripts/editor/editor_screen.gd:454
+msgid "Niveau suivant (Alt+→)"
+msgstr ""
+
+#: scripts/editor/editor_screen.gd:121
 msgid "↶ Annuler"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:106
+#: scripts/editor/editor_screen.gd:122
 msgid "Annuler (Ctrl+Z)"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:107
+#: scripts/editor/editor_screen.gd:123
 msgid "↷ Rétablir"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:108
+#: scripts/editor/editor_screen.gd:124
 msgid "Rétablir (Ctrl+Y ou Ctrl+Maj+Z)"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:109
+#: scripts/editor/editor_screen.gd:125
 msgid "Cadrer"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:197
+#: scripts/editor/editor_screen.gd:214
 msgid "Crayon : glisse pour dessiner."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:198
+#: scripts/editor/editor_screen.gd:215
 msgid "Rectangle : glisse d'un coin à l'autre."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:199
+#: scripts/editor/editor_screen.gd:216
 msgid "Remplir : la zone de cases identiques."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:200
+#: scripts/editor/editor_screen.gd:217
 msgid "Pipette : prends une case de la grille."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:201
+#: scripts/editor/editor_screen.gd:218
 msgid "Déplacer : glisse pour bouger la vue."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:207
+#: scripts/editor/editor_screen.gd:224
 msgid "Case : %s"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:270
+#: scripts/editor/editor_screen.gd:288
 msgid "Rien à annuler."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:274
+#: scripts/editor/editor_screen.gd:292
 msgid "Annulé (%d restant)."
 msgid_plural "Annulé (%d restants)."
 msgstr[0] ""
 msgstr[1] ""
 
-#: scripts/editor/editor_screen.gd:280
+#: scripts/editor/editor_screen.gd:298
 msgid "Rien à rétablir."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:284
+#: scripts/editor/editor_screen.gd:302
 msgid "Rétabli."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:309
+#: scripts/editor/editor_screen.gd:327
 msgid "[jeu] "
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:309 scripts/editor/editor_screen.gd:457 scripts/editor/user_levels.gd:77
+#: scripts/editor/editor_screen.gd:327 scripts/editor/editor_screen.gd:559 scripts/editor/user_levels.gd:80
 msgid "Ma grotte"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:317
+#: scripts/editor/editor_screen.gd:335
 msgid "quota %s"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:317
+#: scripts/editor/editor_screen.gd:335
 msgid "tout"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:319
+#: scripts/editor/editor_screen.gd:337
 msgid "3★ à %d"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:335
+#: scripts/editor/editor_screen.gd:353
 msgid "3 étoiles impossibles : %d demandés, butin %d."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:337
+#: scripts/editor/editor_screen.gd:355
 msgid "Seuil des 3 étoiles sous le quota : la sortie suffit."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:339
+#: scripts/editor/editor_screen.gd:357
 msgid "Niveau prêt à jouer."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:358
+#: scripts/editor/editor_screen.gd:376
 msgid "Échec de l'enregistrement (%s)."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:369
+#: scripts/editor/editor_screen.gd:390
 msgid "Enregistré : %s"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:375
+#: scripts/editor/editor_screen.gd:396
 msgid "Impossible de tester : %s"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:385
-msgid "Non enregistré : appuie encore sur Menu pour quitter sans enregistrer."
-msgstr ""
-
-#: scripts/editor/editor_screen.gd:453
-msgid "Réglages du niveau"
-msgstr ""
-
-#: scripts/editor/editor_screen.gd:454
-msgid "Nom"
+#: scripts/editor/editor_screen.gd:452
+msgid "Enregistre d'abord ce niveau."
 msgstr ""
 
 #: scripts/editor/editor_screen.gd:460
+msgid "Enregistre d'abord ce niveau : les flèches passent ensuite aux niveaux voisins."
+msgstr ""
+
+#: scripts/editor/editor_screen.gd:467
+msgid "Non enregistré : appuie encore sur la flèche pour changer de niveau sans enregistrer."
+msgstr ""
+
+#: scripts/editor/editor_screen.gd:480
+msgid "Non enregistré : appuie encore sur Menu pour quitter sans enregistrer."
+msgstr ""
+
+#: scripts/editor/editor_screen.gd:555
+msgid "Réglages du niveau"
+msgstr ""
+
+#: scripts/editor/editor_screen.gd:556
+msgid "Nom"
+msgstr ""
+
+#: scripts/editor/editor_screen.gd:562
 msgid "Conseil affiché avant de jouer"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:469
+#: scripts/editor/editor_screen.gd:571
 msgid "Aventure (solo) : il y a une sortie X. Le quota de cristaux l'ouvre."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:470
+#: scripts/editor/editor_screen.gd:572
 msgid "Multijoueur : pas de sortie X. Les mineurs sécurisent leurs cristaux aux extractions E (menu Hors ligne)."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:473
+#: scripts/editor/editor_screen.gd:575
 msgid "Quota (0 = tout)"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:476
+#: scripts/editor/editor_screen.gd:578
 msgid "3 étoiles dès (0 = tout)"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:479
+#: scripts/editor/editor_screen.gd:581
 msgid "Vies (0 = 3)"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:482
+#: scripts/editor/editor_screen.gd:584
 msgid "Durée (s)"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:486
+#: scripts/editor/editor_screen.gd:588
 msgid "Étais au départ"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:490
+#: scripts/editor/editor_screen.gd:592
 msgid "Dynamite au départ"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:494
+#: scripts/editor/editor_screen.gd:596
 msgid "Taille de la grotte"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:497
+#: scripts/editor/editor_screen.gd:599
 msgid "Largeur"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:498
+#: scripts/editor/editor_screen.gd:600
 msgid "Hauteur"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:499
+#: scripts/editor/editor_screen.gd:601
 msgid "Changer la taille"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:502
+#: scripts/editor/editor_screen.gd:604
 msgid "Taille : %d × %d"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:504
+#: scripts/editor/editor_screen.gd:606
 msgid "Murs sur tout le pourtour"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:507
+#: scripts/editor/editor_screen.gd:609
 msgid "Pourtour fermé."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:509
+#: scripts/editor/editor_screen.gd:611
 msgid "Vérifier le niveau"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:516
+#: scripts/editor/editor_screen.gd:618
 msgid "Erreur : %s"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:518
+#: scripts/editor/editor_screen.gd:620
 msgid "Attention : %s"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:519
+#: scripts/editor/editor_screen.gd:621
 msgid "Tout est bon : butin %d."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:535
+#: scripts/editor/editor_screen.gd:637
 msgid "Skin pour tester (PC)"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:553
+#: scripts/editor/editor_screen.gd:655
 msgid "Skin"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:553 scripts/ui/main_menu.gd:376
+#: scripts/editor/editor_screen.gd:655 scripts/ui/main_menu.gd:376
 msgid "Mon profil"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:553
+#: scripts/editor/editor_screen.gd:655
 msgid "Au choix"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:557
+#: scripts/editor/editor_screen.gd:659
 msgid "Corps"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:561 scripts/ui/profile_menu.gd:234
+#: scripts/editor/editor_screen.gd:663 scripts/ui/profile_menu.gd:234
 msgid "Tenue"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:569
+#: scripts/editor/editor_screen.gd:671
 msgid "Chapeau"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:591
+#: scripts/editor/editor_screen.gd:693
 msgid "Niveaux du jeu (développeur)"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:592
+#: scripts/editor/editor_screen.gd:694
 msgid "Chapitre (Aventure)"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:600
+#: scripts/editor/editor_screen.gd:702
 msgid "Fichier : %s"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:603
+#: scripts/editor/editor_screen.gd:705
 msgid "Ajouter à l'Aventure (%s)"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:607
+#: scripts/editor/editor_screen.gd:709
 msgid "Il faut une sortie X pour l'Aventure."
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:694
+#: scripts/editor/editor_screen.gd:797
 msgid "Crayon"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:695
+#: scripts/editor/editor_screen.gd:798
 msgid "Rectangle"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:696
+#: scripts/editor/editor_screen.gd:799
 msgid "Remplir"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:697
+#: scripts/editor/editor_screen.gd:800
 msgid "Pipette"
 msgstr ""
 
-#: scripts/editor/editor_screen.gd:698
+#: scripts/editor/editor_screen.gd:801
 msgid "Déplacer"
 msgstr ""
 
-#: scripts/editor/user_levels.gd:168 scripts/editor/user_levels.gd:171 scripts/rendering/miner_skins.gd:470 scripts/ui/adventure_menu.gd:47
+#: scripts/editor/user_levels.gd:171 scripts/editor/user_levels.gd:174 scripts/rendering/miner_skins.gd:470 scripts/ui/adventure_menu.gd:47
 msgid "Mineur"
 msgstr ""
 
-#: scripts/editor/user_levels.gd:196
+#: scripts/editor/user_levels.gd:199
 msgid "Petit 20 × 13"
 msgstr ""
 
-#: scripts/editor/user_levels.gd:197
+#: scripts/editor/user_levels.gd:200
 msgid "Moyen 30 × 18"
 msgstr ""
 
-#: scripts/editor/user_levels.gd:198
+#: scripts/editor/user_levels.gd:201
 msgid "Série 40 × 24"
 msgstr ""
 
-#: scripts/editor/user_levels.gd:199
+#: scripts/editor/user_levels.gd:202
 msgid "Grand 40 × 40"
 msgstr ""
 
@@ -1295,23 +1355,23 @@ msgstr ""
 msgid "Grande grotte aléatoire"
 msgstr ""
 
-#: scripts/main.gd:183
+#: scripts/main.gd:184
 msgid "Adresse de serveur invalide : %s (voir Options avancées)."
 msgstr ""
 
-#: scripts/main.gd:185
+#: scripts/main.gd:186
 msgid "Connexion au serveur…"
 msgstr ""
 
-#: scripts/main.gd:198
+#: scripts/main.gd:199
 msgid "Connexion au serveur impossible (%s)."
 msgstr ""
 
-#: scripts/main.gd:204
+#: scripts/main.gd:205
 msgid "Déconnecté du serveur."
 msgstr ""
 
-#: scripts/main.gd:215
+#: scripts/main.gd:216
 msgid "L'hôte a arrêté la partie."
 msgstr ""
 
@@ -1487,7 +1547,7 @@ msgstr ""
 msgid "Téléporteur"
 msgstr ""
 
-#: scripts/ui/achievement_toast.gd:42
+#: scripts/ui/achievement_toast.gd:43 scripts/ui/achievement_toast.gd:62
 msgid "Succès débloqué !"
 msgstr ""
 
@@ -1531,7 +1591,7 @@ msgstr ""
 msgid "Niveaux %d – %d"
 msgstr ""
 
-#: scripts/ui/adventure_menu.gd:230 scripts/ui/game_screen.gd:457
+#: scripts/ui/adventure_menu.gd:230 scripts/ui/game_screen.gd:455
 msgid "Niveaux"
 msgstr ""
 
@@ -1551,81 +1611,81 @@ msgstr ""
 msgid "Niveau introuvable"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:226
+#: scripts/ui/game_screen.gd:225
 msgid "Creuser"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:227
+#: scripts/ui/game_screen.gd:226
 msgid "Étai"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:228
+#: scripts/ui/game_screen.gd:227
 msgid "TNT"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:229
+#: scripts/ui/game_screen.gd:228
 msgid "Gadget"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:361
+#: scripts/ui/game_screen.gd:359
 msgid "Nouveau record ! %d étoile au total."
 msgid_plural "Nouveau record ! %d étoiles au total."
 msgstr[0] ""
 msgstr[1] ""
 
-#: scripts/ui/game_screen.gd:377
+#: scripts/ui/game_screen.gd:375
 msgid "%d. %s   %d pts   (%d cristaux, %d morts%s)"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:378
+#: scripts/ui/game_screen.gd:376
 msgid ", éliminé"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:382
+#: scripts/ui/game_screen.gd:380
 msgid "Salon"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:382 scripts/ui/game_screen.gd:426 scripts/ui/game_screen.gd:454
+#: scripts/ui/game_screen.gd:380 scripts/ui/game_screen.gd:424 scripts/ui/game_screen.gd:452
 msgid "Rejouer"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:390
+#: scripts/ui/game_screen.gd:388
 msgid "Nouvelle grotte"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:397 scripts/ui/lobby_menu.gd:158
+#: scripts/ui/game_screen.gd:395 scripts/ui/lobby_menu.gd:158
 msgid "Quitter le salon"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:429
+#: scripts/ui/game_screen.gd:427
 msgid "Retour à l'éditeur"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:448
+#: scripts/ui/game_screen.gd:446
 msgid "Niveau suivant"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:643
+#: scripts/ui/game_screen.gd:641
 msgid "Niveau %d · %s"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:644
+#: scripts/ui/game_screen.gd:642
 msgid "Quitter la partie"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:644 scripts/ui/pause_menu.gd:65
+#: scripts/ui/game_screen.gd:642 scripts/ui/pause_menu.gd:65
 msgid "Abandonner"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:712
+#: scripts/ui/game_screen.gd:710
 msgid "Butin %d   Sécurisé %d%s"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:756
+#: scripts/ui/game_screen.gd:754
 msgid "%d img/s   CPU %.1f ms   GPU %.1f ms   %d dessins   %d Mo"
 msgstr ""
 
-#: scripts/ui/game_screen.gd:766
+#: scripts/ui/game_screen.gd:764
 msgid "P%d parti"
 msgstr ""
 
@@ -2121,11 +2181,11 @@ msgstr ""
 msgid "Grotte instable %s."
 msgstr ""
 
-#: scripts/world/level_data.gd:175
+#: scripts/world/level_data.gd:226
 msgid "1 · Facile"
 msgstr ""
 
-#: scripts/world/level_data.gd:176
+#: scripts/world/level_data.gd:227
 msgid "5 · Extrême"
 msgstr ""
 
@@ -2265,6 +2325,46 @@ msgstr ""
 msgid "Tout ce que tu as appris, réuni. Le cristal solaire du fond vaut le détour."
 msgstr ""
 
+#: data/levels/tutorial/17.json:name
+msgid "La capture"
+msgstr ""
+
+#: data/levels/tutorial/17.json:hint
+msgid "Enferme le magma pour le transformer en cristaux."
+msgstr ""
+
+#: data/levels/tutorial/18.json:name
+msgid "Le coffre"
+msgstr ""
+
+#: data/levels/tutorial/18.json:hint
+msgid "Explose un scarabée pour accéder aux cristaux."
+msgstr ""
+
+#: data/levels/tutorial/19.json:name
+msgid "Magnétisme"
+msgstr ""
+
+#: data/levels/tutorial/19.json:hint
+msgid "Utilise l'aimant pour récupérer les cristaux à distance, même inaccessibles."
+msgstr ""
+
+#: data/levels/tutorial/20.json:name
+msgid "Forage"
+msgstr ""
+
+#: data/levels/tutorial/20.json:hint
+msgid "La foreuse perce tout, murs et monstres."
+msgstr ""
+
+#: data/levels/tutorial/21.json:name
+msgid "Téléportation"
+msgstr ""
+
+#: data/levels/tutorial/21.json:hint
+msgid "Le téléporteur te ramène au point de départ."
+msgstr ""
+
 #: data/levels/adventure/original-1-001.json:name data/levels/adventure/original-2-001.json:name data/levels/adventure/original-3-001.json:name data/levels/adventure/original-4-001.json:name
 msgid "Première descente"
 msgstr ""
@@ -2401,8 +2501,8 @@ msgstr ""
 msgid "Fais exploser les papillons pour obtenir des cristaux."
 msgstr ""
 
-#: data/levels/adventure/original-1-025.json:name data/levels/adventure/original-2-025.json:name data/levels/adventure/original-3-025.json:name data/levels/adventure/original-4-025.json:name
-msgid "La chambre de transmutation"
+#: data/levels/adventure/original-1-025.json:name
+msgid "La fournaise"
 msgstr ""
 
 #: data/levels/adventure/original-1-025.json:hint data/levels/adventure/original-2-025.json:hint data/levels/adventure/original-3-025.json:hint data/levels/adventure/original-4-025.json:hint
@@ -2531,6 +2631,10 @@ msgstr ""
 
 #: data/levels/adventure/original-1-041.json:name data/levels/adventure/original-2-041.json:name data/levels/adventure/original-3-041.json:name data/levels/adventure/original-4-041.json:name
 msgid "Le dernier jackpot"
+msgstr ""
+
+#: data/levels/adventure/original-2-025.json:name data/levels/adventure/original-3-025.json:name data/levels/adventure/original-4-025.json:name data/levels/adventure/original-5-025.json:name
+msgid "La chambre de transmutation"
 msgstr ""
 
 #: data/levels/series/coffre_1.json:name data/levels/series/coffre_1.json:series_name data/levels/series/coffre_2.json:name data/levels/series/coffre_2.json:series_name

@@ -108,6 +108,7 @@ func show_editor(source: Dictionary) -> void:
 	editor.source = source
 	editor.back_requested.connect(show_editor_menu)
 	editor.test_requested.connect(start_game)
+	editor.open_requested.connect(show_editor)   # flèches ◀ ▶ : niveau voisin
 	_swap(editor)
 
 

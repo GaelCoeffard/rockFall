@@ -23,6 +23,7 @@ static func track_of(path: String) -> String:
 
 static func _progress(track: String) -> Dictionary:
 	_migrate()
+	_apply_moves()
 	var d: Variant = Prefs.get_value(track, {})
 	return d if d is Dictionary else {}
 
@@ -50,6 +51,34 @@ static func _migrate() -> void:
 	Prefs.set_value(ADVENTURE, d)
 	Prefs.set_value(TUTORIAL, tuto)
 	Prefs.set_value("adventure_layout", 3)
+
+
+## Niveaux passés d'un parcours à l'autre (ou renommés) dans l'éditeur (12/12, LevelData.ORDER_FILE « moves ») :
+## leurs étoiles suivent, une seule fois par déplacement (Prefs « level_moves » = déplacements déjà appliqués).
+static func _apply_moves() -> void:
+	var moves: Variant = LevelData.order_data().get("moves", [])
+	if not moves is Array:
+		return
+	var done := int(Prefs.get_value("level_moves", 0))
+	if done >= (moves as Array).size():
+		return
+	var prog := {}
+	for t: String in TRACKS:
+		var d: Variant = Prefs.get_value(t, {})
+		prog[t] = d if d is Dictionary else {}
+	for i in range(done, (moves as Array).size()):
+		var m: Variant = moves[i]
+		if not m is Array or (m as Array).size() < 4 or not prog.has(str(m[0])) or not prog.has(str(m[2])):
+			continue
+		var from: Dictionary = prog[str(m[0])]
+		var to: Dictionary = prog[str(m[2])]
+		if from.has(str(m[1])):
+			var n := int(from[str(m[1])])
+			from.erase(str(m[1]))
+			to[str(m[3])] = maxi(int(to.get(str(m[3]), 0)), n)
+	for t: String in TRACKS:
+		Prefs.set_value(t, prog[t])
+	Prefs.set_value("level_moves", (moves as Array).size())
 
 
 static func stars(path: String) -> int:

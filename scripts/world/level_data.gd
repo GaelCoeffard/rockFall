@@ -100,11 +100,62 @@ const TUTORIAL_DIR := "res://data/levels/tutorial"
 
 
 static func adventure_files() -> Array:
-	return json_files(ADVENTURE_DIR)
+	return ordered_files(ADVENTURE_DIR, "adventure")
 
 
 static func tutorial_files() -> Array:
-	return json_files(TUTORIAL_DIR)
+	return ordered_files(TUTORIAL_DIR, "tutorial")
+
+
+## Ordre de l'Aventure et du Tutoriel (12/12), réglé dans l'éditeur sur PC (LevelOrder) :
+## {"adventure": [fichiers], "tutorial": [fichiers], "moves": [[parcours, fichier, parcours, fichier], ...]}.
+## « moves » garde les niveaux passés d'un parcours à l'autre : Adventure y fait suivre les étoiles des joueurs.
+## Fichier absent : ordre alphabétique. Le « _ » l'écarte des grottes (menu_entries) ; il part à l'export.
+const ORDER_FILE := "res://data/levels/_order.json"
+static var _order: Variant = null
+
+
+static func order_data() -> Dictionary:
+	if _order == null:
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ORDER_FILE)) \
+			if FileAccess.file_exists(ORDER_FILE) else null
+		_order = parsed if parsed is Dictionary else {}
+	return _order
+
+
+## Après une écriture de ORDER_FILE.
+static func forget_order() -> void:
+	_order = null
+
+
+## Fichiers d'un parcours dans l'ordre de ORDER_FILE ; un fichier qui n'y est pas encore (niveau ajouté) se
+## range juste après son voisin alphabétique (original-1-002b après original-1-002).
+static func ordered_files(dir_path: String, key: String) -> Array:
+	var files := json_files(dir_path)
+	var listed: Variant = order_data().get(key, [])
+	if not listed is Array or (listed as Array).is_empty():
+		return files
+	var left := {}
+	for f: String in files:
+		left[f.get_file()] = f
+	var out := []
+	for name: Variant in listed:
+		if left.has(str(name)):
+			out.append(left[str(name)])
+			left.erase(str(name))
+	for f: String in files:
+		var name := f.get_file()
+		if not left.has(name):
+			continue
+		var at := 0
+		var best := ""
+		for i in out.size():
+			var other: String = (out[i] as String).get_file()
+			if other < name and other > best:
+				best = other
+				at = i + 1
+		out.insert(at, f)
+	return out
 
 
 ## Fichiers .json d'un dossier de res:// (aussi après export : suffixe .remap), triés.
