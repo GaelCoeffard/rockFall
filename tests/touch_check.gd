@@ -39,6 +39,10 @@ func _process(_delta: float) -> bool:
 			Settings.set_value("music_volume", 50)
 			_check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) - linear_to_db(0.5)) < 0.01,
 				"musique à 50 %")
+			_check(bool(Settings.get_value("floating_pad")) and int(Settings.get_value("controls_scale")) == 70,
+				"par défaut : pavé sous le pouce, commandes à 70 %")
+			Settings.set_value("floating_pad", false)   # la suite teste d'abord le pavé fixe
+			Settings.set_value("controls_scale", 100)
 			_start_game()
 		20:
 			var g: GameScreen = _main.current
@@ -81,6 +85,9 @@ func _process(_delta: float) -> bool:
 			var vp := g.get_viewport().get_visible_rect().size
 			_check(pad.get_global_rect().get_center().x > vp.x * 0.5 and (g.buttons[MinerInput.Action.INTERACT] as ActionButton).position.x < vp.x * 0.5, "gaucher : pavé à droite, boutons à gauche")
 			_check(absf(pad.size.x - 390.0) < 0.5, "commandes à 130 %")
+			_check(absf(pad.modulate.a - 0.8) < 0.01, "opacité appliquée au pavé")
+			for b: ActionButton in g.buttons.values():
+				_check(b.modulate.a == 1.0, "boutons toujours opaques")
 			_check(g.hud_bar.position.y == 90.0, "bandeau sous l'encoche")
 			_check(pad.get_global_rect().end.y <= vp.y - 60.0, "pavé au-dessus de la barre de gestes")
 			# Pavé « sous le pouce » : caché au repos, il apparaît là où le doigt se pose, même loin de sa place.

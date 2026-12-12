@@ -215,11 +215,10 @@ func _build_ui() -> void:
 	exit_arrow = ExitArrow.new()   # sous les commandes tactiles
 	hud.add_child(exit_arrow)
 	var k := Settings.controls_scale()
-	var alpha := Settings.controls_opacity()
 	touch_pad = TouchPad.new()
 	touch_pad.size = Vector2(300, 300) * k
 	touch_pad.floating = bool(Settings.get_value("floating_pad"))
-	touch_pad.modulate.a = alpha
+	touch_pad.modulate.a = Settings.controls_opacity()   # le pavé seul : les boutons restent à 100 %
 	hud.add_child(touch_pad)
 	touch_pad.direction_changed.connect(func(d: int) -> void: controller.set_touch_dir(d))
 	var art := ArtSet.get_set()
@@ -232,7 +231,6 @@ func _build_ui() -> void:
 		b.color = spec[2]
 		b.icon = spec[4]
 		b.size = Vector2(spec[3], spec[3]) * k
-		b.modulate.a = alpha
 		var action: int = spec[0]
 		b.pressed.connect(func() -> void: controller.queue_action(action))
 		hud.add_child(b)

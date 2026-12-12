@@ -9,10 +9,10 @@ const DEFAULTS := {
 	"music_volume": 80,       ## %, bus Music
 	"sfx_volume": 100,        ## %, bus SFX et UI
 	"vibration": true,        ## retours haptiques (Haptics)
-	"controls_scale": 100,    ## %, taille du pavé et des boutons
+	"controls_scale": 70,     ## %, taille du pavé et des boutons
 	"left_handed": false,     ## pavé à droite, boutons à gauche
-	"floating_pad": false,    ## le pavé apparaît là où le pouce se pose (n'importe où)
-	"controls_opacity": 100,  ## %, transparence des commandes
+	"floating_pad": true,     ## le pavé apparaît là où le pouce se pose (n'importe où)
+	"controls_opacity": 100,  ## %, transparence du pavé (les boutons restent opaques)
 	"fps": 60,                ## 60 ou 30 (économie de batterie, petits téléphones)
 	"camera_cells": GameConfig.CAMERA_WIDTH_CELLS,   ## cases visibles en largeur : 9, 11 ou 13 (CdC §16)
 	"lights": true,           ## éclairage 2D (LightRig) : à couper sur un téléphone peu puissant
